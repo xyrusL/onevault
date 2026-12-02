@@ -11,6 +11,7 @@ export const VAULT_TABLES: VaultTableMeta[] = [
   { collectionKey: 'noteFolders', tableName: 'note_folders', pk: 'id', orderClause: 'created_at ASC' },
   { collectionKey: 'notes', tableName: 'notes', pk: 'id', orderClause: 'updated_at DESC' },
   { collectionKey: 'twoFactorTokens', tableName: 'two_factor_tokens', pk: 'id', orderClause: 'created_at DESC' },
+  { collectionKey: 'passwordCredentials', tableName: 'password_credentials', pk: 'id', orderClause: 'updated_at DESC' },
   { collectionKey: 'mailSubdomains', tableName: 'mail_subdomains', pk: 'id', orderClause: 'created_at DESC' },
   { collectionKey: 'mailAccounts', tableName: 'mail_accounts', pk: 'id', orderClause: 'created_at DESC' },
   { collectionKey: 'mailMessages', tableName: 'mail_messages', pk: 'id', orderClause: 'received_at DESC' },

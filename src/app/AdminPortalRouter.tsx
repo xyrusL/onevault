@@ -3,6 +3,7 @@ import { DashboardView } from '../features/dashboard';
 import { MailView } from '../features/mail';
 import { DomainsView } from '../features/domains';
 import { NotesView } from '../features/notes';
+import { PasswordsView } from '../features/passwords';
 import { SettingsView } from '../features/settings';
 import { TwoFactorView } from '../features/two-factor';
 import {
@@ -46,6 +47,8 @@ export const AdminPortalRouter: React.FC<AdminPortalRouterProps> = ({
         return <DomainsView />;
       case 'two-factor':
         return <TwoFactorView />;
+      case 'passwords':
+        return <PasswordsView />;
       case 'notes':
         return <NotesView />;
       case 'settings':

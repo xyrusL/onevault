@@ -68,7 +68,7 @@ export const BaseModal: React.FC<BaseModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="modal-title"
-      className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:px-4 sm:py-5 overflow-y-auto"
+      className="fixed inset-0 z-[9999] flex items-start sm:items-center justify-center px-3 pt-6 pb-4 sm:px-4 sm:py-5 overflow-y-auto"
     >
       {/* Full-Viewport Backdrop */}
       <div
@@ -77,10 +77,10 @@ export const BaseModal: React.FC<BaseModalProps> = ({
         className="fixed inset-0 backdrop-blur-xs transition-opacity duration-200 animate-portal-view"
       />
 
-      {/* Optically Centered Modal Dialog Surface */}
+      {/* Modal Dialog Surface (top-aligned/upward on mobile, centered on sm+) */}
       <div
         style={{ borderRadius: 'var(--modal-radius)' }}
-        className={`relative z-10 w-full ${maxWidthClass} max-h-[90vh] my-auto flex flex-col bg-[var(--modal-bg)] border border-[var(--modal-border)] shadow-card animate-portal-view overflow-hidden`}
+        className={`relative z-10 w-full ${maxWidthClass} max-h-[calc(100dvh-2.5rem)] sm:max-h-[90dvh] sm:my-auto flex flex-col bg-[var(--modal-bg)] border border-[var(--modal-border)] shadow-card animate-portal-view overflow-hidden`}
       >
         {/* Modal Header */}
         <div className="flex shrink-0 items-center justify-between gap-2.5 bg-[var(--modal-header-bg)] border-b border-[var(--modal-border)] px-4 py-2.5">

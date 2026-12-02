@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Power, Warning } from '@phosphor-icons/react';
 import {
   BaseModal,
@@ -29,6 +29,13 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isFullView, setIsFullView] = useState(false);
   const [isConfirmSignOutOpen, setIsConfirmSignOutOpen] = useState(false);
+  const mainRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (mainRef.current) {
+      mainRef.current.scrollTop = 0;
+    }
+  }, [activeSection]);
 
   const handleToggleCollapse = () => {
     if (isFullView) {
@@ -80,7 +87,7 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({
         />
 
         {/* Content area: uniform minimal 1-gap padding; pb-16 on mobile clears the bottom dock */}
-        <main className="flex-1 flex flex-col overflow-y-auto p-2.5 sm:p-3 pb-16 md:pb-3">
+        <main ref={mainRef} className="flex-1 flex flex-col overflow-y-auto p-2.5 sm:p-3 pb-16 md:pb-3">
           <div className="max-w-[1440px] w-full mx-auto flex-1 flex flex-col">{children}</div>
         </main>
       </div>

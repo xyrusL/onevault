@@ -62,12 +62,18 @@ export function useViewportPageSize({
       }
 
       if (rowSelector) {
-        const sampleRow = el.querySelector(rowSelector) as HTMLElement | null;
-        if (sampleRow) {
-          const h = sampleRow.getBoundingClientRect().height;
+        const rows = el.querySelectorAll(rowSelector);
+        let totalH = 0;
+        let count = 0;
+        for (let i = 0; i < rows.length && count < 5; i++) {
+          const h = (rows[i] as HTMLElement).getBoundingClientRect().height;
           if (h >= 24 && h <= 160) {
-            measuredRowHeight = h;
+            totalH += h;
+            count++;
           }
+        }
+        if (count > 0) {
+          measuredRowHeight = totalH / count;
         }
       }
     }
@@ -99,40 +105,60 @@ export function useViewportPageSize({
 
   useEffect(() => {
     let rafId = 0;
+    let observedEl: HTMLElement | null = null;
+    let observer: ResizeObserver | undefined;
+    let mutationObserver: MutationObserver | undefined;
+
+    const attachElementObservers = () => {
+      const el = containerRef.current;
+      if (!el || el === observedEl) return;
+      observedEl = el;
+
+      if (observer) {
+        observer.observe(el);
+        if (el.parentElement) {
+          observer.observe(el.parentElement);
+        }
+      }
+
+      if (typeof MutationObserver !== 'undefined') {
+        mutationObserver?.disconnect();
+        mutationObserver = new MutationObserver(scheduleCompute);
+        mutationObserver.observe(el, {
+          childList: true,
+          subtree: true,
+        });
+      }
+    };
 
     const scheduleCompute = () => {
       cancelAnimationFrame(rafId);
       rafId = requestAnimationFrame(() => {
+        attachElementObservers();
         const next = compute();
         setPageSize((prev) => (prev !== next ? next : prev));
       });
     };
 
-    // Initial measurement after layout settles
-    scheduleCompute();
-
-    window.addEventListener('resize', scheduleCompute);
-
-    let observer: ResizeObserver | undefined;
     if (typeof ResizeObserver !== 'undefined') {
       observer = new ResizeObserver(scheduleCompute);
       observer.observe(document.documentElement);
-      if (containerRef.current) {
-        observer.observe(containerRef.current);
-      }
     }
 
-    let mutationObserver: MutationObserver | undefined;
-    if (typeof MutationObserver !== 'undefined' && containerRef.current) {
-      mutationObserver = new MutationObserver(scheduleCompute);
-      mutationObserver.observe(containerRef.current, {
-        childList: true,
-        subtree: true,
-      });
-    }
+    attachElementObservers();
+    scheduleCompute();
+
+    // Recompute after view-entry animations (260ms) and async font loading settle
+    const settleShortTimer = window.setTimeout(scheduleCompute, 80);
+    const settleAnimTimer = window.setTimeout(scheduleCompute, 300);
+    document.fonts?.ready?.then(scheduleCompute).catch(() => {});
+
+    window.addEventListener('resize', scheduleCompute);
 
     return () => {
       cancelAnimationFrame(rafId);
+      window.clearTimeout(settleShortTimer);
+      window.clearTimeout(settleAnimTimer);
       window.removeEventListener('resize', scheduleCompute);
       observer?.disconnect();
       mutationObserver?.disconnect();

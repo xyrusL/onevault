@@ -6,6 +6,7 @@ export type PortalSectionId =
   | 'domains'
   | 'tmail'
   | 'two-factor'
+  | 'passwords'
   | 'notes'
   | 'settings';
 

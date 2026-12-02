@@ -4,6 +4,7 @@ import {
   Globe,
   Key,
   NotePencil,
+  Password,
   SquaresFour,
 } from '@phosphor-icons/react';
 import { PortalNavItem } from '../types/portal-navigation.types';
@@ -28,6 +29,11 @@ export const PORTAL_NAV_ITEMS: PortalNavItem[] = [
     id: 'two-factor',
     label: '2FA',
     icon: Key,
+  },
+  {
+    id: 'passwords',
+    label: 'Passwords',
+    icon: Password,
   },
   {
     id: 'notes',
