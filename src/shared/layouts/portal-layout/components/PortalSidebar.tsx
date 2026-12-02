@@ -99,7 +99,7 @@ export const PortalSidebar: React.FC<PortalSidebarProps> = ({
         >
           <UserCircle size={17} weight="duotone" className="shrink-0" />
           {!isCollapsed && (
-            <span className="truncate text-[15px] font-semibold">
+            <span className="truncate text-md font-semibold">
               Sign Out
             </span>
           )}

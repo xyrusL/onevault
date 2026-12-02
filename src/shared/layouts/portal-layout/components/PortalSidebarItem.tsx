@@ -35,7 +35,7 @@ export const PortalSidebarItem: React.FC<PortalSidebarItemProps> = ({
       />
 
       {!isCollapsed && (
-        <span className="truncate text-[15px] font-medium tracking-tight">
+        <span className="truncate text-md font-medium tracking-tight">
           {item.label}
         </span>
       )}
