@@ -34,17 +34,22 @@ export const PasswordsAuditPanel: React.FC<PasswordsAuditPanelProps> = ({
   }
 
   return (
-    <div className="p-4 flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-md bg-on-tertiary/60 border border-tertiary/30">
-        <span className="text-xs text-tertiary">
-          {credentials.length} {credentials.length === 1 ? 'credential shares a password or falls' : 'credentials share passwords or fall'} below 12 characters. Rotate them to reach 100% vault health.
+    <div className="flex-1 min-h-0 p-3 sm:p-4 flex flex-col gap-2.5 sm:gap-3">
+      <div className="flex items-center justify-between gap-2 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-md bg-on-tertiary/60 border border-tertiary/30 shrink-0">
+        <span className="text-[11px] sm:text-xs leading-snug text-tertiary min-w-0">
+          <span className="sm:hidden">
+            {credentials.length} weak or reused passwords. Rotate for 100% health.
+          </span>
+          <span className="hidden sm:inline">
+            {credentials.length} {credentials.length === 1 ? 'credential shares a password or falls' : 'credentials share passwords or fall'} below 12 characters. Rotate them to reach 100% vault health.
+          </span>
         </span>
-        <span className="font-mono text-[11px] font-semibold text-tertiary">
+        <span className="font-mono text-[10px] sm:text-[11px] font-semibold text-tertiary whitespace-nowrap shrink-0">
           {credentials.length} Actionable
         </span>
       </div>
 
-      <div className="max-h-[420px] overflow-y-auto overscroll-contain divide-y divide-default border border-default rounded-md bg-surface-lowest">
+      <div className="flex-1 min-h-[260px] max-h-[calc(100dvh-330px)] sm:max-h-[540px] overflow-y-auto overscroll-contain divide-y divide-default border border-default rounded-md bg-surface-lowest">
         {credentials.map((cred) => {
           const info = strengthById.get(cred.id);
           const isWeak = info?.level === 'weak';
@@ -52,19 +57,19 @@ export const PasswordsAuditPanel: React.FC<PasswordsAuditPanelProps> = ({
           return (
             <div
               key={cred.id}
-              className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-4 py-3"
+              className="flex flex-row items-center justify-between gap-2.5 px-3 sm:px-4 py-2.5 sm:py-3"
             >
-              <div className="flex items-center gap-3 min-w-0">
+              <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
                 <CredentialSiteIcon
                   siteName={cred.siteName}
                   websiteUrl={cred.websiteUrl}
                 />
                 <div className="min-w-0">
-                  <div className="font-display text-sm font-semibold text-fg-primary truncate">
+                  <div className="font-display text-xs sm:text-sm font-semibold text-fg-primary truncate">
                     {cred.siteName}
                   </div>
                   <div
-                    className={`font-mono text-[11px] truncate ${
+                    className={`font-mono text-[10px] sm:text-[11px] truncate ${
                       isWeak ? 'text-error' : 'text-tertiary'
                     }`}
                   >
@@ -77,10 +82,12 @@ export const PasswordsAuditPanel: React.FC<PasswordsAuditPanelProps> = ({
               <button
                 type="button"
                 onClick={() => onRotate(cred)}
-                className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md bg-primary hover:bg-primary-container text-on-primary text-xs font-semibold transition-colors cursor-pointer shrink-0"
+                aria-label={`Rotate password for ${cred.siteName}`}
+                title="Rotate Password"
+                className="inline-flex items-center justify-center gap-1.5 p-2 sm:px-3 sm:py-1.5 rounded-md bg-primary hover:bg-primary-container text-on-primary text-xs font-semibold transition-colors cursor-pointer shrink-0"
               >
-                <ArrowsClockwise size={13} weight="bold" />
-                <span>Rotate Password</span>
+                <ArrowsClockwise size={14} weight="bold" />
+                <span className="hidden sm:inline">Rotate Password</span>
               </button>
             </div>
           );

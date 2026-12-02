@@ -49,8 +49,8 @@ export const PasswordsFavoritesPanel: React.FC<PasswordsFavoritesPanelProps> = (
   }
 
   return (
-    <div className="p-4">
-      <div className="max-h-[420px] overflow-y-auto overscroll-contain pr-1 grid grid-cols-1 md:grid-cols-3 gap-3">
+    <div className="flex-1 min-h-0 p-3 sm:p-4 flex flex-col">
+      <div className="flex-1 min-h-[260px] max-h-[calc(100dvh-300px)] sm:max-h-[540px] overflow-y-auto overscroll-contain pr-1 grid grid-cols-1 md:grid-cols-3 gap-3 content-start">
         {credentials.map((cred) => {
           const has2FA = Boolean(
             cred.linkedTwoFactorId && tokenById.has(cred.linkedTwoFactorId)

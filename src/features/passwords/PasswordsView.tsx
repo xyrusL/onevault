@@ -72,12 +72,15 @@ export const PasswordsView: React.FC = () => {
   const tableContainerRef = useRef<HTMLElement>(null);
   const pageSize = useViewportPageSize({
     containerRef: tableContainerRef,
-    rowHeight: 54,
-    mobileRowHeight: 84,
-    headerReserve: 96,
-    footerReserve: 46,
-    minRows: 5,
-    maxRows: 12,
+    rowHeight: 50,
+    mobileRowHeight: 46,
+    mobileBreakpoint: 768,
+    headerReserve: 84,
+    mobileHeaderReserve: 84,
+    footerReserve: 44,
+    mobileFooterReserve: 62,
+    minRows: 4,
+    maxRows: 24,
     rowSelector: '[data-pwd-row]',
   });
 
@@ -236,11 +239,16 @@ export const PasswordsView: React.FC = () => {
     setCredentials((prev) => prev.filter((item) => item.id !== id));
   };
 
-  const tabs: Array<{ id: PasswordTabId; label: string; count: number }> = [
-    { id: 'all', label: 'All Logins', count: credentials.length },
-    { id: '2fa', label: '2FA Linked', count: twoFactorLinkedList.length },
-    { id: 'reused', label: 'Reused / Weak', count: actionableList.length },
-    { id: 'fav', label: 'Favorites', count: favoritesList.length },
+  const tabs: Array<{
+    id: PasswordTabId;
+    label: string;
+    mobileLabel: string;
+    count: number;
+  }> = [
+    { id: 'all', label: 'All Logins', mobileLabel: 'All', count: credentials.length },
+    { id: '2fa', label: '2FA Linked', mobileLabel: '2FA', count: twoFactorLinkedList.length },
+    { id: 'reused', label: 'Reused / Weak', mobileLabel: 'Weak', count: actionableList.length },
+    { id: 'fav', label: 'Favorites', mobileLabel: 'Fav', count: favoritesList.length },
   ];
 
   return (
@@ -278,14 +286,14 @@ export const PasswordsView: React.FC = () => {
       <section
         ref={tableContainerRef}
         aria-label="Stored credentials"
-        className="rounded-md border border-default bg-surface-low flex flex-col overflow-hidden"
+        className="flex-1 min-h-0 rounded-md border border-default bg-surface-low flex flex-col overflow-hidden"
       >
         {/* Filter Tabs & Search Toolbar */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 px-4 py-2.5 border-b border-default bg-surface-container">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 px-3 sm:px-4 py-2 sm:py-2.5 border-b border-default bg-surface-container">
           <div
             role="tablist"
             aria-label="Credential views"
-            className="inline-flex flex-wrap items-center gap-1 bg-surface-lowest border border-default rounded-md p-1"
+            className="grid grid-cols-4 sm:inline-flex items-center gap-1 bg-surface-lowest border border-default rounded-md p-1 w-full lg:w-auto"
           >
             {tabs.map((tab) => {
               const isSelected = activeTab === tab.id;
@@ -296,13 +304,18 @@ export const PasswordsView: React.FC = () => {
                   type="button"
                   aria-selected={isSelected}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`px-2.5 py-1 rounded-sm font-mono text-[11px] font-semibold transition-colors duration-100 cursor-pointer ${
+                  className={`px-1.5 sm:px-2.5 py-1 rounded-sm font-mono text-[10px] sm:text-[11px] font-semibold text-center whitespace-nowrap transition-colors duration-100 cursor-pointer ${
                     isSelected
                       ? 'bg-fg-primary text-canvas'
                       : 'text-fg-secondary hover:text-fg-primary hover:bg-surface-high'
                   }`}
                 >
-                  {tab.label} ({tab.count})
+                  <span className="sm:hidden">
+                    {tab.mobileLabel} ({tab.count})
+                  </span>
+                  <span className="hidden sm:inline">
+                    {tab.label} ({tab.count})
+                  </span>
                 </button>
               );
             })}

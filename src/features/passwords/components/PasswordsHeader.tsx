@@ -20,7 +20,7 @@ export const PasswordsHeader: React.FC<PasswordsHeaderProps> = ({
   onOpenCreate,
 }) => {
   return (
-    <header className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+    <header className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-3">
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="font-display text-lg sm:text-xl font-semibold tracking-tight text-fg-primary leading-tight">
@@ -39,45 +39,47 @@ export const PasswordsHeader: React.FC<PasswordsHeaderProps> = ({
         </p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 shrink-0">
+      <div className="grid grid-cols-4 gap-1.5 sm:flex sm:items-center sm:gap-2 shrink-0">
         <button
           type="button"
           onClick={onOpenImport}
-          className="inline-flex items-center gap-1.5 rounded-md border border-default bg-surface-container hover:bg-surface-high text-fg-primary px-3 py-1.5 text-xs font-semibold transition-colors duration-100 cursor-pointer"
+          className="inline-flex items-center justify-center gap-1 sm:gap-1.5 rounded-md border border-default bg-surface-container hover:bg-surface-high text-fg-primary px-2 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold whitespace-nowrap shrink-0 transition-colors duration-100 cursor-pointer"
         >
-          <UploadSimple size={14} weight="bold" className="text-secondary" />
+          <UploadSimple size={13} weight="bold" className="text-secondary shrink-0" />
           <span className="leading-none">Import</span>
         </button>
 
         <button
           type="button"
           onClick={onOpenExport}
-          className="inline-flex items-center gap-1.5 rounded-md border border-default bg-surface-container hover:bg-surface-high text-fg-primary px-3 py-1.5 text-xs font-semibold transition-colors duration-100 cursor-pointer"
+          className="inline-flex items-center justify-center gap-1 sm:gap-1.5 rounded-md border border-default bg-surface-container hover:bg-surface-high text-fg-primary px-2 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold whitespace-nowrap shrink-0 transition-colors duration-100 cursor-pointer"
         >
-          <DownloadSimple size={14} weight="bold" className="text-tertiary" />
+          <DownloadSimple size={13} weight="bold" className="text-tertiary shrink-0" />
           <span className="leading-none">Export</span>
         </button>
 
         <button
           type="button"
           onClick={onOpenGenerator}
-          className="inline-flex items-center gap-1.5 rounded-md border border-default bg-surface-container hover:bg-surface-high text-fg-primary px-3 py-1.5 text-xs font-semibold transition-colors duration-100 cursor-pointer"
+          className="inline-flex items-center justify-center gap-1 sm:gap-1.5 rounded-md border border-default bg-surface-container hover:bg-surface-high text-fg-primary px-2 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold whitespace-nowrap shrink-0 transition-colors duration-100 cursor-pointer"
         >
-          <ArrowsClockwise size={14} weight="bold" className="text-secondary" />
-          <span className="leading-none">Generate Password</span>
+          <ArrowsClockwise size={13} weight="bold" className="text-secondary shrink-0" />
+          <span className="leading-none sm:hidden">Generate</span>
+          <span className="leading-none hidden sm:inline">Generate Password</span>
         </button>
 
         <button
           type="button"
           onClick={onOpenCreate}
-          className="group inline-flex items-center gap-1.5 rounded-md bg-primary hover:bg-primary-container text-on-primary px-3 py-1.5 text-xs font-semibold transition-colors duration-100 cursor-pointer"
+          className="group inline-flex items-center justify-center gap-1 sm:gap-1.5 rounded-md bg-primary hover:bg-primary-container text-on-primary px-2 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold whitespace-nowrap shrink-0 transition-colors duration-100 cursor-pointer"
         >
           <Plus
-            size={14}
+            size={13}
             weight="bold"
-            className="transition-transform duration-200 group-hover:rotate-90"
+            className="shrink-0 transition-transform duration-200 group-hover:rotate-90"
           />
-          <span className="leading-none">New Credential</span>
+          <span className="leading-none sm:hidden">New</span>
+          <span className="leading-none hidden sm:inline">New Credential</span>
         </button>
       </div>
     </header>

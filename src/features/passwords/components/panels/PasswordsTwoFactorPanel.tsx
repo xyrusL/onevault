@@ -54,15 +54,15 @@ export const PasswordsTwoFactorPanel: React.FC<PasswordsTwoFactorPanelProps> = (
   }
 
   return (
-    <div className="p-4 flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs text-fg-secondary">
+    <div className="flex-1 min-h-0 p-3 sm:p-4 flex flex-col gap-2.5 sm:gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <span className="text-[11px] sm:text-xs text-fg-secondary">
           Credentials paired with live 30s TOTP authenticators from OneVault 2FA.
         </span>
-        <span className="font-mono text-[11px] text-secondary">RFC 6238 Synced</span>
+        <span className="font-mono text-[10px] sm:text-[11px] text-secondary">RFC 6238 Synced</span>
       </div>
 
-      <div className="max-h-[420px] overflow-y-auto overscroll-contain pr-1 grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div className="flex-1 min-h-[260px] max-h-[calc(100dvh-330px)] sm:max-h-[540px] overflow-y-auto overscroll-contain pr-1 grid grid-cols-1 md:grid-cols-2 gap-3">
         {credentials.map((cred) => {
           const token = cred.linkedTwoFactorId
             ? tokenById.get(cred.linkedTwoFactorId)

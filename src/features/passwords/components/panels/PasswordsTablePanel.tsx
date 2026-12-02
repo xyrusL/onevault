@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Check,
   Copy,
+  DotsThreeVertical,
   Eye,
   EyeSlash,
   Globe,
@@ -65,6 +67,33 @@ export const PasswordsTablePanel: React.FC<PasswordsTablePanelProps> = ({
 }) => {
   const [revealedIds, setRevealedIds] = useState<Set<string>>(() => new Set());
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [openMenu, setOpenMenu] = useState<{
+    cred: PasswordCredential;
+    top: number;
+    right: number;
+  } | null>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!openMenu) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setOpenMenu(null);
+      }
+    };
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenMenu(null);
+    };
+    const handleScroll = () => setOpenMenu(null);
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleEscape);
+    window.addEventListener('scroll', handleScroll, true);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleEscape);
+      window.removeEventListener('scroll', handleScroll, true);
+    };
+  }, [openMenu]);
 
   const toggleReveal = (id: string) => {
     setRevealedIds((prev) => {
@@ -124,7 +153,7 @@ export const PasswordsTablePanel: React.FC<PasswordsTablePanelProps> = ({
   }
 
   return (
-    <div className="flex flex-col">
+    <div className="flex-1 min-h-0 flex flex-col justify-between">
       {/* Desktop Table */}
       <div className="hidden md:block overflow-x-auto">
         <table className="w-full text-left border-collapse">
@@ -329,7 +358,7 @@ export const PasswordsTablePanel: React.FC<PasswordsTablePanelProps> = ({
       </div>
 
       {/* Mobile Cards */}
-      <div className="md:hidden divide-y divide-default">
+      <div className="md:hidden divide-y divide-default flex-1 overflow-y-auto overscroll-contain">
         {credentials.map((cred) => {
           const isRevealed = revealedIds.has(cred.id);
           const strength = strengthById.get(cred.id);
@@ -342,57 +371,58 @@ export const PasswordsTablePanel: React.FC<PasswordsTablePanelProps> = ({
           const host = extractHostname(cred.websiteUrl);
 
           return (
-            <div key={cred.id} className="p-3 flex flex-col gap-2">
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <CredentialSiteIcon
-                    siteName={cred.siteName}
-                    websiteUrl={cred.websiteUrl}
-                  />
-                  <div className="min-w-0">
-                    <div className="font-display text-xs font-semibold text-fg-primary truncate">
+            <div
+              key={cred.id}
+              data-pwd-row
+              className="px-3 py-2 flex items-center justify-between gap-2"
+            >
+              <div className="flex items-center gap-2 min-w-0 flex-1">
+                <CredentialSiteIcon
+                  siteName={cred.siteName}
+                  websiteUrl={cred.websiteUrl}
+                  size="sm"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="font-display text-xs font-semibold text-fg-primary truncate">
                       {cred.siteName}
-                    </div>
-                    <div className="font-mono text-[11px] text-fg-muted truncate">
-                      {cred.username || host || 'No username'}
-                    </div>
+                    </span>
+                    {strength && (
+                      <span
+                        className={`rounded-sm border px-1 py-0 font-mono text-[9px] font-semibold shrink-0 ${
+                          STRENGTH_BADGE_CLASSES[strength.level]
+                        }`}
+                      >
+                        {strength.label}
+                      </span>
+                    )}
+                    {liveTotp && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void handleCopy(`mtotp-${cred.id}`, liveTotp.rawCode)
+                        }
+                        className="rounded-sm bg-on-secondary border border-secondary/30 text-secondary px-1 py-0 font-mono text-[9px] font-semibold tabular-nums shrink-0"
+                      >
+                        {liveTotp.formattedCode}
+                      </button>
+                    )}
                   </div>
-                </div>
-                <div className="flex items-center gap-1 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => onToggleFavorite(cred)}
-                    className={`p-1 rounded ${
-                      cred.isFavorite ? 'text-tertiary' : 'text-fg-muted'
-                    }`}
-                  >
-                    <Star size={14} weight={cred.isFavorite ? 'fill' : 'regular'} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onEdit(cred)}
-                    className="p-1 rounded text-fg-muted hover:text-fg-primary"
-                  >
-                    <PencilSimple size={14} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onDelete(cred)}
-                    className="p-1 rounded text-fg-muted hover:text-error"
-                  >
-                    <Trash size={14} />
-                  </button>
+                  <div className="font-mono text-[10px] text-fg-muted truncate">
+                    {cred.username || host || 'No username'}
+                  </div>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-2">
-                <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-surface-lowest border border-default min-w-0">
-                  <span className="font-mono text-[11px] text-fg-primary truncate">
-                    {isRevealed ? cred.password : '••••••••••••'}
+              <div className="flex items-center gap-1.5 shrink-0">
+                <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-surface-lowest border border-default">
+                  <span className="font-mono text-[11px] text-fg-primary max-w-[96px] truncate">
+                    {isRevealed ? cred.password : '••••••••••'}
                   </span>
                   <button
                     type="button"
                     onClick={() => toggleReveal(cred.id)}
+                    aria-label={isRevealed ? 'Hide password' : 'Reveal password'}
                     className="text-fg-muted hover:text-fg-primary"
                   >
                     {isRevealed ? <EyeSlash size={13} /> : <Eye size={13} />}
@@ -400,6 +430,7 @@ export const PasswordsTablePanel: React.FC<PasswordsTablePanelProps> = ({
                   <button
                     type="button"
                     onClick={() => void handleCopy(`mpass-${cred.id}`, cred.password)}
+                    aria-label={`Copy password for ${cred.siteName}`}
                     className="text-fg-muted hover:text-primary"
                   >
                     {copiedKey === `mpass-${cred.id}` ? (
@@ -410,28 +441,26 @@ export const PasswordsTablePanel: React.FC<PasswordsTablePanelProps> = ({
                   </button>
                 </div>
 
-                <div className="flex items-center gap-1 shrink-0">
-                  {liveTotp && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        void handleCopy(`mtotp-${cred.id}`, liveTotp.rawCode)
-                      }
-                      className="rounded-sm bg-on-secondary border border-secondary/30 text-secondary px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums"
-                    >
-                      {liveTotp.formattedCode}
-                    </button>
-                  )}
-                  {strength && (
-                    <span
-                      className={`rounded-sm border px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
-                        STRENGTH_BADGE_CLASSES[strength.level]
-                      }`}
-                    >
-                      {strength.label}
-                    </span>
-                  )}
-                </div>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    setOpenMenu((prev) =>
+                      prev?.cred.id === cred.id
+                        ? null
+                        : {
+                            cred,
+                            top: Math.min(rect.bottom + 4, window.innerHeight - 130),
+                            right: Math.max(12, window.innerWidth - rect.right),
+                          }
+                    );
+                  }}
+                  aria-label={`More actions for ${cred.siteName}`}
+                  aria-expanded={openMenu?.cred.id === cred.id}
+                  className="inline-flex items-center justify-center w-7 h-7 rounded-md border border-transparent hover:border-default hover:bg-surface-container text-fg-secondary hover:text-fg-primary cursor-pointer"
+                >
+                  <DotsThreeVertical size={16} weight="bold" />
+                </button>
               </div>
             </div>
           );
@@ -445,6 +474,64 @@ export const PasswordsTablePanel: React.FC<PasswordsTablePanelProps> = ({
         onPageChange={onPageChange}
         itemLabel="logins"
       />
+
+      {openMenu &&
+        createPortal(
+          <div
+            ref={menuRef}
+            role="menu"
+            style={{
+              position: 'fixed',
+              top: openMenu.top,
+              right: openMenu.right,
+            }}
+            className="ov-dropdown-menu z-[10000] w-44 rounded-lg bg-surface-low border border-default p-1 shadow-card"
+          >
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                onToggleFavorite(openMenu.cred);
+                setOpenMenu(null);
+              }}
+              className="flex w-full items-center gap-2 rounded-sm px-2.5 py-1.5 text-xs font-medium text-fg-secondary hover:bg-surface-container hover:text-fg-primary cursor-pointer"
+            >
+              <Star
+                size={14}
+                weight={openMenu.cred.isFavorite ? 'fill' : 'regular'}
+                className={openMenu.cred.isFavorite ? 'text-tertiary' : ''}
+              />
+              <span>
+                {openMenu.cred.isFavorite ? 'Remove Favorite' : 'Add to Favorites'}
+              </span>
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                onEdit(openMenu.cred);
+                setOpenMenu(null);
+              }}
+              className="flex w-full items-center gap-2 rounded-sm px-2.5 py-1.5 text-xs font-medium text-fg-secondary hover:bg-surface-container hover:text-fg-primary cursor-pointer"
+            >
+              <PencilSimple size={14} />
+              <span>Edit Credential</span>
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                onDelete(openMenu.cred);
+                setOpenMenu(null);
+              }}
+              className="flex w-full items-center gap-2 rounded-sm px-2.5 py-1.5 text-xs font-medium text-error hover:bg-error-container/40 cursor-pointer"
+            >
+              <Trash size={14} />
+              <span>Delete</span>
+            </button>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };
