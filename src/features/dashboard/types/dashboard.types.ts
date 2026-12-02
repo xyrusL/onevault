@@ -33,15 +33,21 @@ export interface DashboardMailStats {
   }>;
 }
 
-export interface DashboardTwoFactorStats {
+export interface DashboardCredentialsStats {
+  totalItems: number;
+  totalPasswords: number;
   totalTokens: number;
+  linkedTwoFactor: number;
+  favoritePasswords: number;
   uniqueIssuers: number;
-  topIssuers: Array<{ issuer: string; count: number }>;
-  recentTokens: Array<{
+  topServices: Array<{ name: string; count: number; type: 'password' | '2fa' }>;
+  recentCredentials: Array<{
     id: string;
-    issuer: string;
-    label: string;
-    createdAt: string;
+    name: string;
+    subtitle: string;
+    kind: 'password' | '2fa';
+    hasTwoFactor?: boolean;
+    timestamp: string;
   }>;
 }
 
@@ -63,7 +69,7 @@ export interface DashboardNotesStats {
 export interface DashboardAuditLogItem {
   id: string;
   level: 'info' | 'warning' | 'error';
-  category: 'mail' | 'two_factor' | 'notes' | 'auth' | 'backup' | 'system';
+  category: 'mail' | 'credentials' | 'notes' | 'auth' | 'backup' | 'system';
   title: string;
   message: string;
   details?: string | null;
@@ -91,7 +97,7 @@ export interface DashboardItemDistribution {
 export interface ApiEndpointHealth {
   key?: string;
   name: string;
-  category: 'notes' | 'mail' | 'two_factor' | 'auth' | 'backup' | 'system';
+  category: 'notes' | 'mail' | 'credentials' | 'auth' | 'backup' | 'system';
   path: string;
   status: 'operational' | 'degraded' | 'down';
   statusText?: string;
@@ -123,7 +129,7 @@ export interface ApiLiveTelemetryPoint {
   };
   notes?: number;
   mail?: number;
-  twoFactor?: number;
+  credentials?: number;
   auth?: number;
   backup?: number;
   domains?: number;
@@ -415,7 +421,7 @@ export interface ImmuneSystemTelemetry {
 export interface DashboardStats {
   vault: DashboardVaultHealth;
   mail: DashboardMailStats;
-  twoFactor: DashboardTwoFactorStats;
+  credentials: DashboardCredentialsStats;
   notes: DashboardNotesStats;
   auditLogs: DashboardAuditStats;
   distribution: DashboardItemDistribution[];

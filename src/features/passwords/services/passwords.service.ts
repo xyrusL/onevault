@@ -34,16 +34,16 @@ export const passwordsService = {
     return memoryCache;
   },
 
-  /** Fetches all credentials from `onevault-storage` D1 via `/api/passwords`. */
+  /** Fetches all credentials from `onevault-storage` D1 via `/api/credentials/passwords`. */
   async list(): Promise<PasswordCredential[]> {
-    const items = await apiRequest<PasswordCredential[]>('/passwords');
+    const items = await apiRequest<PasswordCredential[]>('/credentials/passwords');
     persistCache(items);
     return items;
   },
 
-  /** Creates a new credential in D1 via `POST /api/passwords`. */
+  /** Creates a new credential in D1 via `POST /api/credentials/passwords`. */
   async create(payload: CreatePasswordPayload): Promise<PasswordCredential> {
-    const created = await apiRequest<PasswordCredential>('/passwords', {
+    const created = await apiRequest<PasswordCredential>('/credentials/passwords', {
       method: 'POST',
       body: payload,
     });
@@ -67,7 +67,7 @@ export const passwordsService = {
     }
 
     await apiClient.syncPatch<PasswordCredential>(
-      `/passwords/${encodeURIComponent(id)}`,
+      `/credentials/passwords/${encodeURIComponent(id)}`,
       payload,
       `password_${id}`,
       updated
@@ -80,7 +80,7 @@ export const passwordsService = {
   },
 
   async remove(id: string): Promise<void> {
-    await apiRequest<void>(`/passwords/${encodeURIComponent(id)}`, {
+    await apiRequest<void>(`/credentials/passwords/${encodeURIComponent(id)}`, {
       method: 'DELETE',
     });
     if (memoryCache) {
@@ -92,7 +92,7 @@ export const passwordsService = {
     items: ParsedImportCredential[],
     duplicateMode: DuplicateMode
   ): Promise<BulkImportResult> {
-    const result = await apiRequest<BulkImportResult>('/passwords/import', {
+    const result = await apiRequest<BulkImportResult>('/credentials/passwords/import', {
       method: 'POST',
       body: { items, duplicateMode },
     });
@@ -101,7 +101,7 @@ export const passwordsService = {
   },
 
   async verifyExportPassword(password: string): Promise<boolean> {
-    const res = await apiRequest<{ verified: boolean }>('/passwords/verify-export', {
+    const res = await apiRequest<{ verified: boolean }>('/credentials/passwords/verify-export', {
       method: 'POST',
       body: { password },
     });

@@ -6,14 +6,14 @@ import {
   ShieldCheck,
 } from '@phosphor-icons/react';
 import type {
+  DashboardCredentialsStats,
   DashboardNotesStats,
-  DashboardTwoFactorStats,
 } from '../types/dashboard.types';
 import type { PortalSectionId } from '../../../shared/layouts/portal-layout';
 
 interface NotesAndSecurityCardsProps {
   notes: DashboardNotesStats;
-  twoFactor: DashboardTwoFactorStats;
+  credentials: DashboardCredentialsStats;
   onNavigate?: (section: PortalSectionId) => void;
 }
 
@@ -34,7 +34,7 @@ const COLOR_MAP: Record<string, { label: string; bg: string }> = {
 
 export const NotesAndSecurityCards: React.FC<NotesAndSecurityCardsProps> = ({
   notes,
-  twoFactor,
+  credentials,
   onNavigate,
 }) => {
   return (
@@ -156,40 +156,48 @@ export const NotesAndSecurityCards: React.FC<NotesAndSecurityCardsProps> = ({
         </footer>
       </article>
 
-      {/* 2. 2FA & Security Telemetry */}
+      {/* 2. Credentials & 2FA Security */}
       <article className="h-full bg-surface-low border border-default rounded-lg p-4 flex flex-col justify-between gap-4">
         <div>
           <header className="flex items-center justify-between gap-2 pb-3 border-b border-default">
             <div className="flex items-center gap-2">
               <ShieldCheck size={17} weight="duotone" className="text-secondary shrink-0" />
               <h2 className="font-display text-[15px] font-semibold text-fg-primary">
-                2FA &amp; Security Telemetry
+                Credentials &amp; 2FA Security
               </h2>
             </div>
             <button
               type="button"
-              onClick={() => onNavigate?.('two-factor')}
+              onClick={() => onNavigate?.('passwords')}
               className="text-[11px] font-semibold text-secondary hover:text-fg-primary transition-colors duration-100 cursor-pointer"
             >
-              Open 2FA ↗
+              Open Vault ↗
             </button>
           </header>
 
-          <div className="grid grid-cols-2 gap-2 mt-3">
+          <div className="grid grid-cols-3 gap-2 mt-3">
             <div className="bg-surface-container border border-default rounded-md p-2.5 text-center flex flex-col gap-0.5">
               <span className="text-[10px] text-fg-secondary uppercase tracking-wider font-semibold">
-                ACTIVE AUTHENTICATORS
+                PASSWORDS
               </span>
               <span className="font-display text-lg font-semibold text-fg-primary tabular-nums">
-                {twoFactor.totalTokens}
+                {credentials.totalPasswords}
               </span>
             </div>
             <div className="bg-surface-container border border-default rounded-md p-2.5 text-center flex flex-col gap-0.5">
               <span className="text-[10px] text-fg-secondary uppercase tracking-wider font-semibold">
-                UNIQUE ISSUERS
+                2FA TOKENS
               </span>
               <span className="font-display text-lg font-semibold text-secondary tabular-nums">
-                {twoFactor.uniqueIssuers}
+                {credentials.totalTokens}
+              </span>
+            </div>
+            <div className="bg-surface-container border border-default rounded-md p-2.5 text-center flex flex-col gap-0.5">
+              <span className="text-[10px] text-fg-secondary uppercase tracking-wider font-semibold">
+                2FA LINKED
+              </span>
+              <span className="font-display text-lg font-semibold text-primary tabular-nums">
+                {credentials.linkedTwoFactor}
               </span>
             </div>
           </div>
@@ -197,25 +205,25 @@ export const NotesAndSecurityCards: React.FC<NotesAndSecurityCardsProps> = ({
 
         <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-default pt-2.5">
           <div className="flex flex-wrap items-center gap-1.5">
-            {twoFactor.topIssuers.length === 0 ? (
+            {credentials.topServices.length === 0 ? (
               <span className="font-mono text-[11px] text-fg-muted">
-                No 2FA authenticators enrolled
+                No credentials or 2FA enrolled
               </span>
             ) : (
-              twoFactor.topIssuers.map((item) => (
+              credentials.topServices.map((item) => (
                 <span
-                  key={item.issuer}
+                  key={`${item.type}-${item.name}`}
                   className="inline-flex items-center gap-1 rounded-sm bg-surface-container border border-default px-2 py-0.5 font-mono text-[11px] text-fg-primary"
                 >
                   <Key size={11} className="text-fg-secondary" />
-                  <span>{item.issuer}</span>
+                  <span>{item.name}</span>
                   <span className="text-fg-muted tabular-nums">({item.count})</span>
                 </span>
               ))
             )}
           </div>
           <div className="flex items-center gap-3 font-mono text-[11px]">
-            <span className="text-primary">RFC 6238 Compliant</span>
+            <span className="text-primary">AES-256 &amp; TOTP</span>
             <span className="text-secondary">Edge Guarded</span>
           </div>
         </footer>

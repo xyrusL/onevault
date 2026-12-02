@@ -11,9 +11,9 @@ import {
 import type { ApiLiveTelemetryPoint } from '../../types/dashboard.types';
 
 export interface EndpointMeta {
-  key: 'notes' | 'mail' | 'twoFactor' | 'auth' | 'backup' | 'domains';
+  key: 'notes' | 'mail' | 'credentials' | 'auth' | 'backup' | 'domains';
   name: string;
-  category: 'notes' | 'mail' | 'two_factor' | 'auth' | 'backup' | 'system';
+  category: 'notes' | 'mail' | 'credentials' | 'auth' | 'backup' | 'system';
   path: string;
   color: string;
   gradientId: string;
@@ -103,9 +103,11 @@ export const ApiHealthChartCanvas: React.FC<ApiHealthChartCanvasProps> = ({
                       (ep) =>
                         ep.path === incident.endpoint ||
                         ep.key === incident.endpoint ||
-                        (ep.key === 'twoFactor' &&
-                          (incident.endpoint === '/api/two-factor' ||
-                            incident.endpoint === '/api/2fa'))
+                        (ep.key === 'credentials' &&
+                          (incident.endpoint.startsWith('/api/credentials') ||
+                            incident.endpoint.startsWith('/api/passwords') ||
+                            incident.endpoint.startsWith('/api/two-factor') ||
+                            incident.endpoint.startsWith('/api/2fa')))
                     )
                   : activeCurves;
 
@@ -163,9 +165,11 @@ export const ApiHealthChartCanvas: React.FC<ApiHealthChartCanvasProps> = ({
                         const isMatchingCurve =
                           incident?.endpoint === ep.path ||
                           incident?.endpoint === ep.key ||
-                          (ep.key === 'twoFactor' &&
-                            (incident?.endpoint === '/api/two-factor' ||
-                              incident?.endpoint === '/api/2fa'));
+                          (ep.key === 'credentials' &&
+                            (incident?.endpoint.startsWith('/api/credentials') ||
+                              incident?.endpoint.startsWith('/api/passwords') ||
+                              incident?.endpoint.startsWith('/api/two-factor') ||
+                              incident?.endpoint.startsWith('/api/2fa')));
                         const isErrPoint =
                           isMatchingCurve && incident?.type === 'outage';
                         const isWarnPoint =
@@ -231,9 +235,11 @@ export const ApiHealthChartCanvas: React.FC<ApiHealthChartCanvasProps> = ({
                   incident &&
                   (incident.endpoint === ep.path ||
                     incident.endpoint === ep.key ||
-                    (ep.key === 'twoFactor' &&
-                      (incident.endpoint === '/api/two-factor' ||
-                        incident.endpoint === '/api/2fa')));
+                    (ep.key === 'credentials' &&
+                      (incident.endpoint.startsWith('/api/credentials') ||
+                        incident.endpoint.startsWith('/api/passwords') ||
+                        incident.endpoint.startsWith('/api/two-factor') ||
+                        incident.endpoint.startsWith('/api/2fa'))));
 
                 // Show Red Dot for Outage on the relevant curve
                 if (incident && incident.type === 'outage' && isMatchingCurve) {

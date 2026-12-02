@@ -29,6 +29,7 @@ const getEndpointIcon = (category: string, color: string) => {
       return <Notebook size={15} weight="duotone" style={{ color }} />;
     case 'mail':
       return <PaperPlaneTilt size={15} weight="duotone" style={{ color }} />;
+    case 'credentials':
     case 'two_factor':
       return <Fingerprint size={15} weight="duotone" style={{ color }} />;
     case 'auth':

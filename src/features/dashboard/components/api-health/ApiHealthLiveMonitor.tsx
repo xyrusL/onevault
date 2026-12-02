@@ -45,12 +45,12 @@ const ENDPOINTS_META: EndpointMeta[] = [
     gradientId: 'grad-mail',
   },
   {
-    key: 'twoFactor',
-    name: '2FA TOTP',
-    category: 'two_factor',
-    path: '/api/two-factor',
+    key: 'credentials',
+    name: 'Credentials & 2FA',
+    category: 'credentials',
+    path: '/api/credentials',
     color: '#00A6E0', // Secondary Container
-    gradientId: 'grad-twofactor',
+    gradientId: 'grad-credentials',
   },
   {
     key: 'auth',
@@ -80,14 +80,14 @@ const ENDPOINTS_META: EndpointMeta[] = [
 
 function mapCategoryToEndpointKey(
   category: DashboardAuditLogItem['category']
-): 'notes' | 'mail' | 'twoFactor' | 'auth' | 'backup' | 'domains' {
+): 'notes' | 'mail' | 'credentials' | 'auth' | 'backup' | 'domains' {
   switch (category) {
     case 'notes':
       return 'notes';
     case 'mail':
       return 'mail';
-    case 'two_factor':
-      return 'twoFactor';
+    case 'credentials':
+      return 'credentials';
     case 'auth':
       return 'auth';
     case 'backup':
@@ -132,7 +132,7 @@ function generateCleanBaselineTelemetry(
 
     let notes = 18;
     let mail = 22;
-    let twoFactor = 15;
+    let credentials = 15;
     let auth = 19;
     let backup = 28;
     let domains = 21;
@@ -143,20 +143,20 @@ function generateCleanBaselineTelemetry(
       const key = mapCategoryToEndpointKey(evt.category);
       if (key === 'notes') notes += bump;
       else if (key === 'mail') mail += bump;
-      else if (key === 'twoFactor') twoFactor += bump;
+      else if (key === 'credentials') credentials += bump;
       else if (key === 'auth') auth += bump;
       else if (key === 'backup') backup += bump;
       else domains += bump;
     }
 
-    const avgLat = Math.round((notes + mail + twoFactor + auth + backup + domains) / 6);
+    const avgLat = Math.round((notes + mail + credentials + auth + backup + domains) / 6);
     points.push({
       time: timeLabel,
       latency: avgLat,
       status: 'ok',
       notes: Math.min(125, notes),
       mail: Math.min(125, mail),
-      twoFactor: Math.min(125, twoFactor),
+      credentials: Math.min(125, credentials),
       auth: Math.min(125, auth),
       backup: Math.min(125, backup),
       domains: Math.min(125, domains),
@@ -173,7 +173,7 @@ const HISTORICAL_ARCHIVE_TELEMETRY: ApiLiveTelemetryPoint[] = [
     status: 'ok',
     notes: 24,
     mail: 20,
-    twoFactor: 18,
+    credentials: 18,
     auth: 25,
     backup: 29,
     domains: 22,
@@ -184,7 +184,7 @@ const HISTORICAL_ARCHIVE_TELEMETRY: ApiLiveTelemetryPoint[] = [
     status: 'ok',
     notes: 22,
     mail: 19,
-    twoFactor: 17,
+    credentials: 17,
     auth: 24,
     backup: 27,
     domains: 21,
@@ -195,7 +195,7 @@ const HISTORICAL_ARCHIVE_TELEMETRY: ApiLiveTelemetryPoint[] = [
     status: 'warning',
     notes: 26,
     mail: 58, // Latency warning
-    twoFactor: 19,
+    credentials: 19,
     auth: 28,
     backup: 31,
     domains: 23,
@@ -215,7 +215,7 @@ const HISTORICAL_ARCHIVE_TELEMETRY: ApiLiveTelemetryPoint[] = [
     status: 'error',
     notes: 25,
     mail: 23,
-    twoFactor: 18,
+    credentials: 18,
     auth: 110, // Outage spike
     backup: 33,
     domains: 24,
@@ -235,7 +235,7 @@ const HISTORICAL_ARCHIVE_TELEMETRY: ApiLiveTelemetryPoint[] = [
     status: 'ok',
     notes: 23,
     mail: 21,
-    twoFactor: 17,
+    credentials: 17,
     auth: 26,
     backup: 28,
     domains: 20,
@@ -246,7 +246,7 @@ const HISTORICAL_ARCHIVE_TELEMETRY: ApiLiveTelemetryPoint[] = [
     status: 'ok',
     notes: 22,
     mail: 20,
-    twoFactor: 16,
+    credentials: 16,
     auth: 24,
     backup: 30,
     domains: 22,
@@ -257,7 +257,7 @@ const HISTORICAL_ARCHIVE_TELEMETRY: ApiLiveTelemetryPoint[] = [
     status: 'ok',
     notes: 21,
     mail: 19,
-    twoFactor: 16,
+    credentials: 16,
     auth: 23,
     backup: 27,
     domains: 20,
@@ -332,15 +332,15 @@ export const ApiHealthLiveMonitor: React.FC<ApiHealthLiveMonitorProps> = ({
         color: '#3b82f6',
       },
       {
-        name: '2FA Authenticator API',
-        path: '/api/two-factor',
+        name: 'Credentials & 2FA API',
+        path: '/api/credentials',
         status: 'operational',
         latencyMs: 15,
         uptimePct: 100,
         errorCount: 0,
         lastChecked: 'Just now',
-        category: 'two_factor',
-        key: 'twoFactor',
+        category: 'credentials',
+        key: 'credentials',
         color: '#6366f1',
       },
       {

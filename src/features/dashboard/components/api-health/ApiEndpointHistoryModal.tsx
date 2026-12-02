@@ -78,6 +78,7 @@ const getEndpointIcon = (category: string, color: string) => {
       return <Notebook size={18} weight="duotone" style={{ color }} />;
     case 'mail':
       return <PaperPlaneTilt size={18} weight="duotone" style={{ color }} />;
+    case 'credentials':
     case 'two_factor':
       return <Fingerprint size={18} weight="duotone" style={{ color }} />;
     case 'auth':
@@ -101,8 +102,8 @@ const mapEndpointKeyToCategory = (key: string): SharedApiCategory => {
       return 'notes';
     case 'mail':
       return 'mail';
-    case 'twoFactor':
-      return 'two_factor';
+    case 'credentials':
+      return 'credentials';
     case 'auth':
       return 'auth';
     case 'backup':
@@ -128,7 +129,14 @@ export const ApiEndpointHistoryModal: React.FC<ApiEndpointHistoryModalProps> = (
     if (endpoint.key) return endpoint.key;
     if (endpoint.path?.includes('notes')) return 'notes';
     if (endpoint.path?.includes('mail')) return 'mail';
-    if (endpoint.path?.includes('2fa') || endpoint.category === 'two_factor') return 'twoFactor';
+    if (
+      endpoint.path?.includes('credentials') ||
+      endpoint.path?.includes('passwords') ||
+      endpoint.path?.includes('2fa') ||
+      endpoint.path?.includes('two-factor') ||
+      endpoint.category === 'credentials'
+    )
+      return 'credentials';
     if (endpoint.path?.includes('auth') || endpoint.category === 'auth') return 'auth';
     if (endpoint.path?.includes('backup') || endpoint.category === 'backup') return 'backup';
     if (endpoint.path?.includes('domain') || endpoint.category === 'system') return 'domains';
@@ -141,7 +149,16 @@ export const ApiEndpointHistoryModal: React.FC<ApiEndpointHistoryModalProps> = (
 
     const nowMs = Date.now();
     const liveTranslatedRecords: ApiEndpointHistoryRecord[] = recentLogs
-      .filter((log) => log.category === targetCategory)
+      .filter((log) => {
+        if (targetCategory === 'credentials') {
+          return (
+            log.category === 'credentials' ||
+            (log.category as string) === 'two_factor' ||
+            (log.category as string) === 'passwords'
+          );
+        }
+        return log.category === targetCategory;
+      })
       .map((log) => {
         const desc = resolveApiStatusDescriptor({
           category: log.category,
@@ -478,12 +495,18 @@ export const ApiEndpointHistoryModal: React.FC<ApiEndpointHistoryModalProps> = (
                 className={`px-2 py-0.5 rounded-md text-[10.5px] font-mono capitalize transition-colors cursor-pointer border ${
                   severityFilter === sev
                     ? sev === 'outage'
-                      ? 'bg-red-500/20 text-red-300 border-red-500/40 font-semibold'
+                      ? 'bg-red-500/25 text-red-200 border-red-500/60 font-semibold'
                       : sev === 'warning'
-                      ? 'bg-amber-500/20 text-amber-300 border-amber-500/40 font-semibold'
+                      ? 'bg-amber-500/25 text-amber-200 border-amber-500/60 font-semibold'
                       : sev === 'healthy'
-                      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 font-semibold'
+                      ? 'bg-emerald-500/25 text-emerald-200 border-emerald-500/60 font-semibold'
                       : 'bg-accent text-accent-fg border-accent font-semibold'
+                    : sev === 'outage'
+                    ? 'bg-red-500/10 text-red-400 border-red-500/25 hover:bg-red-500/15'
+                    : sev === 'warning'
+                    ? 'bg-amber-500/10 text-amber-400 border-amber-500/25 hover:bg-amber-500/15'
+                    : sev === 'healthy'
+                    ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25 hover:bg-emerald-500/15'
                     : 'bg-surface border-default text-fg-secondary hover:text-fg-primary'
                 }`}
               >
@@ -685,14 +708,14 @@ export const ApiEndpointHistoryModal: React.FC<ApiEndpointHistoryModalProps> = (
             </div>
 
             {/* Switch to Records List Button Strip */}
-            <div className="flex items-center justify-between rounded-xl bg-elevated/25 border border-subtle p-2.5 text-xs font-mono">
-              <span className="text-zinc-400 text-[11px]">
+            <div className="flex items-center justify-between gap-3 rounded-xl bg-elevated/25 border border-subtle p-2.5 text-xs font-mono">
+              <span className="text-zinc-400 text-[11px] min-w-0">
                 Showing {graphData.length} telemetry points. Want to inspect the incident root-causes and resolutions?
               </span>
               <button
                 type="button"
                 onClick={() => setViewMode('list')}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-surface hover:bg-elevated border border-default text-xs text-white font-medium cursor-pointer transition-colors"
+                className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface hover:bg-elevated border border-default text-xs text-white font-medium cursor-pointer transition-colors"
               >
                 <span>View Records List</span>
                 <ArrowRight size={12} weight="bold" />

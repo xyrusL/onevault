@@ -22,7 +22,13 @@ interface ApiIncidentDetailModalProps {
 const inferCategoryFromEndpoint = (endpointPath: string): SharedApiCategory => {
   if (endpointPath.includes('notes')) return 'notes';
   if (endpointPath.includes('mail')) return 'mail';
-  if (endpointPath.includes('two-factor') || endpointPath.includes('2fa')) return 'two_factor';
+  if (
+    endpointPath.includes('credentials') ||
+    endpointPath.includes('passwords') ||
+    endpointPath.includes('two-factor') ||
+    endpointPath.includes('2fa')
+  )
+    return 'credentials';
   if (endpointPath.includes('auth')) return 'auth';
   if (endpointPath.includes('backup')) return 'backup';
   return 'system';

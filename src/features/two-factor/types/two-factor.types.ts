@@ -1,4 +1,4 @@
-export type TwoFactorInputMethod = 'qr-image' | 'manual-url';
+export type TwoFactorInputMethod = 'qr-image' | 'camera' | 'manual-url';
 
 export interface TwoFactorTokenItem {
   id: string;

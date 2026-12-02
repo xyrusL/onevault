@@ -34,7 +34,7 @@ interface RecentActivityFeedProps {
   onNavigate?: (section: PortalSectionId) => void;
 }
 
-type FilterTab = 'all' | 'threats' | 'mail' | 'notes' | 'twoFactor' | 'alerts';
+type FilterTab = 'all' | 'threats' | 'mail' | 'notes' | 'credentials' | 'alerts';
 
 interface FeedItem {
   id: string;
@@ -43,6 +43,7 @@ interface FeedItem {
     | 'mail_msg'
     | 'mail_acc'
     | 'note'
+    | 'credential'
     | 'token'
     | 'audit_warn'
     | 'audit_err'
@@ -58,7 +59,7 @@ interface FeedItem {
   timestamp: string;
   badge: string;
   badgeColor: string;
-  targetSection?: 'mail' | 'notes' | 'two-factor';
+  targetSection?: 'mail' | 'notes' | 'passwords' | 'two-factor';
 }
 
 const PAGE_SIZE = 5;
@@ -120,19 +121,33 @@ export const RecentActivityFeed: React.FC<RecentActivityFeedProps> = ({
     });
   });
 
-  // 4. 2FA Tokens
-  stats.twoFactor.recentTokens.forEach((t) => {
-    items.push({
-      id: `totp-${t.id}`,
-      type: 'token',
-      title: `${t.issuer}: ${t.label}`,
-      subtitle: 'TOTP authenticator active',
-      statusText: 'RFC 6238 TOTP Verified',
-      timestamp: t.createdAt,
-      badge: '2FA Enrolled',
-      badgeColor: 'text-amber-500 bg-amber-500/10 border-amber-500/20',
-      targetSection: 'two-factor',
-    });
+  // 4. Credentials & 2FA Tokens
+  stats.credentials.recentCredentials.forEach((item) => {
+    if (item.kind === 'password') {
+      items.push({
+        id: `pwd-${item.id}`,
+        type: 'credential',
+        title: item.name,
+        subtitle: item.subtitle || 'Saved login credential',
+        statusText: item.hasTwoFactor ? 'Password + 2FA Protected' : 'Encrypted Credential',
+        timestamp: item.timestamp,
+        badge: 'Password Saved',
+        badgeColor: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/20',
+        targetSection: 'passwords',
+      });
+    } else {
+      items.push({
+        id: `totp-${item.id}`,
+        type: 'token',
+        title: `${item.name}: ${item.subtitle}`,
+        subtitle: 'TOTP authenticator active',
+        statusText: 'RFC 6238 TOTP Verified',
+        timestamp: item.timestamp,
+        badge: '2FA Enrolled',
+        badgeColor: 'text-amber-500 bg-amber-500/10 border-amber-500/20',
+        targetSection: 'two-factor',
+      });
+    }
   });
 
   // 5. Threat Defense Interceptions from Immune System Telemetry
@@ -258,7 +273,7 @@ export const RecentActivityFeed: React.FC<RecentActivityFeedProps> = ({
     }
     if (activeTab === 'mail') return item.type === 'mail_msg' || item.type === 'mail_acc';
     if (activeTab === 'notes') return item.type === 'note';
-    if (activeTab === 'twoFactor') return item.type === 'token';
+    if (activeTab === 'credentials') return item.type === 'credential' || item.type === 'token';
     if (activeTab === 'alerts')
       return item.type === 'audit_err' || item.type === 'audit_warn' || item.type === 'audit_info';
     return true;
@@ -293,6 +308,8 @@ export const RecentActivityFeed: React.FC<RecentActivityFeedProps> = ({
         return <Tray size={14} weight="duotone" className="text-primary" />;
       case 'mail_acc':
         return <EnvelopeSimple size={14} weight="duotone" className="text-secondary" />;
+      case 'credential':
+        return <Key size={14} weight="duotone" className="text-secondary" />;
       case 'note':
         return <NotePencil size={14} weight="duotone" className="text-tertiary" />;
       case 'token':
@@ -478,7 +495,7 @@ export const RecentActivityFeed: React.FC<RecentActivityFeedProps> = ({
             { id: 'threats' as FilterTab, label: 'Threats' },
             { id: 'mail' as FilterTab, label: 'Mail' },
             { id: 'notes' as FilterTab, label: 'Notes' },
-            { id: 'twoFactor' as FilterTab, label: '2FA' },
+            { id: 'credentials' as FilterTab, label: 'Credentials' },
             { id: 'alerts' as FilterTab, label: 'Warnings & Alerts' },
           ] as Array<{ id: FilterTab; label: string }>).map((tab) => (
             <button

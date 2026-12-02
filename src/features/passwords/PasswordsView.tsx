@@ -247,7 +247,7 @@ export const PasswordsView: React.FC = () => {
   }> = [
     { id: 'all', label: 'All Logins', mobileLabel: 'All', count: credentials.length },
     { id: '2fa', label: '2FA Linked', mobileLabel: '2FA', count: twoFactorLinkedList.length },
-    { id: 'reused', label: 'Reused / Weak', mobileLabel: 'Weak', count: actionableList.length },
+    { id: 'reused', label: 'At Risk', mobileLabel: 'At Risk', count: actionableList.length },
     { id: 'fav', label: 'Favorites', mobileLabel: 'Fav', count: favoritesList.length },
   ];
 

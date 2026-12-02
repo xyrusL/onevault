@@ -7,12 +7,14 @@ import type {
 
 const LEGACY_DASHBOARD_CACHE_KEY_V1 = 'onevault.dashboard.cache.v1';
 const LEGACY_DASHBOARD_CACHE_KEY_V2 = 'onevault.dashboard.cache.v2';
-const DASHBOARD_CACHE_KEY = 'onevault.dashboard.cache.v3';
+const LEGACY_DASHBOARD_CACHE_KEY_V3 = 'onevault.dashboard.cache.v3';
+const DASHBOARD_CACHE_KEY = 'onevault.dashboard.cache.v4';
 const AUTH_SESSION_STORAGE_KEY = 'onevault-auth-session';
 
 try {
   localStorage.removeItem(LEGACY_DASHBOARD_CACHE_KEY_V1);
   localStorage.removeItem(LEGACY_DASHBOARD_CACHE_KEY_V2);
+  localStorage.removeItem(LEGACY_DASHBOARD_CACHE_KEY_V3);
 } catch {
   // Ignore storage errors
 }
@@ -48,6 +50,7 @@ export const dashboardService = {
     const isFresh =
       !forceRefresh &&
       memoryStats !== null &&
+      memoryStats.credentials !== undefined &&
       memoryStats.ddosDefense !== undefined &&
       memoryStats.immuneSystem !== undefined &&
       Date.now() - lastFetchedAt < CLIENT_CACHE_TTL_MS;

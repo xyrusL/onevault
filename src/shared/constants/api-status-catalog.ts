@@ -5,7 +5,7 @@
  * root causes, and recommended resolutions for all OneVault APIs:
  *   - Notes API (`/api/notes`)
  *   - Mail Routing & Inbox API (`/api/mail`, `/api/mail-inbox`, `/api/forward-targets`)
- *   - 2FA Authenticator API (`/api/two-factor`)
+ *   - Credentials & 2FA API (`/api/credentials`)
  *   - Auth & Session API (`/api/auth`)
  *   - Backup & Sync API (`/api/backup`)
  *   - Domains & DNS API (`/api/domains`)
@@ -19,7 +19,7 @@
 export type ApiEndpointCategory =
   | 'notes'
   | 'mail'
-  | 'two_factor'
+  | 'credentials'
   | 'auth'
   | 'backup'
   | 'system';
@@ -29,7 +29,7 @@ export type SharedApiCategory = ApiEndpointCategory;
 export type ApiEndpointKey =
   | 'notes'
   | 'mail'
-  | 'twoFactor'
+  | 'credentials'
   | 'auth'
   | 'backup'
   | 'domains';
@@ -90,15 +90,15 @@ export const ENDPOINT_STATUS_SUMMARIES: Record<ApiEndpointKey, EndpointStatusSum
     outageLabel: 'Routing Disrupted',
     healthyMeaning: 'Cloudflare Email Routing rules & direct vault inboxes are delivering normally.',
   },
-  twoFactor: {
-    key: 'twoFactor',
-    category: 'two_factor',
-    name: '2FA Authenticator API',
-    path: '/api/two-factor',
+  credentials: {
+    key: 'credentials',
+    category: 'credentials',
+    name: 'Credentials & 2FA API',
+    path: '/api/credentials',
     healthyLabel: 'Vault Locked',
-    degradedLabel: 'Clock Drift',
-    outageLabel: 'Engine Offline',
-    healthyMeaning: 'RFC-6238 TOTP secrets are verified and generating 6-digit codes cleanly.',
+    degradedLabel: 'Sync Delayed',
+    outageLabel: 'Vault Offline',
+    healthyMeaning: 'Encrypted passwords & RFC-6238 TOTP secrets are verified and syncing cleanly.',
   },
   auth: {
     key: 'auth',
@@ -501,11 +501,11 @@ const STATUS_PATTERN_RULES: PatternStatusRule[] = [
   },
 
   // ============================================================================
-  // 6. 2FA AUTHENTICATOR API (`/api/two-factor`)
+  // 6. CREDENTIALS & 2FA API (`/api/credentials`)
   // ============================================================================
   {
     pattern: /issuer, label, secret, and otpauthUri are required|2FA token not found/i,
-    categories: ['two_factor'],
+    categories: ['credentials'],
     descriptor: {
       code: 'TOTP_VALIDATION_ERROR',
       statusCode: 400,
@@ -515,7 +515,22 @@ const STATUS_PATTERN_RULES: PatternStatusRule[] = [
       meaning: 'A 2FA authenticator request was missing its Base32 secret, issuer, or referenced a removed token.',
       rootCause: 'Incomplete otpauth:// URI or already-deleted token ID.',
       resolution: 'Verified Base32 secret format and refreshed active 2FA tokens.',
-      category: 'two_factor',
+      category: 'credentials',
+    },
+  },
+  {
+    pattern: /siteName and password are required|items array is required for import|Master password is required|Invalid master password|Credential not found/i,
+    categories: ['credentials'],
+    descriptor: {
+      code: 'CREDENTIALS_VALIDATION_ERROR',
+      statusCode: 400,
+      statusText: 'Invalid Credential Payload',
+      severity: 'warning',
+      title: 'Password Credential Validation Alert',
+      meaning: 'A credentials vault request was missing required fields, failed export verification, or referenced a removed item.',
+      rootCause: 'Incomplete credential payload, invalid master password, or stale credential ID.',
+      resolution: 'Validated credential fields and refreshed active vault records.',
+      category: 'credentials',
     },
   },
 
@@ -547,7 +562,13 @@ export function getEndpointStatusSummary(keyOrCategory?: string): EndpointStatus
   if (keyOrCategory in ENDPOINT_STATUS_SUMMARIES) {
     return ENDPOINT_STATUS_SUMMARIES[keyOrCategory as ApiEndpointKey];
   }
-  if (keyOrCategory === 'two_factor') return ENDPOINT_STATUS_SUMMARIES.twoFactor;
+  if (
+    keyOrCategory === 'two_factor' ||
+    keyOrCategory === 'twoFactor' ||
+    keyOrCategory === 'passwords'
+  ) {
+    return ENDPOINT_STATUS_SUMMARIES.credentials;
+  }
   if (keyOrCategory === 'system') return ENDPOINT_STATUS_SUMMARIES.domains;
   return ENDPOINT_STATUS_SUMMARIES.domains;
 }
@@ -565,7 +586,11 @@ export function resolveApiStatusDescriptor(input: {
   details?: string | null;
   statusCode?: number;
 }): ApiStatusDescriptor {
-  const cat = (input.category || 'system') as ApiEndpointCategory;
+  const rawCat = input.category || 'system';
+  const cat: ApiEndpointCategory =
+    rawCat === 'two_factor' || rawCat === 'passwords'
+      ? 'credentials'
+      : (rawCat as ApiEndpointCategory);
   const combinedText = `${input.title || ''} ${input.message || ''} ${input.details || ''}`.trim();
 
   // 1. Check specific pattern rules first (matching category or global 'all')
@@ -610,7 +635,7 @@ export function resolveApiStatusDescriptor(input: {
   const categoryNameMap: Record<ApiEndpointCategory, string> = {
     notes: 'Notes API',
     mail: 'Mail Routing API',
-    two_factor: '2FA Authenticator API',
+    credentials: 'Credentials & 2FA API',
     auth: 'Auth & Session API',
     backup: 'Backup & Sync API',
     system: 'Domains & DNS API',

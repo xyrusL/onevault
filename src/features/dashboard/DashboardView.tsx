@@ -272,7 +272,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
             {/* 5. Categorization & Security Breakdown */}
             <NotesAndSecurityCards
               notes={stats.notes}
-              twoFactor={stats.twoFactor}
+              credentials={stats.credentials}
               onNavigate={onNavigate}
             />
 

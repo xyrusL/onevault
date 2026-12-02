@@ -21,7 +21,7 @@ export const DashboardMetricCards: React.FC<DashboardMetricCardsProps> = ({
   stats,
   onNavigate,
 }) => {
-  const { mail, twoFactor, notes } = stats;
+  const { mail, credentials, notes } = stats;
 
   return (
     <>
@@ -94,9 +94,9 @@ export const DashboardMetricCards: React.FC<DashboardMetricCardsProps> = ({
           </div>
         </article>
 
-        {/* Mobile Card 3: 2FA TOTP Tokens */}
+        {/* Mobile Card 3: Credentials & 2FA */}
         <article
-          onClick={() => onNavigate?.('two-factor')}
+          onClick={() => onNavigate?.('passwords')}
           className="group relative flex flex-col justify-between rounded-lg border border-default bg-surface-low p-3 transition-colors duration-100 hover:border-strong cursor-pointer"
         >
           <div className="flex items-center justify-between">
@@ -109,18 +109,18 @@ export const DashboardMetricCards: React.FC<DashboardMetricCardsProps> = ({
           <div className="mt-2.5">
             <div className="flex items-baseline gap-1">
               <span className="font-display text-2xl font-semibold text-fg-primary tabular-nums">
-                {twoFactor.totalTokens}
+                {credentials.totalItems}
               </span>
-              <span className="font-mono text-[10px] text-fg-secondary">authenticators</span>
+              <span className="font-mono text-[10px] text-fg-secondary">credentials</span>
             </div>
             <div className="text-xs font-medium text-fg-secondary truncate">
-              2FA TOTP Tokens
+              Credentials &amp; 2FA
             </div>
           </div>
 
           <div className="mt-2 pt-1.5 border-t border-default flex items-center justify-between gap-1 font-mono text-[10px] tabular-nums">
-            <span className="text-secondary truncate">{twoFactor.uniqueIssuers} Issuers</span>
-            <span className="text-fg-secondary shrink-0">30s TOTP</span>
+            <span className="text-secondary truncate">{credentials.totalPasswords} Pass</span>
+            <span className="text-fg-secondary shrink-0">{credentials.totalTokens} 2FA</span>
           </div>
         </article>
 
@@ -235,9 +235,9 @@ export const DashboardMetricCards: React.FC<DashboardMetricCardsProps> = ({
           </footer>
         </article>
 
-        {/* Web Card 3: 2FA Authenticator */}
+        {/* Web Card 3: Credentials & 2FA */}
         <article
-          onClick={() => onNavigate?.('two-factor')}
+          onClick={() => onNavigate?.('passwords')}
           className="group h-full bg-surface-low border border-default rounded-lg p-4 flex flex-col justify-between gap-3 hover:border-strong transition-colors duration-100 cursor-pointer"
         >
           <header className="flex items-center justify-between gap-2">
@@ -245,7 +245,7 @@ export const DashboardMetricCards: React.FC<DashboardMetricCardsProps> = ({
               <Key size={16} weight="duotone" />
             </span>
             <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-secondary group-hover:text-fg-primary transition-colors duration-100">
-              View 2FA
+              Open Vault
               <ArrowUpRight size={12} weight="bold" />
             </span>
           </header>
@@ -253,19 +253,21 @@ export const DashboardMetricCards: React.FC<DashboardMetricCardsProps> = ({
           <div className="flex flex-col gap-0.5">
             <div className="flex items-baseline gap-2">
               <span className="font-display text-3xl sm:text-[34px] leading-none font-semibold text-fg-primary tabular-nums">
-                {twoFactor.totalTokens}
+                {credentials.totalItems}
               </span>
-              <span className="font-mono text-xs text-fg-secondary">authenticators</span>
+              <span className="font-mono text-xs text-fg-secondary">credentials</span>
             </div>
-            <h2 className="text-sm text-fg-secondary">2FA TOTP Tokens</h2>
+            <h2 className="text-sm text-fg-secondary">Credentials &amp; 2FA</h2>
           </div>
 
           <footer className="flex items-center justify-between border-t border-default pt-2.5 gap-2 font-mono text-[11px] tabular-nums">
             <span className="inline-flex items-center gap-1 text-secondary">
               <ShieldCheck size={11} />
-              {twoFactor.uniqueIssuers} Unique {twoFactor.uniqueIssuers === 1 ? 'Issuer' : 'Issuers'}
+              {credentials.totalPasswords} {credentials.totalPasswords === 1 ? 'Password' : 'Passwords'}
             </span>
-            <span className="text-fg-secondary">30s TOTP Clock</span>
+            <span className="text-fg-secondary">
+              {credentials.totalTokens} {credentials.totalTokens === 1 ? '2FA Token' : '2FA Tokens'}
+            </span>
           </footer>
         </article>
 

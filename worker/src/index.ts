@@ -11,8 +11,7 @@ import { forwardTargetsRoutes } from './routes/forward-targets.routes';
 import { mailInboxRoutes } from './routes/mail-inbox.routes';
 import { mailRoutes } from './routes/mail.routes';
 import { notesRoutes } from './routes/notes.routes';
-import { passwordsRoutes } from './routes/passwords.routes';
-import { twoFactorRoutes } from './routes/two-factor.routes';
+import { credentialsRoutes } from './routes/credentials.routes';
 import { edgeDefenseService } from './services/edge-defense.service';
 import { threatGuardService } from './services/threat-guard.service';
 import type { AppBindings, Env } from './types/env.types';
@@ -109,8 +108,7 @@ app.route('/api/forward-targets', forwardTargetsRoutes);
 app.route('/api/mail', mailRoutes);
 app.route('/api/mail-inbox', mailInboxRoutes);
 app.route('/api/notes', notesRoutes);
-app.route('/api/passwords', passwordsRoutes);
-app.route('/api/two-factor', twoFactorRoutes);
+app.route('/api/credentials', credentialsRoutes);
 
 // Automatically discover and enroll all mounted `/api/*` routes in both the 5-Layer Self-Defense Engine & Adaptive Threat Guard
 edgeDefenseService.registerMountedRoutes(app.routes);
@@ -131,9 +129,14 @@ app.onError((err, c) => {
       const reqPath = new URL(c.req.url).pathname.toLowerCase();
       let category = 'system';
       if (reqPath.startsWith('/api/notes')) category = 'notes';
-      else if (reqPath.startsWith('/api/passwords')) category = 'passwords';
+      else if (
+        reqPath.startsWith('/api/credentials') ||
+        reqPath.startsWith('/api/passwords') ||
+        reqPath.startsWith('/api/two-factor') ||
+        reqPath.startsWith('/api/2fa')
+      )
+        category = 'credentials';
       else if (reqPath.startsWith('/api/mail') || reqPath.startsWith('/api/forward-targets')) category = 'mail';
-      else if (reqPath.startsWith('/api/two-factor') || reqPath.startsWith('/api/2fa')) category = 'two_factor';
       else if (reqPath.startsWith('/api/auth')) category = 'auth';
       else if (reqPath.startsWith('/api/backup')) category = 'backup';
       else if (reqPath.startsWith('/api/domains')) category = 'system';

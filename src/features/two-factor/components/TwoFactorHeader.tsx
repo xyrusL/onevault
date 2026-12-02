@@ -57,9 +57,9 @@ export const TwoFactorHeader: React.FC<TwoFactorHeaderProps> = ({
         <button
           type="button"
           onClick={onOpenGeneratorClick}
-          className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md border border-default bg-surface-container hover:bg-surface-high text-fg-primary px-3 py-1.5 text-xs font-semibold transition-colors duration-100 cursor-pointer"
+          className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md bg-secondary hover:opacity-90 text-on-secondary px-3 py-1.5 text-xs font-semibold transition-opacity duration-100 cursor-pointer"
         >
-          <Key size={14} weight="duotone" className="text-secondary" />
+          <Key size={14} weight="duotone" className="shrink-0" />
           <span className="leading-none">Generate Code</span>
         </button>
       </div>

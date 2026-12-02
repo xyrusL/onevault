@@ -1278,9 +1278,9 @@ export const GlobalFlatMapView: React.FC<GlobalFlatMapViewProps> = ({
               </span>
             </div>
             <div className="flex justify-between py-1 border-b border-white/5">
-              <span className="text-zinc-400">2FA &amp; Notes Synced</span>
+              <span className="text-zinc-400">Credentials &amp; Notes Synced</span>
               <span className="text-zinc-100 font-semibold">
-                {stats.twoFactor.totalTokens + stats.notes.totalNotes} items
+                {stats.credentials.totalItems + stats.notes.totalNotes} items
               </span>
             </div>
             <div className="flex justify-between pt-1 text-orange-400 font-bold">

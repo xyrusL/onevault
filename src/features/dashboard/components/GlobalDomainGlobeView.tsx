@@ -1011,9 +1011,9 @@ export const GlobalDomainGlobeView: React.FC<GlobalDomainGlobeViewProps> = ({
 
               <div className="space-y-1">
                 <div className="flex justify-between text-xs">
-                  <span className="text-zinc-300">2FA &amp; Note Crypto Syncs</span>
+                  <span className="text-zinc-300">Credentials &amp; Note Crypto Syncs</span>
                   <span className="text-emerald-400 font-bold">
-                    {stats.twoFactor.totalTokens + stats.notes.totalNotes} items
+                    {stats.credentials.totalItems + stats.notes.totalNotes} items
                   </span>
                 </div>
                 <div className="h-1.5 w-full rounded-full bg-zinc-800 overflow-hidden">

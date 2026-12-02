@@ -25,11 +25,11 @@ export const QuickActionsLaunchpad: React.FC<QuickActionsLaunchpadProps> = ({
       hoverClass: 'hover:border-secondary hover:bg-surface-high',
     },
     {
-      label: 'Add 2FA Token',
-      mobileLabel: 'Add 2FA',
-      description: 'Enroll TOTP secret or scan QR',
+      label: 'Add Credential',
+      mobileLabel: 'Credentials',
+      description: 'Save password or 2FA token',
       icon: <Key size={16} weight="duotone" className="text-tertiary" />,
-      section: 'two-factor' as const,
+      section: 'passwords' as const,
       hoverClass: 'hover:border-tertiary hover:bg-surface-high',
     },
     {

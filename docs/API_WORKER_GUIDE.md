@@ -17,6 +17,7 @@ worker/
 │   ├── index.ts                  # Mounts routes (fetch) + Email Routing handler
 │   ├── routes/                   # HTTP layer only (one file per domain)
 │   │   ├── auth.routes.ts
+│   │   ├── credentials.routes.ts
 │   │   ├── mail.routes.ts
 │   │   ├── notes.routes.ts
 │   │   ├── domains.routes.ts
@@ -25,6 +26,8 @@ worker/
 │   │   ├── auth.service.ts
 │   │   ├── mail.service.ts
 │   │   ├── notes.service.ts
+│   │   ├── passwords.service.ts
+│   │   ├── two-factor.service.ts
 │   │   └── domains.service.ts
 │   ├── handlers/
 │   │   └── email.handler.ts      # Cloudflare Email Routing event handler
@@ -70,10 +73,16 @@ OneVault includes a multi-signal service detection algorithm ([`mail-service-det
 5. **Real-Time Search Indexing**: Any email address can be searched by its generated tags (`github`, `supabase`, `dribbble`) even if the alias name or note does not mention the brand.
 6. **Distinct Routing Iconography**: Forwarded delivery badges use a non-common `FastForward` indicator (`FastForward` duotone icon) rather than generic checkmarks or verbose text.
 
-### 3. 2FA Authenticator API (`/api/2fa`)
-- **`GET /api/2fa`**: Returns stored encrypted TOTP tokens.
-- **`POST /api/2fa`**: Adds a new encrypted token secret.
-- **`DELETE /api/2fa/:id`**: Removes a 2FA token.
+### 3. Credentials & 2FA API (`/api/credentials`)
+- **`GET /api/credentials/passwords`**: Returns stored password credentials.
+- **`POST /api/credentials/passwords`**: Creates a new password credential.
+- **`PATCH /api/credentials/passwords/:id`**: Updates an existing password credential (batched via Local-First Sync).
+- **`DELETE /api/credentials/passwords/:id`**: Removes a password credential.
+- **`POST /api/credentials/passwords/import`**: Bulk imports password credentials (`skip` or `overwrite` duplicates).
+- **`POST /api/credentials/passwords/verify-export`**: Verifies master password before exporting credentials.
+- **`GET /api/credentials/two-factor`**: Returns stored encrypted TOTP tokens.
+- **`POST /api/credentials/two-factor`**: Adds a new encrypted token secret.
+- **`DELETE /api/credentials/two-factor/:id`**: Removes a 2FA token.
 
 ### 4. Session & Auth API (`/api/auth`)
 - **`POST /api/auth/login`**: Authenticates admin password, returns signed HMAC session cookie.

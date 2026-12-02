@@ -29,13 +29,13 @@ export const PortalSidebarItem: React.FC<PortalSidebarItemProps> = ({
       }`}
     >
       <IconComponent
-        size={16}
+        size={17}
         weight={isActive ? 'fill' : 'duotone'}
         className="shrink-0"
       />
 
       {!isCollapsed && (
-        <span className="truncate text-sm tracking-tight">
+        <span className="truncate text-[15px] font-medium tracking-tight">
           {item.label}
         </span>
       )}

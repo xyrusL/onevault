@@ -70,7 +70,7 @@ function formatApiPrefixName(prefix: string): string {
     mail: 'Mail Routing & Inbox API',
     'mail-inbox': 'Direct Mail Inbox API',
     'forward-targets': 'Forward Targets API',
-    'two-factor': '2FA Authenticator API',
+    credentials: 'Credentials & 2FA API',
     backup: 'Backup & Sync API',
     domains: 'Domains & DNS API',
     dashboard: 'Dashboard Telemetry API',
@@ -91,7 +91,12 @@ function inferRouteDefenseProfile(prefix: string): {
   defaultBlocked: number;
   latencyMs: number;
 } {
-  if (prefix.includes('auth') || prefix.includes('two-factor') || prefix.includes('2fa')) {
+  if (
+    prefix.includes('auth') ||
+    prefix.includes('credentials') ||
+    prefix.includes('two-factor') ||
+    prefix.includes('2fa')
+  ) {
     return {
       targetLayer: 'Edge Auth',
       protectionMethod: 'Layer 2 Single-Device Pin + Layer 4 Pre-Auth Gate',
@@ -578,12 +583,12 @@ export const edgeDefenseService = {
         status: 'shielded',
       },
       {
-        id: 'api-two-factor',
-        name: '2FA Authenticator API',
-        path: '/api/two-factor',
+        id: 'api-credentials',
+        name: 'Credentials & 2FA API',
+        path: '/api/credentials',
         targetLayer: 'Edge Auth',
         protectionMethod: 'WebCrypto Isolate Guard + Replay Window Lock',
-        statusText: 'TOTP Vault Locked & Ready',
+        statusText: 'Passwords & TOTP Vault Shielded',
         blockedProbes: 14220,
         latencyMs: 15,
         status: 'shielded',

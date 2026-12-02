@@ -121,9 +121,9 @@ export const twoFactorService = {
     return memoryCache;
   },
 
-  /** Fetches all saved 2FA tokens from `onevault-storage` D1 via `/api/two-factor`. */
+  /** Fetches all saved 2FA tokens from `onevault-storage` D1 via `/api/credentials/two-factor`. */
   async list(): Promise<TwoFactorTokenItem[]> {
-    const rows = await apiRequest<TwoFactorTokenDto[]>('/two-factor');
+    const rows = await apiRequest<TwoFactorTokenDto[]>('/credentials/two-factor');
     const items = rows
       .filter((row) => !LEGACY_DEMO_TOKEN_IDS.has(row.id))
       .map(toItem);
@@ -131,9 +131,9 @@ export const twoFactorService = {
     return items;
   },
 
-  /** Creates a new 2FA token row in `onevault-storage` D1 via `POST /api/two-factor`. */
+  /** Creates a new 2FA token row in `onevault-storage` D1 via `POST /api/credentials/two-factor`. */
   async create(payload: CreateTwoFactorPayload): Promise<TwoFactorTokenItem> {
-    const dto = await apiRequest<TwoFactorTokenDto>('/two-factor', {
+    const dto = await apiRequest<TwoFactorTokenDto>('/credentials/two-factor', {
       method: 'POST',
       body: payload,
     });
@@ -142,9 +142,9 @@ export const twoFactorService = {
     return created;
   },
 
-  /** Deletes a 2FA token from `onevault-storage` D1 via `DELETE /api/two-factor/:id`. */
+  /** Deletes a 2FA token from `onevault-storage` D1 via `DELETE /api/credentials/two-factor/:id`. */
   async remove(id: string): Promise<void> {
-    await apiRequest<void>(`/two-factor/${id}`, { method: 'DELETE' });
+    await apiRequest<void>(`/credentials/two-factor/${id}`, { method: 'DELETE' });
     if (memoryCache) {
       persistCache(memoryCache.filter((t) => t.id !== id));
     }

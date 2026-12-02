@@ -21,7 +21,7 @@ import type {
 export interface DashboardAuditLogDto {
   id: string;
   level: 'info' | 'warning' | 'error';
-  category: 'mail' | 'two_factor' | 'notes' | 'auth' | 'backup' | 'system';
+  category: 'mail' | 'credentials' | 'notes' | 'auth' | 'backup' | 'system';
   title: string;
   message: string;
   details?: string | null;
@@ -35,7 +35,7 @@ export interface DashboardAuditLogDto {
 export interface ApiEndpointHealthDto {
   key?: string;
   name: string;
-  category: 'notes' | 'mail' | 'two_factor' | 'auth' | 'backup' | 'system';
+  category: 'notes' | 'mail' | 'credentials' | 'auth' | 'backup' | 'system';
   path: string;
   status: 'operational' | 'degraded' | 'down';
   statusText?: string;
@@ -67,7 +67,7 @@ export interface ApiLiveTelemetryPointDto {
   };
   notes?: number;
   mail?: number;
-  twoFactor?: number;
+  credentials?: number;
   auth?: number;
   backup?: number;
   domains?: number;
@@ -175,15 +175,21 @@ export interface DashboardStatsDto {
       createdAt: string;
     }>;
   };
-  twoFactor: {
+  credentials: {
+    totalItems: number;
+    totalPasswords: number;
     totalTokens: number;
+    linkedTwoFactor: number;
+    favoritePasswords: number;
     uniqueIssuers: number;
-    topIssuers: Array<{ issuer: string; count: number }>;
-    recentTokens: Array<{
+    topServices: Array<{ name: string; count: number; type: 'password' | '2fa' }>;
+    recentCredentials: Array<{
       id: string;
-      issuer: string;
-      label: string;
-      createdAt: string;
+      name: string;
+      subtitle: string;
+      kind: 'password' | '2fa';
+      hasTwoFactor?: boolean;
+      timestamp: string;
     }>;
   };
   notes: {
@@ -336,6 +342,29 @@ export const dashboardService = {
          ORDER BY count DESC
          LIMIT 10`
       ),
+      // 15. Password credentials summary
+      env.DB.prepare(
+        `SELECT
+           COUNT(*) AS total,
+           COALESCE(SUM(CASE WHEN is_favorite = 1 THEN 1 ELSE 0 END), 0) AS favorites,
+           COALESCE(SUM(CASE WHEN linked_two_factor_id IS NOT NULL AND linked_two_factor_id != '' THEN 1 ELSE 0 END), 0) AS linked_2fa
+         FROM password_credentials`
+      ),
+      // 16. Top password sites
+      env.DB.prepare(
+        `SELECT site_name AS name, COUNT(*) AS count
+         FROM password_credentials
+         GROUP BY site_name
+         ORDER BY count DESC
+         LIMIT 5`
+      ),
+      // 17. Recent password credentials
+      env.DB.prepare(
+        `SELECT id, site_name, username, linked_two_factor_id, updated_at
+         FROM password_credentials
+         ORDER BY updated_at DESC
+         LIMIT 6`
+      ),
     ]),
     cloudflareTelemetryService.getSecurityTelemetry(env),
   ]);
@@ -356,6 +385,9 @@ export const dashboardService = {
     auditStatsResult,
     recentAuditLogsResult,
     domainBreakdownResult,
+    passwordsStats,
+    topPasswordSitesResult,
+    recentPasswordsResult,
   ] = d1BatchResults;
 
     // Parse mail accounts
@@ -381,14 +413,32 @@ export const dashboardService = {
     const subdomainsRow = (subdomainsCount.results?.[0] as { total?: number }) ?? {};
     const activeSubdomains = Number(subdomainsRow.total || 0);
 
-    // 2FA
+    // Credentials & 2FA
     const totpRow = (totpStats.results?.[0] as { total?: number; unique_issuers?: number }) ?? {};
     const totalTokens = Number(totpRow.total || 0);
     const uniqueIssuers = Number(totpRow.unique_issuers || 0);
     const topIssuers = (topIssuersResult.results ?? []).map((r) => {
       const row = r as { issuer: string; count: number };
-      return { issuer: row.issuer, count: Number(row.count) };
+      return { name: row.issuer, count: Number(row.count), type: '2fa' as const };
     });
+
+    const pwdRow = (passwordsStats.results?.[0] as {
+      total?: number;
+      favorites?: number;
+      linked_2fa?: number;
+    }) ?? {};
+    const totalPasswords = Number(pwdRow.total || 0);
+    const favoritePasswords = Number(pwdRow.favorites || 0);
+    const linkedTwoFactor = Number(pwdRow.linked_2fa || 0);
+    const topPasswordSites = (topPasswordSitesResult.results ?? []).map((r) => {
+      const row = r as { name: string; count: number };
+      return { name: row.name, count: Number(row.count), type: 'password' as const };
+    });
+
+    const totalCredentials = totalPasswords + totalTokens;
+    const topServices = [...topPasswordSites, ...topIssuers]
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 5);
 
     // Notes
     const notesRow = (notesStats.results?.[0] as {
@@ -468,11 +518,34 @@ export const dashboardService = {
       const row = r as { id: string; issuer: string; label: string; created_at: string };
       return {
         id: row.id,
-        issuer: row.issuer,
-        label: row.label,
-        createdAt: row.created_at,
+        name: row.issuer,
+        subtitle: row.label,
+        kind: '2fa' as const,
+        timestamp: row.created_at,
       };
     });
+
+    const recentPasswords = (recentPasswordsResult.results ?? []).map((r) => {
+      const row = r as {
+        id: string;
+        site_name: string;
+        username: string;
+        linked_two_factor_id: string | null;
+        updated_at: string;
+      };
+      return {
+        id: row.id,
+        name: row.site_name,
+        subtitle: row.username || 'Saved login credential',
+        kind: 'password' as const,
+        hasTwoFactor: Boolean(row.linked_two_factor_id),
+        timestamp: row.updated_at,
+      };
+    });
+
+    const recentCredentials = [...recentPasswords, ...recentTokens]
+      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+      .slice(0, 8);
 
     // Audit logs
     const auditRow = (auditStatsResult.results?.[0] as {
@@ -488,14 +561,18 @@ export const dashboardService = {
       const row = r as {
         id: string;
         level: 'info' | 'warning' | 'error';
-        category: 'mail' | 'two_factor' | 'notes' | 'auth' | 'backup' | 'system';
+        category: string;
         title: string;
         message: string;
         details: string | null;
         created_at: string;
       };
+      const normalizedCategory: DashboardAuditLogDto['category'] =
+        row.category === 'two_factor' || row.category === 'passwords'
+          ? 'credentials'
+          : (row.category as DashboardAuditLogDto['category']);
       const descriptor = resolveApiStatusDescriptor({
-        category: row.category,
+        category: normalizedCategory,
         level: row.level,
         title: row.title,
         message: row.message,
@@ -504,7 +581,7 @@ export const dashboardService = {
       return {
         id: row.id,
         level: row.level,
-        category: row.category,
+        category: normalizedCategory,
         title: descriptor.title || row.title,
         message: descriptor.meaning || row.message,
         details: row.details,
@@ -517,7 +594,7 @@ export const dashboardService = {
     });
 
     // Vault items distribution calculation
-    const totalVaultItems = totalAccounts + totalTokens + totalNotes + totalReceivedMessages;
+    const totalVaultItems = totalAccounts + totalCredentials + totalNotes + totalReceivedMessages;
     const calcPercentage = (count: number) =>
       totalVaultItems > 0 ? Math.round((count / totalVaultItems) * 100) : 0;
 
@@ -535,9 +612,9 @@ export const dashboardService = {
         color: '#10b981', // emerald
       },
       {
-        name: '2FA Tokens',
-        count: totalTokens,
-        percentage: calcPercentage(totalTokens),
+        name: 'Credentials & 2FA',
+        count: totalCredentials,
+        percentage: calcPercentage(totalCredentials),
         color: '#6366f1', // indigo
       },
       {
@@ -555,8 +632,10 @@ export const dashboardService = {
           return { key: 'notes' as const, path: '/api/notes', name: 'Notes API' };
         case 'mail':
           return { key: 'mail' as const, path: '/api/mail', name: 'Mail Routing API' };
+        case 'credentials':
         case 'two_factor':
-          return { key: 'twoFactor' as const, path: '/api/two-factor', name: '2FA Authenticator API' };
+        case 'passwords':
+          return { key: 'credentials' as const, path: '/api/credentials', name: 'Credentials & 2FA API' };
         case 'auth':
           return { key: 'auth' as const, path: '/api/auth', name: 'Auth & Session API' };
         case 'backup':
@@ -581,11 +660,18 @@ export const dashboardService = {
       }
     };
 
-    const [notesProbe, mailProbe, twoFactorProbe, authProbe, backupProbe, domainsProbe] =
+    const [notesProbe, mailProbe, credentialsProbe, authProbe, backupProbe, domainsProbe] =
       await Promise.all([
         runProbe(() => env.DB.prepare('SELECT 1 FROM notes LIMIT 1').first(), 18),
         runProbe(() => env.DB.prepare('SELECT 1 FROM mail_accounts LIMIT 1').first(), 22),
-        runProbe(() => env.DB.prepare('SELECT 1 FROM two_factor_tokens LIMIT 1').first(), 15),
+        runProbe(
+          () =>
+            Promise.all([
+              env.DB.prepare('SELECT 1 FROM two_factor_tokens LIMIT 1').first(),
+              env.DB.prepare('SELECT 1 FROM password_credentials LIMIT 1').first(),
+            ]),
+          15
+        ),
         runProbe(() => env.DB.prepare('SELECT 1 FROM admin_users LIMIT 1').first(), 19),
         runProbe(() => env.DB.prepare('SELECT 1 FROM note_folders LIMIT 1').first(), 28),
         runProbe(() => env.DB.prepare('SELECT 1 FROM mail_subdomains LIMIT 1').first(), 21),
@@ -623,24 +709,24 @@ export const dashboardService = {
 
     const countByCategory = (
       list: typeof parsedIncidents,
-      key: 'notes' | 'mail' | 'twoFactor' | 'auth' | 'backup' | 'domains',
+      key: 'notes' | 'mail' | 'credentials' | 'auth' | 'backup' | 'domains',
       level: 'error' | 'warning'
     ) => list.filter((i) => i.endpoint.key === key && i.log.level === level).length;
 
     const latestActiveIncidentFor = (
-      key: 'notes' | 'mail' | 'twoFactor' | 'auth' | 'backup' | 'domains'
+      key: 'notes' | 'mail' | 'credentials' | 'auth' | 'backup' | 'domains'
     ) => activeIncidents.find((i) => i.endpoint.key === key)?.log;
 
     const notesErrors = (notesProbe.ok ? 0 : 1) + countByCategory(activeIncidents, 'notes', 'error');
     const mailErrors = (mailProbe.ok ? 0 : 1) + countByCategory(activeIncidents, 'mail', 'error');
-    const twoFactorErrors = (twoFactorProbe.ok ? 0 : 1) + countByCategory(activeIncidents, 'twoFactor', 'error');
+    const credentialsErrors = (credentialsProbe.ok ? 0 : 1) + countByCategory(activeIncidents, 'credentials', 'error');
     const authErrors = (authProbe.ok ? 0 : 1) + countByCategory(activeIncidents, 'auth', 'error');
     const backupErrors = (backupProbe.ok ? 0 : 1) + countByCategory(activeIncidents, 'backup', 'error');
     const domainsErrors = (domainsProbe.ok ? 0 : 1) + countByCategory(activeIncidents, 'domains', 'error');
 
     const notesWarnings = countByCategory(activeIncidents, 'notes', 'warning');
     const mailWarnings = countByCategory(activeIncidents, 'mail', 'warning');
-    const twoFactorWarnings = countByCategory(activeIncidents, 'twoFactor', 'warning');
+    const credentialsWarnings = countByCategory(activeIncidents, 'credentials', 'warning');
     const authWarnings = countByCategory(activeIncidents, 'auth', 'warning');
     const backupWarnings = countByCategory(activeIncidents, 'backup', 'warning');
     const domainsWarnings = countByCategory(activeIncidents, 'domains', 'warning');
@@ -697,7 +783,7 @@ export const dashboardService = {
       // Flat baselines anchored to live probe latencies (no synthetic sine waves)
       let notesLat = notesProbe.latencyMs;
       let mailLat = mailProbe.latencyMs;
-      let twoFactorLat = twoFactorProbe.latencyMs;
+      let credentialsLat = credentialsProbe.latencyMs;
       let authLat = authProbe.latencyMs;
       let backupLat = backupProbe.latencyMs;
       let domainsLat = domainsProbe.latencyMs;
@@ -713,7 +799,7 @@ export const dashboardService = {
             : 10;
         if (evt.endpoint.key === 'notes') notesLat += bump;
         else if (evt.endpoint.key === 'mail') mailLat += bump;
-        else if (evt.endpoint.key === 'twoFactor') twoFactorLat += bump;
+        else if (evt.endpoint.key === 'credentials') credentialsLat += bump;
         else if (evt.endpoint.key === 'auth') authLat += bump;
         else if (evt.endpoint.key === 'backup') backupLat += bump;
         else if (evt.endpoint.key === 'domains') domainsLat += bump;
@@ -722,7 +808,7 @@ export const dashboardService = {
       // Clamp latencies to realistic upper ceilings
       notesLat = Math.min(125, notesLat);
       mailLat = Math.min(125, mailLat);
-      twoFactorLat = Math.min(125, twoFactorLat);
+      credentialsLat = Math.min(125, credentialsLat);
       authLat = Math.min(125, authLat);
       backupLat = Math.min(125, backupLat);
       domainsLat = Math.min(125, domainsLat);
@@ -741,7 +827,7 @@ export const dashboardService = {
         let epLat = 22;
         if (primary.endpoint.key === 'notes') epLat = notesLat;
         else if (primary.endpoint.key === 'mail') epLat = mailLat;
-        else if (primary.endpoint.key === 'twoFactor') epLat = twoFactorLat;
+        else if (primary.endpoint.key === 'credentials') epLat = credentialsLat;
         else if (primary.endpoint.key === 'auth') epLat = authLat;
         else if (primary.endpoint.key === 'backup') epLat = backupLat;
         else if (primary.endpoint.key === 'domains') epLat = domainsLat;
@@ -771,7 +857,7 @@ export const dashboardService = {
       }
 
       const avgLat = Math.round(
-        (notesLat + mailLat + twoFactorLat + authLat + backupLat + domainsLat) / 6
+        (notesLat + mailLat + credentialsLat + authLat + backupLat + domainsLat) / 6
       );
 
       return {
@@ -782,7 +868,7 @@ export const dashboardService = {
         incidentDetails,
         notes: notesLat,
         mail: mailLat,
-        twoFactor: twoFactorLat,
+        credentials: credentialsLat,
         auth: authLat,
         backup: backupLat,
         domains: domainsLat,
@@ -794,7 +880,7 @@ export const dashboardService = {
     const checkedAtIso = new Date(now).toISOString();
 
     const buildEndpointHealth = (
-      key: 'notes' | 'mail' | 'twoFactor' | 'auth' | 'backup' | 'domains',
+      key: 'notes' | 'mail' | 'credentials' | 'auth' | 'backup' | 'domains',
       errors: number,
       warnings: number,
       latencyMs: number,
@@ -833,16 +919,16 @@ export const dashboardService = {
     const endpoints: ApiEndpointHealthDto[] = [
       buildEndpointHealth('notes', notesErrors, notesWarnings, latestPoint?.notes ?? notesProbe.latencyMs, 99.9, '#a855f7'),
       buildEndpointHealth('mail', mailErrors, mailWarnings, latestPoint?.mail ?? mailProbe.latencyMs, 99.8, '#3b82f6'),
-      buildEndpointHealth('twoFactor', twoFactorErrors, twoFactorWarnings, latestPoint?.twoFactor ?? twoFactorProbe.latencyMs, 100.0, '#6366f1'),
+      buildEndpointHealth('credentials', credentialsErrors, credentialsWarnings, latestPoint?.credentials ?? credentialsProbe.latencyMs, 100.0, '#6366f1'),
       buildEndpointHealth('auth', authErrors, authWarnings, latestPoint?.auth ?? authProbe.latencyMs, 99.9, '#10b981'),
       buildEndpointHealth('backup', backupErrors, backupWarnings, latestPoint?.backup ?? backupProbe.latencyMs, 100.0, '#06b6d4'),
       buildEndpointHealth('domains', domainsErrors, domainsWarnings, latestPoint?.domains ?? domainsProbe.latencyMs, 99.9, '#f43f5e'),
     ];
 
     const totalServiceErrors =
-      notesErrors + mailErrors + twoFactorErrors + authErrors + domainsErrors + backupErrors;
+      notesErrors + mailErrors + credentialsErrors + authErrors + domainsErrors + backupErrors;
     const totalServiceWarnings =
-      notesWarnings + mailWarnings + twoFactorWarnings + authWarnings + domainsWarnings + backupWarnings;
+      notesWarnings + mailWarnings + credentialsWarnings + authWarnings + domainsWarnings + backupWarnings;
     const overallApiStatus: 'operational' | 'degraded' | 'down' =
       totalServiceErrors === 0
         ? totalServiceWarnings > 0
@@ -1191,11 +1277,15 @@ export const dashboardService = {
         recentMessages,
         recentAccounts,
       },
-      twoFactor: {
+      credentials: {
+        totalItems: totalCredentials,
+        totalPasswords,
         totalTokens,
+        linkedTwoFactor,
+        favoritePasswords,
         uniqueIssuers,
-        topIssuers,
-        recentTokens,
+        topServices,
+        recentCredentials,
       },
       notes: {
         totalNotes,

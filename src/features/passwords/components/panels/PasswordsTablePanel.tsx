@@ -160,16 +160,24 @@ export const PasswordsTablePanel: React.FC<PasswordsTablePanelProps> = ({
           <thead>
             <tr className="border-b border-default bg-surface-lowest">
               <th className="px-4 py-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-fg-muted">
-                Service / Site
+                <span className="inline-flex items-center gap-1.5">
+                  <span>Service</span>
+                  <span className="text-fg-muted/40" aria-hidden="true">·</span>
+                  <span>Site</span>
+                </span>
               </th>
               <th className="px-4 py-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-fg-muted">
-                Username / Email
+                <span className="inline-flex items-center gap-1.5">
+                  <span>Username</span>
+                  <span className="text-fg-muted/40" aria-hidden="true">·</span>
+                  <span>Email</span>
+                </span>
               </th>
               <th className="px-4 py-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-fg-muted">
                 Password
               </th>
               <th className="px-4 py-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-fg-muted whitespace-nowrap">
-                2FA / Health
+                Health
               </th>
               <th className="px-4 py-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-fg-muted">
                 Updated
@@ -244,15 +252,15 @@ export const PasswordsTablePanel: React.FC<PasswordsTablePanelProps> = ({
                   </td>
 
                   <td className="px-4 py-2.5">
-                    <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-surface-lowest border border-default">
-                      <span className="font-mono text-[11px] text-fg-primary tracking-wider max-w-[140px] truncate">
+                    <div className="flex w-[196px] items-center gap-1.5 px-2 py-1 rounded-md bg-surface-lowest border border-default">
+                      <span className="flex-1 min-w-0 font-mono text-[11px] text-fg-primary tracking-wider truncate">
                         {isRevealed ? cred.password : '••••••••••••'}
                       </span>
                       <button
                         type="button"
                         onClick={() => toggleReveal(cred.id)}
                         aria-label={isRevealed ? 'Hide password' : 'Reveal password'}
-                        className="text-fg-muted hover:text-fg-primary cursor-pointer"
+                        className="shrink-0 text-fg-muted hover:text-fg-primary cursor-pointer"
                       >
                         {isRevealed ? <EyeSlash size={13} /> : <Eye size={13} />}
                       </button>
@@ -262,7 +270,7 @@ export const PasswordsTablePanel: React.FC<PasswordsTablePanelProps> = ({
                           void handleCopy(`pass-${cred.id}`, cred.password)
                         }
                         aria-label={`Copy password for ${cred.siteName}`}
-                        className="text-fg-muted hover:text-primary cursor-pointer"
+                        className="shrink-0 text-fg-muted hover:text-primary cursor-pointer"
                       >
                         {copiedKey === `pass-${cred.id}` ? (
                           <Check size={13} weight="bold" className="text-primary" />
@@ -415,15 +423,15 @@ export const PasswordsTablePanel: React.FC<PasswordsTablePanelProps> = ({
               </div>
 
               <div className="flex items-center gap-1.5 shrink-0">
-                <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-surface-lowest border border-default">
-                  <span className="font-mono text-[11px] text-fg-primary max-w-[96px] truncate">
+                <div className="flex w-[148px] items-center gap-1.5 px-2 py-1 rounded bg-surface-lowest border border-default">
+                  <span className="flex-1 min-w-0 font-mono text-[11px] text-fg-primary truncate">
                     {isRevealed ? cred.password : '••••••••••'}
                   </span>
                   <button
                     type="button"
                     onClick={() => toggleReveal(cred.id)}
                     aria-label={isRevealed ? 'Hide password' : 'Reveal password'}
-                    className="text-fg-muted hover:text-fg-primary"
+                    className="shrink-0 text-fg-muted hover:text-fg-primary"
                   >
                     {isRevealed ? <EyeSlash size={13} /> : <Eye size={13} />}
                   </button>
@@ -431,7 +439,7 @@ export const PasswordsTablePanel: React.FC<PasswordsTablePanelProps> = ({
                     type="button"
                     onClick={() => void handleCopy(`mpass-${cred.id}`, cred.password)}
                     aria-label={`Copy password for ${cred.siteName}`}
-                    className="text-fg-muted hover:text-primary"
+                    className="shrink-0 text-fg-muted hover:text-primary"
                   >
                     {copiedKey === `mpass-${cred.id}` ? (
                       <Check size={13} weight="bold" className="text-primary" />

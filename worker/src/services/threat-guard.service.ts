@@ -58,6 +58,7 @@ const KNOWN_SPA_PATHS = new Set([
   '/tmail',
   '/two-factor',
   '/2fa',
+  '/passwords',
   '/notes',
   '/settings',
   '/login',
@@ -73,7 +74,7 @@ const KNOWN_API_PREFIXES = new Set([
   '/api/mail',
   '/api/mail-inbox',
   '/api/notes',
-  '/api/two-factor',
+  '/api/credentials',
 ]);
 
 const CANARY_HONEYPOT_PATTERNS = [
@@ -585,7 +586,7 @@ export const threatGuardService = {
         '/api/dashboard/ping',
         '/api/notes',
         '/api/mail',
-        '/api/two-factor',
+        '/api/credentials',
         '/api/domains',
       ];
       for (let i = 0; i < 60; i++) {
