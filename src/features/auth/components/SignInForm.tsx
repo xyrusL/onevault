@@ -68,11 +68,11 @@ export const SignInForm: React.FC<SignInFormProps> = ({ onSuccess }) => {
   };
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5 sm:space-y-3">
       {errorMessage && (
         <div
           role="alert"
-          className="flex items-center gap-2 rounded-md bg-elevated border border-default px-3.5 py-2.5 text-xs font-medium text-danger"
+          className="flex items-center gap-2 rounded-md bg-elevated border border-default px-3.5 py-2 text-xs font-medium text-danger"
         >
           <WarningCircle size={16} weight="fill" className="shrink-0" />
           <span>{errorMessage}</span>
@@ -86,7 +86,7 @@ export const SignInForm: React.FC<SignInFormProps> = ({ onSuccess }) => {
             type="button"
             onClick={handlePasskeySignIn}
             disabled={isSubmitting || isPasskeySubmitting}
-            className="w-full flex items-center justify-center gap-2.5 rounded-md border border-default bg-surface-container hover:bg-surface-high hover:border-primary/60 text-fg-primary py-2.5 px-4 text-sm font-medium transition-colors duration-100 focus:outline-none focus:ring-3 focus:ring-accent-ring disabled:opacity-60 cursor-pointer group"
+            className="w-full flex items-center justify-center gap-2.5 rounded-md border border-default bg-surface-container hover:bg-surface-high hover:border-primary/60 text-fg-primary py-2 sm:py-2.5 px-4 text-sm font-medium transition-colors duration-100 focus:outline-none focus:ring-3 focus:ring-accent-ring disabled:opacity-60 cursor-pointer group"
           >
             {isPasskeySubmitting ? (
               <CircleNotch size={18} weight="bold" className="animate-spin text-primary" />
@@ -112,7 +112,7 @@ export const SignInForm: React.FC<SignInFormProps> = ({ onSuccess }) => {
         </>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-3">
+      <form onSubmit={handleSubmit} className="space-y-2.5 sm:space-y-3">
 
       {/* Email Field */}
       <div className="space-y-1.5">
@@ -140,7 +140,7 @@ export const SignInForm: React.FC<SignInFormProps> = ({ onSuccess }) => {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="admin@example.com"
-            className="w-full rounded-md bg-input hover:bg-input-hover focus:bg-surface-solid pl-10 pr-3.5 py-2.5 text-base text-fg-primary placeholder:text-fg-placeholder border border-default focus:border-focus focus:outline-none focus:ring-3 focus:ring-accent-ring transition-all"
+            className="w-full rounded-md bg-input hover:bg-input-hover focus:bg-surface-solid pl-10 pr-3.5 py-2 sm:py-2.5 text-base text-fg-primary placeholder:text-fg-placeholder border border-default focus:border-focus focus:outline-none focus:ring-3 focus:ring-accent-ring transition-all"
           />
         </div>
       </div>
@@ -170,7 +170,7 @@ export const SignInForm: React.FC<SignInFormProps> = ({ onSuccess }) => {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="••••••••••••"
-            className="w-full rounded-md bg-input hover:bg-input-hover focus:bg-surface-solid pl-10 pr-10 py-2.5 text-base text-fg-primary placeholder:text-fg-placeholder border border-default focus:border-focus focus:outline-none focus:ring-3 focus:ring-accent-ring transition-all"
+            className="w-full rounded-md bg-input hover:bg-input-hover focus:bg-surface-solid pl-10 pr-10 py-2 sm:py-2.5 text-base text-fg-primary placeholder:text-fg-placeholder border border-default focus:border-focus focus:outline-none focus:ring-3 focus:ring-accent-ring transition-all"
           />
           <button
             type="button"
@@ -188,11 +188,11 @@ export const SignInForm: React.FC<SignInFormProps> = ({ onSuccess }) => {
       </div>
 
       {/* Submit Button */}
-      <div className="pt-2">
+      <div className="pt-1.5 sm:pt-2">
         <button
           type="submit"
           disabled={isSubmitting}
-          className="group relative w-full flex items-center justify-center gap-2 rounded-md bg-primary hover:bg-primary-container text-on-primary py-2.5 px-4 text-base font-semibold transition-colors duration-100 focus:outline-none focus:ring-3 focus:ring-accent-ring disabled:opacity-60 cursor-pointer"
+          className="group relative w-full flex items-center justify-center gap-2 rounded-md bg-primary hover:bg-primary-container text-on-primary py-2 sm:py-2.5 px-4 text-base font-semibold transition-colors duration-100 focus:outline-none focus:ring-3 focus:ring-accent-ring disabled:opacity-60 cursor-pointer"
         >
           {isSubmitting ? (
             <CircleNotch size={18} weight="bold" className="animate-spin" />
