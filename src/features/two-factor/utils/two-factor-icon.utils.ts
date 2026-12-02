@@ -188,8 +188,6 @@ const ISSUER_SLUG_MAP: Record<string, string> = {
   edge: 'microsoftedge',
   'microsoft edge': 'microsoftedge',
   firefox: 'firefox',
-  '1password': '1password',
-  bitwarden: 'bitwarden',
   keepass: 'keepass',
   uber: 'uber',
   airbnb: 'airbnb',
