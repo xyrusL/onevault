@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   ArrowSquareOut,
@@ -10,6 +10,8 @@ import {
   Trash,
   TreeStructure,
 } from '@phosphor-icons/react';
+import { PaginationBar } from '../../../../shared/components/pagination/PaginationBar';
+import { useViewportPageSize } from '../../../../shared/hooks';
 import type { DomainItem } from '../../types/domains.types';
 
 interface DomainListProps {
@@ -28,6 +30,31 @@ export const DomainList: React.FC<DomainListProps> = ({
   onOpenCreateRecordForDomain,
 }) => {
   const [copiedDomainName, setCopiedDomainName] = useState<string | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const tableContainerRef = useRef<HTMLDivElement>(null);
+
+  const pageSize = useViewportPageSize({
+    containerRef: tableContainerRef,
+    rowHeight: 56,
+    mobileRowHeight: 90,
+    mobileBreakpoint: 768,
+    headerReserve: 36,
+    footerReserve: 46,
+    minRows: 4,
+    maxRows: 20,
+    rowSelector: 'tbody tr',
+  });
+
+  const totalPages = Math.max(1, Math.ceil(domains.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const visibleDomains = domains.slice(
+    (safePage - 1) * pageSize,
+    safePage * pageSize
+  );
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [pageSize]);
 
   const handleCopyNs = (e: React.MouseEvent, domain: DomainItem) => {
     e.stopPropagation();
@@ -38,14 +65,14 @@ export const DomainList: React.FC<DomainListProps> = ({
   };
 
   return (
-    <div className="rounded-xl border border-default bg-surface overflow-hidden shadow-xs">
-      <div className="flex items-center justify-between border-b border-subtle bg-elevated/40 px-4 py-3">
+    <div className="rounded-lg border border-default bg-surface-low overflow-hidden">
+      <div className="flex items-center justify-between border-b border-default bg-surface-lowest px-4 py-3">
         <div className="flex items-center gap-2">
-          <Globe size={17} weight="duotone" className="text-accent" />
-          <h2 className="text-xs sm:text-sm font-bold text-fg-primary">
+          <Globe size={17} weight="duotone" className="text-primary" />
+          <h2 className="font-display text-[15px] font-semibold text-fg-primary tabular-nums">
             Domains List ({domains.length})
           </h2>
-          <span className="text-[11px] text-fg-muted hidden sm:inline">
+          <span className="text-xs text-fg-secondary hidden sm:inline">
             — Select a domain to manage its subdomains and DNS records
           </span>
         </div>
@@ -53,9 +80,10 @@ export const DomainList: React.FC<DomainListProps> = ({
 
       {domains.length > 0 ? (
         <>
+          <div ref={tableContainerRef}>
           {/* MOBILE DEDICATED DOMAIN CARDS (< md) */}
-          <div className="md:hidden divide-y divide-subtle">
-            {domains.map((domain) => {
+          <div className="md:hidden divide-y divide-default">
+            {visibleDomains.map((domain) => {
               const isSelected = selectedDomain?.name === domain.name;
               const isCopied = copiedDomainName === domain.name;
 
@@ -63,30 +91,30 @@ export const DomainList: React.FC<DomainListProps> = ({
                 <div
                   key={domain.id || domain.name}
                   onClick={() => onSelectDomain(domain)}
-                  className={`flex flex-col gap-2 p-3 transition-all cursor-pointer ${
+                  className={`flex flex-col gap-2 p-3 transition-colors duration-100 cursor-pointer ${
                     isSelected
-                      ? 'bg-accent/10 border-l-3 border-l-accent'
-                      : 'hover:bg-elevated/40'
+                      ? 'bg-on-primary/20 border-l-3 border-l-primary'
+                      : 'hover:bg-surface-container/60'
                   }`}
                 >
                   {/* Row 1: Domain Name + Status + Quick Actions */}
                   <div className="flex items-center justify-between gap-2 min-w-0">
                     <div className="flex items-center gap-2 min-w-0">
                       <div
-                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border transition-colors ${
+                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md border transition-colors ${
                           isSelected
-                            ? 'bg-accent text-accent-fg border-accent'
-                            : 'bg-elevated text-fg-secondary border-subtle'
+                            ? 'bg-primary text-on-primary border-primary'
+                            : 'bg-surface-container text-fg-secondary border-default'
                         }`}
                       >
                         <Globe size={14} weight="duotone" />
                       </div>
                       <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="font-display font-bold text-xs text-fg-primary truncate">
+                        <span className="font-display font-semibold text-xs text-fg-primary truncate">
                           {domain.name}
                         </span>
-                        <span className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.2 text-[9px] font-semibold uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shrink-0">
-                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                        <span className="inline-flex items-center gap-1 rounded-sm px-1.5 py-0.2 text-[9px] font-semibold uppercase tracking-wider bg-on-primary text-primary border border-primary/35 shrink-0">
+                          <span className="h-1.5 w-1.5 rounded-full bg-primary" />
                           {domain.status}
                         </span>
                       </div>
@@ -101,7 +129,7 @@ export const DomainList: React.FC<DomainListProps> = ({
                         }}
                         title="Add record"
                         aria-label="Add record"
-                        className="inline-flex h-6.5 w-6.5 items-center justify-center rounded-md border border-default bg-elevated text-fg-secondary hover:text-fg-primary transition-colors cursor-pointer"
+                        className="inline-flex h-6.5 w-6.5 items-center justify-center rounded-sm border border-default bg-surface-container text-fg-secondary hover:text-fg-primary hover:bg-surface-high transition-colors cursor-pointer"
                       >
                         <Plus size={12} weight="bold" />
                       </button>
@@ -112,7 +140,7 @@ export const DomainList: React.FC<DomainListProps> = ({
                         rel="noopener noreferrer"
                         onClick={(e) => e.stopPropagation()}
                         title={`Visit https://${domain.name}`}
-                        className="inline-flex h-6.5 w-6.5 items-center justify-center rounded-md border border-subtle bg-elevated/70 text-fg-muted hover:text-accent transition-colors"
+                        className="inline-flex h-6.5 w-6.5 items-center justify-center rounded-sm border border-default bg-surface-container text-fg-muted hover:text-primary transition-colors"
                       >
                         <ArrowSquareOut size={12} weight="bold" />
                       </a>
@@ -182,7 +210,7 @@ export const DomainList: React.FC<DomainListProps> = ({
                 </tr>
               </thead>
               <tbody>
-                {domains.map((domain) => {
+                {visibleDomains.map((domain) => {
                   const isSelected = selectedDomain?.name === domain.name;
                   const isCopied = copiedDomainName === domain.name;
 
@@ -335,6 +363,16 @@ export const DomainList: React.FC<DomainListProps> = ({
               </tbody>
             </table>
           </div>
+          </div>
+          {domains.length > pageSize && (
+            <PaginationBar
+              currentPage={safePage}
+              totalItems={domains.length}
+              pageSize={pageSize}
+              onPageChange={setCurrentPage}
+              itemLabel="domains"
+            />
+          )}
         </>
       ) : (
         <div className="flex flex-col items-center justify-center py-12 text-center p-6 space-y-3">

@@ -29,318 +29,281 @@ export const DashboardMetricCards: React.FC<DashboardMetricCardsProps> = ({
       {/* 1. DEDICATED MOBILE UI (< sm / Mobile Viewport)                       */}
       {/* Purpose-built 2x2 compact matrix to eliminate wasted vertical space    */}
       {/* ===================================================================== */}
-      <div className="grid grid-cols-2 gap-2 sm:hidden">
+      <div className="grid grid-cols-2 gap-2.5 sm:hidden">
         {/* Mobile Card 1: Mail Accounts */}
-        <div
+        <article
           onClick={() => onNavigate?.('mail')}
-          className="group relative flex flex-col justify-between rounded-xl border border-default bg-surface p-2.5 transition-all duration-200 active:scale-[0.98] cursor-pointer"
+          className="group relative flex flex-col justify-between rounded-lg border border-default bg-surface-low p-3 transition-colors duration-100 hover:border-strong cursor-pointer"
         >
           <div className="flex items-center justify-between">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-500/10 text-blue-500 border border-blue-500/20">
+            <span className="flex h-7 w-7 items-center justify-center rounded-md bg-surface-container border border-default text-secondary">
               <EnvelopeSimple size={15} weight="duotone" />
-            </div>
-            <ArrowUpRight size={13} weight="bold" className="text-fg-muted group-hover:text-accent" />
+            </span>
+            <ArrowUpRight size={13} weight="bold" className="text-secondary" />
           </div>
 
-          <div className="mt-2">
+          <div className="mt-2.5">
             <div className="flex items-baseline gap-1">
-              <span className="font-display text-xl font-extrabold text-fg-primary tracking-tight">
+              <span className="font-display text-2xl font-semibold text-fg-primary tabular-nums">
                 {mail.totalAccounts}
               </span>
-              <span className="text-[10px] text-fg-muted">mailboxes</span>
+              <span className="font-mono text-[10px] text-fg-secondary">mailboxes</span>
             </div>
-            <div className="text-[11px] font-semibold text-fg-primary truncate">
+            <div className="text-xs font-medium text-fg-secondary truncate">
               Mail Accounts
             </div>
           </div>
 
-          <div className="mt-2 pt-1.5 border-t border-subtle flex flex-wrap items-center gap-1 text-[9px]">
-            <span className="inline-flex items-center gap-0.5 rounded-md bg-blue-500/10 text-blue-500 px-1.5 py-0.5 font-medium">
-              <ArrowsSplit size={10} />
-              {mail.forwardedAccounts} Fwd ({mail.forwardPercentage}%)
-            </span>
-            <span className="inline-flex items-center gap-0.5 rounded-md bg-emerald-500/10 text-emerald-500 px-1.5 py-0.5 font-medium">
-              <Tray size={10} />
-              {mail.directInboxAccounts} Direct
-            </span>
+          <div className="mt-2 pt-1.5 border-t border-default flex items-center justify-between gap-1 font-mono text-[10px] tabular-nums">
+            <span className="text-secondary truncate">{mail.forwardedAccounts} Fwd</span>
+            <span className="text-primary shrink-0">{mail.directInboxAccounts} Direct</span>
           </div>
-        </div>
+        </article>
 
         {/* Mobile Card 2: Received Inbound Emails */}
-        <div
+        <article
           onClick={() => onNavigate?.('mail')}
-          className="group relative flex flex-col justify-between rounded-xl border border-default bg-surface p-2.5 transition-all duration-200 active:scale-[0.98] cursor-pointer"
+          className="group relative flex flex-col justify-between rounded-lg border border-default bg-surface-low p-3 transition-colors duration-100 hover:border-strong cursor-pointer"
         >
           <div className="flex items-center justify-between">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
+            <span className="flex h-7 w-7 items-center justify-center rounded-md bg-surface-container border border-default text-primary">
               <Tray size={15} weight="duotone" />
-            </div>
-            <ArrowUpRight size={13} weight="bold" className="text-fg-muted group-hover:text-accent" />
+            </span>
+            <ArrowUpRight size={13} weight="bold" className="text-primary" />
           </div>
 
-          <div className="mt-2">
+          <div className="mt-2.5">
             <div className="flex items-baseline gap-1">
-              <span className="font-display text-xl font-extrabold text-fg-primary tracking-tight">
+              <span className="font-display text-2xl font-semibold text-fg-primary tabular-nums">
                 {mail.totalReceivedMessages}
               </span>
-              <span className="text-[10px] text-fg-muted">in D1</span>
+              <span className="font-mono text-[10px] text-fg-secondary">in D1</span>
             </div>
-            <div className="text-[11px] font-semibold text-fg-primary truncate">
+            <div className="text-xs font-medium text-fg-secondary truncate">
               Received Inbound
             </div>
           </div>
 
-          <div className="mt-2 pt-1.5 border-t border-subtle flex items-center gap-1 text-[9px]">
+          <div className="mt-2 pt-1.5 border-t border-default flex items-center justify-between gap-1 font-mono text-[10px] tabular-nums">
             {mail.unreadMessages > 0 ? (
-              <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 text-amber-500 px-1.5 py-0.5 font-medium">
-                <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
-                {mail.unreadMessages} Unread
-              </span>
+              <span className="text-tertiary truncate">{mail.unreadMessages} Unread</span>
             ) : (
-              <span className="inline-flex items-center gap-1 rounded-md bg-black/10 dark:bg-white/10 text-fg-secondary px-1.5 py-0.5 font-medium">
-                All Read
-              </span>
+              <span className="text-fg-primary truncate">All Read</span>
             )}
-            <span className="text-[9px] text-fg-muted truncate">D1 Inbox</span>
+            <span className="text-fg-secondary shrink-0">D1 Inbox</span>
           </div>
-        </div>
+        </article>
 
         {/* Mobile Card 3: 2FA TOTP Tokens */}
-        <div
+        <article
           onClick={() => onNavigate?.('two-factor')}
-          className="group relative flex flex-col justify-between rounded-xl border border-default bg-surface p-2.5 transition-all duration-200 active:scale-[0.98] cursor-pointer"
+          className="group relative flex flex-col justify-between rounded-lg border border-default bg-surface-low p-3 transition-colors duration-100 hover:border-strong cursor-pointer"
         >
           <div className="flex items-center justify-between">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+            <span className="flex h-7 w-7 items-center justify-center rounded-md bg-surface-container border border-default text-secondary">
               <Key size={15} weight="duotone" />
-            </div>
-            <ArrowUpRight size={13} weight="bold" className="text-fg-muted group-hover:text-accent" />
+            </span>
+            <ArrowUpRight size={13} weight="bold" className="text-secondary" />
           </div>
 
-          <div className="mt-2">
+          <div className="mt-2.5">
             <div className="flex items-baseline gap-1">
-              <span className="font-display text-xl font-extrabold text-fg-primary tracking-tight">
+              <span className="font-display text-2xl font-semibold text-fg-primary tabular-nums">
                 {twoFactor.totalTokens}
               </span>
-              <span className="text-[10px] text-fg-muted">authenticators</span>
+              <span className="font-mono text-[10px] text-fg-secondary">authenticators</span>
             </div>
-            <div className="text-[11px] font-semibold text-fg-primary truncate">
+            <div className="text-xs font-medium text-fg-secondary truncate">
               2FA TOTP Tokens
             </div>
           </div>
 
-          <div className="mt-2 pt-1.5 border-t border-subtle flex items-center gap-1 text-[9px]">
-            <span className="inline-flex items-center gap-0.5 rounded-md bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-1.5 py-0.5 font-medium">
-              <ShieldCheck size={10} />
-              {twoFactor.uniqueIssuers} Issuers
-            </span>
-            <span className="text-[9px] text-fg-muted">30s TOTP</span>
+          <div className="mt-2 pt-1.5 border-t border-default flex items-center justify-between gap-1 font-mono text-[10px] tabular-nums">
+            <span className="text-secondary truncate">{twoFactor.uniqueIssuers} Issuers</span>
+            <span className="text-fg-secondary shrink-0">30s TOTP</span>
           </div>
-        </div>
+        </article>
 
         {/* Mobile Card 4: Encrypted Notes */}
-        <div
+        <article
           onClick={() => onNavigate?.('notes')}
-          className="group relative flex flex-col justify-between rounded-xl border border-default bg-surface p-2.5 transition-all duration-200 active:scale-[0.98] cursor-pointer"
+          className="group relative flex flex-col justify-between rounded-lg border border-default bg-surface-low p-3 transition-colors duration-100 hover:border-strong cursor-pointer"
         >
           <div className="flex items-center justify-between">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-purple-500/10 text-purple-500 border border-purple-500/20">
+            <span className="flex h-7 w-7 items-center justify-center rounded-md bg-surface-container border border-default text-tertiary">
               <NotePencil size={15} weight="duotone" />
-            </div>
-            <ArrowUpRight size={13} weight="bold" className="text-fg-muted group-hover:text-accent" />
+            </span>
+            <ArrowUpRight size={13} weight="bold" className="text-tertiary" />
           </div>
 
-          <div className="mt-2">
+          <div className="mt-2.5">
             <div className="flex items-baseline gap-1">
-              <span className="font-display text-xl font-extrabold text-fg-primary tracking-tight">
+              <span className="font-display text-2xl font-semibold text-fg-primary tabular-nums">
                 {notes.totalNotes}
               </span>
-              <span className="text-[10px] text-fg-muted">documents</span>
+              <span className="font-mono text-[10px] text-fg-secondary">documents</span>
             </div>
-            <div className="text-[11px] font-semibold text-fg-primary truncate">
+            <div className="text-xs font-medium text-fg-secondary truncate">
               Encrypted Notes
             </div>
           </div>
 
-          <div className="mt-2 pt-1.5 border-t border-subtle flex items-center gap-1 text-[9px]">
-            <span className="inline-flex items-center gap-0.5 rounded-md bg-purple-500/10 text-purple-500 px-1.5 py-0.5 font-medium">
-              <FolderSimple size={10} />
-              {notes.totalFolders} Folders
-            </span>
-            {notes.pinnedNotes > 0 && (
-              <span className="inline-flex items-center gap-0.5 rounded-md bg-yellow-500/10 text-yellow-600 dark:text-yellow-400 px-1.5 py-0.5 font-medium">
-                {notes.pinnedNotes} Pinned
-              </span>
-            )}
+          <div className="mt-2 pt-1.5 border-t border-default flex items-center justify-between gap-1 font-mono text-[10px] tabular-nums">
+            <span className="text-tertiary truncate">{notes.totalFolders} Folders</span>
+            <span className="text-fg-secondary shrink-0">AES-256</span>
           </div>
-        </div>
+        </article>
       </div>
 
       {/* ===================================================================== */}
       {/* 2. DEDICATED DESKTOP / WEB UI (>= sm: Tablet & Desktop Monitor)       */}
-      {/* Preserves 100% of original web beauty, spacing, proportions & labels  */}
       {/* ===================================================================== */}
-      <div className="hidden sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="hidden sm:grid sm:grid-cols-2 xl:grid-cols-4 gap-3 items-stretch">
         {/* Web Card 1: Mail Accounts */}
-        <div
+        <article
           onClick={() => onNavigate?.('mail')}
-          className="group relative flex flex-col justify-between rounded-xl border border-default bg-surface p-4 transition-all duration-200 hover:border-accent/40 hover:shadow-card cursor-pointer"
+          className="group h-full bg-surface-low border border-default rounded-lg p-4 flex flex-col justify-between gap-3 hover:border-strong transition-colors duration-100 cursor-pointer"
         >
-          <div className="flex items-start justify-between">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-500/10 text-blue-500 border border-blue-500/20">
-              <EnvelopeSimple size={20} weight="duotone" />
-            </div>
-            <span className="flex items-center gap-0.5 text-[11px] font-medium text-fg-muted group-hover:text-accent transition-colors">
+          <header className="flex items-center justify-between gap-2">
+            <span className="w-8 h-8 rounded-md bg-surface-container border border-default flex items-center justify-center text-secondary">
+              <EnvelopeSimple size={16} weight="duotone" />
+            </span>
+            <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-secondary group-hover:text-fg-primary transition-colors duration-100">
               Manage Mail
               <ArrowUpRight size={12} weight="bold" />
             </span>
-          </div>
+          </header>
 
-          <div className="mt-3">
+          <div className="flex flex-col gap-0.5">
             <div className="flex items-baseline gap-2">
-              <span className="font-display text-2xl sm:text-3xl font-extrabold text-fg-primary tracking-tight">
+              <span className="font-display text-3xl sm:text-[34px] leading-none font-semibold text-fg-primary tabular-nums">
                 {mail.totalAccounts}
               </span>
-              <span className="text-xs text-fg-muted">mailboxes</span>
+              <span className="font-mono text-xs text-fg-secondary">mailboxes</span>
             </div>
-            <div className="text-xs font-semibold text-fg-primary mt-0.5">
-              Mail Accounts
-            </div>
+            <h2 className="text-sm text-fg-secondary">Mail Accounts</h2>
           </div>
 
-          <div className="mt-3 pt-2.5 border-t border-subtle flex flex-wrap items-center gap-1.5 text-[10px]">
-            <span className="inline-flex items-center gap-1 rounded-md bg-blue-500/10 text-blue-500 px-1.5 py-0.5 font-medium">
+          <footer className="flex items-center justify-between border-t border-default pt-2.5 gap-2 font-mono text-[11px] tabular-nums">
+            <span className="inline-flex items-center gap-1 text-secondary">
               <ArrowsSplit size={11} />
               {mail.forwardedAccounts} Forwarded ({mail.forwardPercentage}%)
             </span>
-            <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 text-emerald-500 px-1.5 py-0.5 font-medium">
-              <Tray size={11} />
+            <span className="text-primary">
               {mail.directInboxAccounts} Direct
             </span>
-          </div>
-        </div>
+          </footer>
+        </article>
 
         {/* Web Card 2: Received Inbound Messages */}
-        <div
+        <article
           onClick={() => onNavigate?.('mail')}
-          className="group relative flex flex-col justify-between rounded-xl border border-default bg-surface p-4 transition-all duration-200 hover:border-accent/40 hover:shadow-card cursor-pointer"
+          className="group h-full bg-surface-low border border-default rounded-lg p-4 flex flex-col justify-between gap-3 hover:border-strong transition-colors duration-100 cursor-pointer"
         >
-          <div className="flex items-start justify-between">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
-              <Tray size={20} weight="duotone" />
-            </div>
-            <span className="flex items-center gap-0.5 text-[11px] font-medium text-fg-muted group-hover:text-accent transition-colors">
+          <header className="flex items-center justify-between gap-2">
+            <span className="w-8 h-8 rounded-md bg-surface-container border border-default flex items-center justify-center text-primary">
+              <Tray size={16} weight="duotone" />
+            </span>
+            <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-primary group-hover:text-fg-primary transition-colors duration-100">
               Vault Inbox
               <ArrowUpRight size={12} weight="bold" />
             </span>
-          </div>
+          </header>
 
-          <div className="mt-3">
+          <div className="flex flex-col gap-0.5">
             <div className="flex items-baseline gap-2">
-              <span className="font-display text-2xl sm:text-3xl font-extrabold text-fg-primary tracking-tight">
+              <span className="font-display text-3xl sm:text-[34px] leading-none font-semibold text-fg-primary tabular-nums">
                 {mail.totalReceivedMessages}
               </span>
-              <span className="text-xs text-fg-muted">in D1 database</span>
+              <span className="font-mono text-xs text-fg-secondary">in D1 database</span>
             </div>
-            <div className="text-xs font-semibold text-fg-primary mt-0.5">
-              Received Inbound Emails
-            </div>
+            <h2 className="text-sm text-fg-secondary">Received Inbound Emails</h2>
           </div>
 
-          <div className="mt-3 pt-2.5 border-t border-subtle flex flex-wrap items-center gap-1.5 text-[10px]">
+          <footer className="flex items-center justify-between border-t border-default pt-2.5 gap-2 font-mono text-[11px] tabular-nums">
             {mail.unreadMessages > 0 ? (
-              <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 text-amber-500 px-1.5 py-0.5 font-medium">
-                <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
+              <span className="inline-flex items-center gap-1 text-tertiary">
+                <span className="h-1.5 w-1.5 rounded-full bg-tertiary animate-pulse" />
                 {mail.unreadMessages} Unread
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 rounded-md bg-black/10 dark:bg-white/10 text-fg-secondary px-1.5 py-0.5 font-medium">
-                All Read
-              </span>
+              <span className="text-fg-primary">All Read</span>
             )}
-            <span className="text-[10px] text-fg-muted truncate">
-              (From Direct "None" Inboxes)
+            <span className="text-fg-secondary truncate">
+              Direct &quot;None&quot; Inboxes
             </span>
-          </div>
-        </div>
+          </footer>
+        </article>
 
         {/* Web Card 3: 2FA Authenticator */}
-        <div
+        <article
           onClick={() => onNavigate?.('two-factor')}
-          className="group relative flex flex-col justify-between rounded-xl border border-default bg-surface p-4 transition-all duration-200 hover:border-accent/40 hover:shadow-card cursor-pointer"
+          className="group h-full bg-surface-low border border-default rounded-lg p-4 flex flex-col justify-between gap-3 hover:border-strong transition-colors duration-100 cursor-pointer"
         >
-          <div className="flex items-start justify-between">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-              <Key size={20} weight="duotone" />
-            </div>
-            <span className="flex items-center gap-0.5 text-[11px] font-medium text-fg-muted group-hover:text-accent transition-colors">
+          <header className="flex items-center justify-between gap-2">
+            <span className="w-8 h-8 rounded-md bg-surface-container border border-default flex items-center justify-center text-secondary">
+              <Key size={16} weight="duotone" />
+            </span>
+            <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-secondary group-hover:text-fg-primary transition-colors duration-100">
               View 2FA
               <ArrowUpRight size={12} weight="bold" />
             </span>
-          </div>
+          </header>
 
-          <div className="mt-3">
+          <div className="flex flex-col gap-0.5">
             <div className="flex items-baseline gap-2">
-              <span className="font-display text-2xl sm:text-3xl font-extrabold text-fg-primary tracking-tight">
+              <span className="font-display text-3xl sm:text-[34px] leading-none font-semibold text-fg-primary tabular-nums">
                 {twoFactor.totalTokens}
               </span>
-              <span className="text-xs text-fg-muted">authenticators</span>
+              <span className="font-mono text-xs text-fg-secondary">authenticators</span>
             </div>
-            <div className="text-xs font-semibold text-fg-primary mt-0.5">
-              2FA TOTP Tokens
-            </div>
+            <h2 className="text-sm text-fg-secondary">2FA TOTP Tokens</h2>
           </div>
 
-          <div className="mt-3 pt-2.5 border-t border-subtle flex flex-wrap items-center gap-1.5 text-[10px]">
-            <span className="inline-flex items-center gap-1 rounded-md bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-1.5 py-0.5 font-medium">
+          <footer className="flex items-center justify-between border-t border-default pt-2.5 gap-2 font-mono text-[11px] tabular-nums">
+            <span className="inline-flex items-center gap-1 text-secondary">
               <ShieldCheck size={11} />
-              {twoFactor.uniqueIssuers} Unique Issuers
+              {twoFactor.uniqueIssuers} Unique {twoFactor.uniqueIssuers === 1 ? 'Issuer' : 'Issuers'}
             </span>
-            <span className="text-[10px] text-fg-muted">
-              Live 30s TOTP Clock
-            </span>
-          </div>
-        </div>
+            <span className="text-fg-secondary">30s TOTP Clock</span>
+          </footer>
+        </article>
 
         {/* Web Card 4: Encrypted Notes */}
-        <div
+        <article
           onClick={() => onNavigate?.('notes')}
-          className="group relative flex flex-col justify-between rounded-xl border border-default bg-surface p-4 transition-all duration-200 hover:border-accent/40 hover:shadow-card cursor-pointer"
+          className="group h-full bg-surface-low border border-default rounded-lg p-4 flex flex-col justify-between gap-3 hover:border-strong transition-colors duration-100 cursor-pointer"
         >
-          <div className="flex items-start justify-between">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-purple-500/10 text-purple-500 border border-purple-500/20">
-              <NotePencil size={20} weight="duotone" />
-            </div>
-            <span className="flex items-center gap-0.5 text-[11px] font-medium text-fg-muted group-hover:text-accent transition-colors">
+          <header className="flex items-center justify-between gap-2">
+            <span className="w-8 h-8 rounded-md bg-surface-container border border-default flex items-center justify-center text-tertiary">
+              <NotePencil size={16} weight="duotone" />
+            </span>
+            <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-tertiary group-hover:text-fg-primary transition-colors duration-100">
               Open Notes
               <ArrowUpRight size={12} weight="bold" />
             </span>
-          </div>
+          </header>
 
-          <div className="mt-3">
+          <div className="flex flex-col gap-0.5">
             <div className="flex items-baseline gap-2">
-              <span className="font-display text-2xl sm:text-3xl font-extrabold text-fg-primary tracking-tight">
+              <span className="font-display text-3xl sm:text-[34px] leading-none font-semibold text-fg-primary tabular-nums">
                 {notes.totalNotes}
               </span>
-              <span className="text-xs text-fg-muted">documents</span>
+              <span className="font-mono text-xs text-fg-secondary">documents</span>
             </div>
-            <div className="text-xs font-semibold text-fg-primary mt-0.5">
-              Encrypted Notes
-            </div>
+            <h2 className="text-sm text-fg-secondary">Encrypted Notes</h2>
           </div>
 
-          <div className="mt-3 pt-2.5 border-t border-subtle flex flex-wrap items-center gap-1.5 text-[10px]">
-            <span className="inline-flex items-center gap-1 rounded-md bg-purple-500/10 text-purple-500 px-1.5 py-0.5 font-medium">
+          <footer className="flex items-center justify-between border-t border-default pt-2.5 gap-2 font-mono text-[11px] tabular-nums">
+            <span className="inline-flex items-center gap-1 text-tertiary">
               <FolderSimple size={11} />
               {notes.totalFolders} Folders
             </span>
-            {notes.pinnedNotes > 0 && (
-              <span className="inline-flex items-center gap-1 rounded-md bg-yellow-500/10 text-yellow-600 dark:text-yellow-400 px-1.5 py-0.5 font-medium">
-                {notes.pinnedNotes} Pinned
-              </span>
-            )}
-          </div>
-        </div>
+            <span className="text-fg-secondary">
+              {notes.pinnedNotes > 0 ? `${notes.pinnedNotes} Pinned` : 'Client AES-256'}
+            </span>
+          </footer>
+        </article>
       </div>
     </>
   );

@@ -51,7 +51,7 @@ export const TwoFactorTokenRow: React.FC<TwoFactorTokenRowProps> = ({
           onSelect(item);
         }
       }}
-      className="group hover:bg-elevated/70 transition-all duration-200 cursor-pointer"
+      className="group hover:bg-surface-container/70 transition-colors duration-100 cursor-pointer"
     >
       {/* ========================================================= */}
       {/* 1. DEDICATED MOBILE 2FA TOKEN ROW (< sm)                  */}
@@ -62,7 +62,7 @@ export const TwoFactorTokenRow: React.FC<TwoFactorTokenRowProps> = ({
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <div
-              className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border transition-transform group-hover:scale-105 p-1 ${theme.bg} ${theme.border} ${theme.text}`}
+              className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md border p-1 ${theme.bg} ${theme.border} ${theme.text}`}
             >
               <TwoFactorIssuerIcon issuer={item.issuer} size="sm" />
             </div>
@@ -70,7 +70,7 @@ export const TwoFactorTokenRow: React.FC<TwoFactorTokenRowProps> = ({
               {item.issuer}
             </span>
             <span
-              className={`inline-flex items-center rounded border px-1.5 py-0.2 text-[9px] font-mono leading-none ${theme.bg} ${theme.border} ${theme.text}`}
+              className={`inline-flex items-center rounded-sm border px-1.5 py-0.2 text-[9px] font-mono leading-none ${theme.bg} ${theme.border} ${theme.text}`}
             >
               TOTP
             </span>
@@ -78,7 +78,7 @@ export const TwoFactorTokenRow: React.FC<TwoFactorTokenRowProps> = ({
 
           {/* Timer in top-right corner */}
           <div
-            className="inline-flex items-center gap-1 text-xs font-mono text-fg-muted shrink-0"
+            className="inline-flex items-center gap-1 text-xs font-mono text-fg-muted shrink-0 tabular-nums"
             title={`Refreshes in ${live.remainingSeconds}s`}
           >
             <svg className="h-3.5 w-3.5 -rotate-90" viewBox="0 0 18 18">
@@ -102,28 +102,28 @@ export const TwoFactorTokenRow: React.FC<TwoFactorTokenRowProps> = ({
                 strokeDashoffset={strokeDashoffset}
                 strokeLinecap="round"
                 className={`transition-all duration-300 ${
-                  isExpiringSoon ? 'text-danger' : 'text-indigo-400'
+                  isExpiringSoon ? 'text-error' : 'text-secondary'
                 }`}
               />
             </svg>
-            <span className={`font-semibold ${isExpiringSoon ? 'text-danger' : 'text-indigo-400/90'}`}>
+            <span className={`font-semibold ${isExpiringSoon ? 'text-error' : 'text-secondary'}`}>
               {live.remainingSeconds}s
             </span>
           </div>
         </div>
 
-        {/* Second line: Email address (full width, clean typography) */}
+        {/* Second line: Email address */}
         <p className="font-mono text-xs text-fg-muted truncate">
           {item.label}
         </p>
 
-        {/* Third line: Live TOTP Code Pill on left + Details button on same line on right */}
+        {/* Third line: Live TOTP Code Pill on left + Details button on right */}
         <div className="flex items-center justify-between gap-2 pt-0.5">
-          <div className="inline-flex items-center gap-2 rounded-lg bg-elevated/90 border border-default px-2.5 py-1 shadow-2xs group-hover:border-indigo-500/35 transition-colors">
-            <Key size={13} weight="duotone" className="text-indigo-400 shrink-0" />
+          <div className="inline-flex items-center gap-2 rounded-md bg-surface-lowest border border-default px-2.5 py-1 group-hover:border-secondary/50 transition-colors">
+            <Key size={13} weight="duotone" className="text-secondary shrink-0" />
             <span
-              className={`font-mono text-xs font-bold tracking-wider leading-none transition-colors ${
-                isExpiringSoon ? 'text-danger animate-pulse' : 'text-emerald-400'
+              className={`font-mono text-xs font-semibold tracking-wider leading-none tabular-nums transition-colors ${
+                isExpiringSoon ? 'text-error animate-pulse' : 'text-primary'
               }`}
             >
               {live.formattedCode}
@@ -135,7 +135,7 @@ export const TwoFactorTokenRow: React.FC<TwoFactorTokenRowProps> = ({
               className="inline-flex h-4 w-4 items-center justify-center rounded text-fg-muted hover:text-fg-primary transition-colors cursor-pointer"
             >
               {copied ? (
-                <Check size={11} weight="bold" className="text-emerald-400" />
+                <Check size={11} weight="bold" className="text-primary" />
               ) : (
                 <Copy size={11} weight="regular" />
               )}
@@ -148,7 +148,7 @@ export const TwoFactorTokenRow: React.FC<TwoFactorTokenRowProps> = ({
               e.stopPropagation();
               onSelect(item);
             }}
-            className="inline-flex items-center justify-center gap-1 rounded-md border border-default bg-elevated px-2.5 py-1 text-xs font-medium text-fg-secondary hover:text-fg-primary transition-colors cursor-pointer shrink-0"
+            className="inline-flex items-center justify-center gap-1 rounded-sm border border-default bg-surface-container px-2.5 py-1 text-xs font-medium text-fg-secondary hover:text-fg-primary hover:bg-surface-high transition-colors cursor-pointer shrink-0"
           >
             <span className="leading-none">Details</span>
             <CaretRight size={10} weight="bold" />
@@ -158,13 +158,12 @@ export const TwoFactorTokenRow: React.FC<TwoFactorTokenRowProps> = ({
 
       {/* ========================================================= */}
       {/* 2. DEDICATED DESKTOP 2FA TOKEN ROW (>= sm)                */}
-      {/* 100% original wide 12-column table grid                   */}
       {/* ========================================================= */}
       <div className="hidden sm:grid sm:grid-cols-12 items-center gap-3 px-4 py-2.5">
         {/* Column 1: Service Issuer & Account Label */}
         <div className="col-span-6 flex items-center gap-2.5 min-w-0">
           <div
-            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-transform group-hover:scale-105 p-1.5 ${theme.bg} ${theme.border} ${theme.text}`}
+            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md border p-1.5 ${theme.bg} ${theme.border} ${theme.text}`}
           >
             <TwoFactorIssuerIcon issuer={item.issuer} size="md" />
           </div>
@@ -175,7 +174,7 @@ export const TwoFactorTokenRow: React.FC<TwoFactorTokenRowProps> = ({
                 {item.issuer}
               </span>
               <span
-                className={`hidden xs:inline-flex items-center rounded border px-1.5 py-0.2 text-[10px] font-mono leading-none ${theme.bg} ${theme.border} ${theme.text}`}
+                className={`hidden xs:inline-flex items-center rounded-sm border px-1.5 py-0.2 text-[10px] font-mono leading-none ${theme.bg} ${theme.border} ${theme.text}`}
               >
                 TOTP
               </span>
@@ -188,11 +187,11 @@ export const TwoFactorTokenRow: React.FC<TwoFactorTokenRowProps> = ({
 
         {/* Column 2: Live TOTP Code + 30s Countdown Ring */}
         <div className="col-span-4 flex items-center justify-start gap-2.5">
-          <div className="inline-flex items-center gap-2 rounded-lg bg-elevated/90 border border-default px-2.5 py-1 shadow-2xs group-hover:border-indigo-500/35 transition-colors">
-            <Key size={13} weight="duotone" className="text-indigo-400 shrink-0" />
+          <div className="inline-flex items-center gap-2 rounded-md bg-surface-lowest border border-default px-2.5 py-1 group-hover:border-secondary/50 transition-colors">
+            <Key size={13} weight="duotone" className="text-secondary shrink-0" />
             <span
-              className={`font-mono text-xs font-bold tracking-wider leading-none transition-colors ${
-                isExpiringSoon ? 'text-danger animate-pulse' : 'text-emerald-400'
+              className={`font-mono text-sm font-semibold tracking-widest leading-none tabular-nums transition-colors ${
+                isExpiringSoon ? 'text-error animate-pulse' : 'text-primary'
               }`}
             >
               {live.formattedCode}
@@ -204,7 +203,7 @@ export const TwoFactorTokenRow: React.FC<TwoFactorTokenRowProps> = ({
               className="inline-flex h-4 w-4 items-center justify-center rounded text-fg-muted hover:text-fg-primary transition-colors cursor-pointer"
             >
               {copied ? (
-                <Check size={11} weight="bold" className="text-emerald-400" />
+                <Check size={11} weight="bold" className="text-primary" />
               ) : (
                 <Copy size={11} weight="regular" />
               )}
@@ -213,7 +212,7 @@ export const TwoFactorTokenRow: React.FC<TwoFactorTokenRowProps> = ({
 
           {/* Circular 30s Timer */}
           <div
-            className="inline-flex items-center gap-1.5 text-xs font-mono text-fg-muted leading-none"
+            className="inline-flex items-center gap-1.5 text-xs font-mono text-fg-muted leading-none tabular-nums"
             title={`Refreshes in ${live.remainingSeconds}s`}
           >
             <svg className="h-4 w-4 -rotate-90" viewBox="0 0 18 18">
@@ -237,11 +236,11 @@ export const TwoFactorTokenRow: React.FC<TwoFactorTokenRowProps> = ({
                 strokeDashoffset={strokeDashoffset}
                 strokeLinecap="round"
                 className={`transition-all duration-300 ${
-                  isExpiringSoon ? 'text-danger' : 'text-indigo-400'
+                  isExpiringSoon ? 'text-error' : 'text-secondary'
                 }`}
               />
             </svg>
-            <span className={`w-6 font-semibold ${isExpiringSoon ? 'text-danger' : 'text-indigo-400/90'}`}>
+            <span className={`w-6 font-semibold ${isExpiringSoon ? 'text-error' : 'text-secondary'}`}>
               {live.remainingSeconds}s
             </span>
           </div>
@@ -255,14 +254,10 @@ export const TwoFactorTokenRow: React.FC<TwoFactorTokenRowProps> = ({
               e.stopPropagation();
               onSelect(item);
             }}
-            className="inline-flex items-center justify-center gap-1 rounded-md border border-default bg-elevated px-2.5 py-1 text-xs font-medium text-fg-secondary hover:text-fg-primary hover:border-strong hover:bg-surface-solid transition-all duration-200 cursor-pointer"
+            className="inline-flex items-center justify-center gap-1 rounded-sm border border-default bg-surface-container px-2.5 py-1 text-xs font-medium text-fg-secondary hover:text-fg-primary hover:bg-surface-high transition-colors duration-100 cursor-pointer"
           >
             <span className="leading-none">Details</span>
-            <CaretRight
-              size={11}
-              weight="bold"
-              className="transition-transform duration-200 group-hover:translate-x-0.5"
-            />
+            <CaretRight size={11} weight="bold" />
           </button>
         </div>
       </div>

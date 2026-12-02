@@ -42,23 +42,23 @@ export const BackupImportTab: React.FC = () => {
   return (
     <div className="w-full space-y-5">
       {/* Visual Hero Banner with Vault Background Image */}
-      <div className="relative rounded-2xl overflow-hidden border border-default shadow-card min-h-[170px] sm:min-h-[190px] flex items-center bg-surface-solid">
+      <div className="relative rounded-lg overflow-hidden border border-default min-h-[170px] sm:min-h-[190px] flex items-center bg-surface-low">
         {/* Background Image Layer */}
         <div
-          className="absolute inset-0 bg-cover bg-center opacity-30 dark:opacity-40 filter contrast-125 transition-opacity"
+          className="absolute inset-0 bg-cover bg-center opacity-25 dark:opacity-35 filter contrast-125 transition-opacity"
           style={{ backgroundImage: `url('/images/vault-bg.jpg')` }}
         />
         {/* Gradient Overlay for high readability in both light & dark themes */}
-        <div className="absolute inset-0 bg-gradient-to-r from-surface-solid via-surface-solid/85 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-surface-low via-surface-low/90 to-transparent" />
 
         {/* Content */}
         <div className="relative z-10 p-5 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4 w-full">
           <div className="space-y-1.5 max-w-2xl">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold uppercase bg-accent-muted text-accent border border-accent/20">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-sm text-[10px] font-mono font-semibold uppercase bg-on-primary text-primary border border-primary/40">
               <ShieldCheck size={13} weight="fill" />
               <span>Enterprise Vault Storage Engine</span>
             </div>
-            <h2 className="font-display text-lg sm:text-xl font-bold tracking-tight text-fg-primary">
+            <h2 className="font-display text-lg sm:text-xl font-semibold tracking-tight text-fg-primary">
               Data Backup &amp; Disaster Recovery
             </h2>
             <p className="font-mono text-xs text-fg-secondary">
@@ -67,9 +67,9 @@ export const BackupImportTab: React.FC = () => {
           </div>
 
           <div className="flex sm:flex-col items-center sm:items-end gap-2 shrink-0">
-            <div className="px-3.5 py-1.5 rounded-xl bg-surface/90 border border-default backdrop-blur-md shadow-xs text-right">
+            <div className="px-3.5 py-1.5 rounded-md bg-surface-lowest border border-default text-right">
               <div className="text-[10px] font-mono text-fg-muted uppercase">Total Vault Records</div>
-              <div className="text-lg sm:text-xl font-bold font-mono text-accent">
+              <div className="text-lg sm:text-xl font-semibold font-mono text-primary tabular-nums">
                 {isLoading ? '...' : (stats?.total ?? 0)}
               </div>
             </div>
@@ -77,47 +77,47 @@ export const BackupImportTab: React.FC = () => {
               type="button"
               onClick={loadStats}
               title="Refresh statistics"
-              className="p-1.5 rounded-lg bg-surface/80 hover:bg-elevated border border-subtle text-fg-secondary hover:text-fg-primary cursor-pointer transition-colors"
+              className="p-1.5 rounded-md bg-surface-container hover:bg-surface-high border border-default text-fg-secondary hover:text-fg-primary cursor-pointer transition-colors"
             >
-              <ArrowsClockwise size={14} className={isLoading ? 'animate-spin' : ''} />
+              <ArrowsClockwise size={14} className={isLoading ? 'animate-spin text-primary' : ''} />
             </button>
           </div>
         </div>
       </div>
 
-      {/* Real-time Storage Inventory Pill Grid (Responsive Mobile 2-col, Tablet 3-col, Desktop 6-col) */}
+      {/* Real-time Storage Inventory Pill Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
-        <div className="p-3 rounded-xl bg-surface-solid border border-default shadow-xs flex items-center gap-2.5 sm:gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-purple-500/10 text-purple-500 border border-purple-500/20">
+        <div className="p-3 rounded-lg bg-surface-low border border-default flex items-center gap-2.5 sm:gap-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-surface-container text-tertiary border border-default">
             <NotePencil size={18} weight="duotone" />
           </div>
           <div className="min-w-0">
             <div className="text-[10px] font-mono text-fg-muted uppercase truncate">Notes &amp; Folders</div>
-            <div className="text-sm font-bold font-mono text-fg-primary">
+            <div className="text-sm font-semibold font-mono text-fg-primary tabular-nums">
               {(stats?.notes ?? 0) + (stats?.noteFolders ?? 0)}
             </div>
           </div>
         </div>
 
-        <div className="p-3 rounded-xl bg-surface-solid border border-default shadow-xs flex items-center gap-2.5 sm:gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
+        <div className="p-3 rounded-lg bg-surface-low border border-default flex items-center gap-2.5 sm:gap-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-surface-container text-primary border border-default">
             <Key size={18} weight="duotone" />
           </div>
           <div className="min-w-0">
             <div className="text-[10px] font-mono text-fg-muted uppercase truncate">2FA Tokens</div>
-            <div className="text-sm font-bold font-mono text-fg-primary">
+            <div className="text-sm font-semibold font-mono text-fg-primary tabular-nums">
               {stats?.twoFactorTokens ?? 0}
             </div>
           </div>
         </div>
 
-        <div className="p-3 rounded-xl bg-surface-solid border border-default shadow-xs flex items-center gap-2.5 sm:gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-500 border border-amber-500/20">
+        <div className="p-3 rounded-lg bg-surface-low border border-default flex items-center gap-2.5 sm:gap-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-surface-container text-secondary border border-default">
             <EnvelopeSimple size={18} weight="duotone" />
           </div>
           <div className="min-w-0">
             <div className="text-[10px] font-mono text-fg-muted uppercase truncate">Mail Accounts</div>
-            <div className="text-sm font-bold font-mono text-fg-primary">
+            <div className="text-sm font-semibold font-mono text-fg-primary tabular-nums">
               {stats?.mailAccounts ?? 0}
             </div>
           </div>

@@ -64,12 +64,12 @@ export const NoteFolderCard: React.FC<NoteFolderCardProps> = ({
   return (
     <div
       onClick={() => onSelect(folder)}
-      className={`group relative flex flex-col justify-between rounded-2xl p-4 transition-all duration-200 cursor-pointer min-w-48 sm:min-w-56 h-36 border ${
+      className={`group relative flex flex-col justify-between rounded-lg p-4 transition-all duration-150 cursor-pointer min-w-48 sm:min-w-56 h-36 border ${
         theme.bgClass
       } ${
         isSelected
           ? `${theme.selectedBorderClass}`
-          : 'border-transparent hover:shadow-md hover:-translate-y-0.5'
+          : 'border-transparent hover:border-strong'
       }`}
     >
       {/* Top Row: Icon Container and 3-dots Menu */}

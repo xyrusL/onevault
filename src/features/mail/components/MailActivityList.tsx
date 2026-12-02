@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   ArrowsClockwise,
@@ -9,23 +9,12 @@ import {
   Tray,
 } from '@phosphor-icons/react';
 import { PaginationBar } from '../../../shared/components/pagination';
+import { useViewportPageSize } from '../../../shared/hooks';
 import { MailActivityItem } from '../types/mail-inbox.types';
 import { isVaultDestination } from '../types/mail.types';
 import { detectServiceFromActivity } from '../utils/mail-service-detector.utils';
 import { MailServiceTagBadge } from './service-activity';
 import { resolveSubdomainTheme } from './SubdomainIcon';
-
-const DESKTOP_PAGE_SIZE = 9;
-
-function computeAutoPageSize(): number {
-  if (typeof window === 'undefined') return DESKTOP_PAGE_SIZE;
-  if (window.innerWidth >= 640) {
-    return DESKTOP_PAGE_SIZE;
-  }
-  const availableForCards = window.innerHeight - 340;
-  const fit = Math.floor(availableForCards / 64);
-  return Math.max(4, Math.min(fit, 6));
-}
 
 interface MailActivityListProps {
   items: MailActivityItem[];
@@ -46,18 +35,22 @@ export const MailActivityList: React.FC<MailActivityListProps> = ({
   onMarkAllRead,
   onRefresh,
 }) => {
-  const [pageSize, setPageSize] = useState(computeAutoPageSize);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const pageSize = useViewportPageSize({
+    containerRef,
+    rowHeight: 50,
+    mobileRowHeight: 64,
+    headerReserve: 36,
+    mobileHeaderReserve: 34,
+    footerReserve: 40,
+    mobileFooterReserve: 62,
+    minRows: 4,
+    maxRows: 24,
+    rowSelector: '[data-table-row]',
+  });
   const [currentPage, setCurrentPage] = useState(1);
   const totalPages = Math.max(1, Math.ceil(items.length / pageSize));
   const unreadCount = items.filter((i) => !i.isRead).length;
-
-  useEffect(() => {
-    const handleResize = () => {
-      setPageSize(computeAutoPageSize());
-    };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -76,20 +69,23 @@ export const MailActivityList: React.FC<MailActivityListProps> = ({
   );
 
   return (
-    <div className="flex-1 flex flex-col justify-between rounded-xl bg-surface-solid border border-default shadow-card overflow-hidden">
+    <div
+      ref={containerRef}
+      className="flex-1 flex flex-col justify-between rounded-lg bg-surface-low border border-default overflow-hidden"
+    >
       <div>
         {/* Toolbar / Table Header */}
-        <div className="flex items-center justify-between gap-3 border-b border-default bg-elevated/60 px-4 py-2.5">
-          <div className="hidden sm:grid sm:grid-cols-12 items-center gap-3 flex-1 text-xs font-semibold uppercase tracking-wider text-fg-muted">
+        <div className="flex items-center justify-between gap-3 border-b border-default bg-surface-lowest px-4 py-2.5">
+          <div className="hidden sm:grid sm:grid-cols-12 items-center gap-3 flex-1 text-[11px] font-semibold uppercase tracking-wider text-fg-secondary">
             <div className="col-span-5">Incoming Email</div>
             <div className="col-span-4">Routing (Alias → Target)</div>
             <div className="col-span-3 text-right">Received / Result</div>
           </div>
 
-          <div className="flex sm:hidden items-center gap-2 text-xs font-semibold uppercase tracking-wider text-fg-muted">
+          <div className="flex sm:hidden items-center gap-2 text-xs font-semibold uppercase tracking-wider text-fg-secondary">
             <span>Incoming Activity</span>
             {unreadCount > 0 && (
-              <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-mono text-emerald-400">
+              <span className="rounded-sm bg-on-primary border border-primary/40 px-2 py-0.5 text-[10px] font-mono text-primary tabular-nums">
                 {unreadCount} new
               </span>
             )}
@@ -101,7 +97,7 @@ export const MailActivityList: React.FC<MailActivityListProps> = ({
                 type="button"
                 onClick={onMarkAllRead}
                 title="Tag all incoming emails as read"
-                className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/35 bg-emerald-500/12 hover:bg-emerald-500/20 px-2.5 py-1 text-[11px] font-medium text-emerald-400 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-sm border border-primary/40 bg-on-primary hover:bg-primary hover:text-on-primary px-2.5 py-1 text-[11px] font-semibold text-primary transition-colors cursor-pointer"
               >
                 <Checks size={13} weight="bold" />
                 <span className="leading-none">Mark all read</span>
@@ -113,12 +109,12 @@ export const MailActivityList: React.FC<MailActivityListProps> = ({
               onClick={onRefresh}
               disabled={isRefreshing}
               title="Refresh activity feed"
-              className="inline-flex items-center justify-center h-6 w-6 rounded-md border border-default bg-surface hover:bg-elevated text-fg-secondary hover:text-fg-primary transition-colors cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center justify-center h-6 w-6 rounded-sm border border-default bg-surface-container hover:bg-surface-high text-fg-secondary hover:text-fg-primary transition-colors cursor-pointer disabled:opacity-50"
             >
               <ArrowsClockwise
                 size={13}
                 weight="bold"
-                className={`inline-block ${isRefreshing ? 'animate-spin text-accent' : ''}`}
+                className={`inline-block ${isRefreshing ? 'animate-spin text-primary' : ''}`}
               />
             </button>
           </div>
@@ -134,7 +130,7 @@ export const MailActivityList: React.FC<MailActivityListProps> = ({
                 : 'No incoming email activity recorded yet.'}
           </div>
         ) : (
-          <div className="divide-y divide-subtle">
+          <div className="divide-y divide-default">
             {visibleItems.map((item, index) => {
               const isNoneTarget = isVaultDestination(item.forwardTo);
               const isUnread = !item.isRead;
@@ -157,6 +153,7 @@ export const MailActivityList: React.FC<MailActivityListProps> = ({
                       ? 'Click to open Inbox and read email'
                       : `Forwarded to ${item.forwardTo} · Click to mark as read`
                   }
+                  data-table-row
                   className={`group transition-all duration-150 cursor-pointer ${
                     isUnread
                       ? 'border-l-2 border-l-emerald-500 bg-emerald-500/[0.05] hover:bg-emerald-500/[0.10]'

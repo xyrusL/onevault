@@ -34,8 +34,8 @@ export const PaginationBar: React.FC<PaginationBarProps> = ({
   const endItem = Math.min(safePage * pageSize, totalItems);
 
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-t border-default bg-elevated/40 px-3 sm:px-4 py-2 sm:py-2.5">
-      <div className="text-xs text-fg-muted">
+    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-t border-default bg-surface-low px-3 sm:px-4 py-1.5 sm:py-2">
+      <div className="font-mono text-[11px] text-fg-secondary tabular-nums">
         Showing{' '}
         <span className="font-semibold text-fg-primary">
           {startItem}–{endItem}
@@ -62,11 +62,11 @@ export const PaginationBar: React.FC<PaginationBarProps> = ({
           </span>
         }
         breakLabel="…"
-        containerClassName="inline-flex items-center gap-1.5 select-none list-none m-0 p-0"
-        pageLinkClassName="inline-flex h-7 min-w-7 items-center justify-center rounded-lg border border-default bg-elevated/60 px-2 text-xs font-medium text-fg-secondary hover:bg-hover hover:text-fg-primary hover:border-strong cursor-pointer leading-none transition-colors"
-        activeLinkClassName="!bg-accent !text-accent-fg !border-accent font-semibold shadow-sm"
-        previousLinkClassName="inline-flex h-7 items-center justify-center rounded-lg border border-default bg-elevated/60 px-2.5 text-xs font-medium text-fg-secondary hover:bg-hover hover:text-fg-primary hover:border-strong cursor-pointer leading-none transition-colors"
-        nextLinkClassName="inline-flex h-7 items-center justify-center rounded-lg border border-default bg-elevated/60 px-2.5 text-xs font-medium text-fg-secondary hover:bg-hover hover:text-fg-primary hover:border-strong cursor-pointer leading-none transition-colors"
+        containerClassName="inline-flex items-center gap-1 select-none list-none m-0 p-0"
+        pageLinkClassName="inline-flex h-7 min-w-7 items-center justify-center rounded-sm border border-default bg-surface-container px-2 font-mono text-[11px] font-medium text-fg-secondary hover:bg-surface-high hover:text-fg-primary cursor-pointer leading-none transition-colors tabular-nums"
+        activeLinkClassName="!bg-fg-primary !text-canvas !border-fg-primary font-semibold"
+        previousLinkClassName="inline-flex h-7 items-center justify-center rounded-sm border border-default bg-surface-container px-2.5 text-[11px] font-semibold text-fg-secondary hover:bg-surface-high hover:text-fg-primary cursor-pointer leading-none transition-colors"
+        nextLinkClassName="inline-flex h-7 items-center justify-center rounded-sm border border-default bg-surface-container px-2.5 text-[11px] font-semibold text-fg-secondary hover:bg-surface-high hover:text-fg-primary cursor-pointer leading-none transition-colors"
         breakLinkClassName="inline-flex h-7 min-w-6 items-center justify-center text-xs text-fg-muted"
         disabledLinkClassName="opacity-40 pointer-events-none cursor-not-allowed"
       />

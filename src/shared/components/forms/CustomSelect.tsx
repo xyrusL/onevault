@@ -85,12 +85,12 @@ export function CustomSelect<T extends string = string>({
         onClick={() => {
           if (!disabled) setIsOpen((prev) => !prev);
         }}
-        className={`group flex w-full items-center justify-between gap-2 rounded-md bg-input px-3 py-2 text-sm text-fg-primary border transition-all duration-200 ${
+        className={`group flex w-full items-center justify-between gap-2 rounded-md bg-surface-container px-3 py-2 text-sm text-fg-primary border transition-colors duration-100 ${
           disabled
             ? 'border-subtle opacity-75 cursor-not-allowed'
             : isOpen
-              ? 'border-focus bg-surface-solid ring-2 ring-accent-ring cursor-pointer'
-              : 'border-default hover:border-strong hover:bg-input-hover cursor-pointer'
+              ? 'border-focus bg-surface-low ring-2 ring-accent-ring cursor-pointer'
+              : 'border-default hover:border-strong hover:bg-surface-high cursor-pointer'
         }`}
       >
         <span className="flex items-center gap-2.5 min-w-0 truncate">
@@ -119,7 +119,7 @@ export function CustomSelect<T extends string = string>({
       {isOpen && !disabled && (
         <div
           role="listbox"
-          className="ov-dropdown-menu absolute left-0 right-0 top-[calc(100%+6px)] z-50 rounded-lg bg-surface-solid border border-default p-1 shadow-card"
+          className="ov-dropdown-menu absolute left-0 right-0 top-[calc(100%+6px)] z-50 rounded-lg bg-surface-low border border-default p-1 shadow-card"
         >
           <div className={`${maxHeightClass} overflow-y-auto space-y-0.5`}>
             {options.map((opt) => {
@@ -135,20 +135,20 @@ export function CustomSelect<T extends string = string>({
                     onChange(opt.value);
                     setIsOpen(false);
                   }}
-                  className={`flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-xs transition-all duration-150 cursor-pointer ${
+                  className={`flex w-full items-center justify-between gap-2 rounded-sm px-2.5 py-1.5 text-xs transition-colors duration-100 cursor-pointer ${
                     isSelected
-                      ? 'bg-accent text-accent-fg font-semibold'
-                      : 'text-fg-secondary hover:bg-elevated hover:text-fg-primary font-medium'
+                      ? 'bg-fg-primary text-canvas font-semibold'
+                      : 'text-fg-secondary hover:bg-surface-container hover:text-fg-primary font-medium'
                   }`}
                 >
                   <span className="flex items-center gap-2 truncate leading-none">
                     <span className="truncate">{opt.label}</span>
                     {opt.badge && (
                       <span
-                        className={`rounded px-1.5 py-0.5 font-mono text-[10px] ${
+                        className={`rounded-sm px-1.5 py-0.5 font-mono text-[10px] ${
                           isSelected
-                            ? 'bg-accent-fg/15 text-accent-fg'
-                            : 'bg-elevated text-fg-muted'
+                            ? 'bg-canvas/15 text-canvas'
+                            : 'bg-surface-container text-fg-muted'
                         }`}
                       >
                         {opt.badge}

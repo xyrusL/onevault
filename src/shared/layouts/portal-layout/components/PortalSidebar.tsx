@@ -27,21 +27,23 @@ export const PortalSidebar: React.FC<PortalSidebarProps> = ({
   return (
     <aside
       aria-label="Portal Navigation"
-      className={`relative z-30 flex flex-col justify-between bg-surface backdrop-blur-xl border-r border-default transition-all duration-300 select-none shrink-0 ${
-        isCollapsed ? 'w-[56px]' : 'w-[200px]'
+      className={`relative z-30 flex flex-col justify-between bg-surface-lowest border-r border-default transition-all duration-200 select-none shrink-0 ${
+        isCollapsed ? 'w-12' : 'w-50'
       }`}
     >
       {/* Top: Custom OneVault Brand Logo + Collapse Button */}
       <div>
         <div
-          className={`flex h-12 items-center border-b border-subtle px-2.5 ${
+          className={`flex h-12 items-center border-b border-default px-2.5 ${
             isCollapsed ? 'justify-center' : 'justify-between'
           }`}
         >
           <div className="flex items-center gap-2 overflow-hidden">
-            <OneVaultLogo size="sm" />
+            <span className="w-6.5 h-6.5 rounded-md bg-on-primary border border-primary flex items-center justify-center text-primary shrink-0">
+              <OneVaultLogo size="sm" />
+            </span>
             {!isCollapsed && (
-              <span className="font-display text-sm font-semibold tracking-tight text-fg-primary truncate">
+              <span className="font-display text-md font-semibold tracking-tight text-fg-primary truncate">
                 OneVault
               </span>
             )}
@@ -53,19 +55,15 @@ export const PortalSidebar: React.FC<PortalSidebarProps> = ({
               onClick={onToggleCollapse}
               title="Collapse sidebar"
               aria-label="Collapse sidebar"
-              className="group rounded-md p-1 text-fg-muted hover:bg-elevated hover:text-fg-primary transition-all duration-200 cursor-pointer"
+              className="inline-flex items-center justify-center w-7 h-7 rounded-md bg-surface-container border border-default text-fg-secondary hover:text-fg-primary hover:bg-surface-high transition-colors duration-100 cursor-pointer"
             >
-              <CaretDoubleLeft
-                size={14}
-                weight="bold"
-                className="transition-transform duration-200 group-hover:-translate-x-0.5"
-              />
+              <CaretDoubleLeft size={13} weight="bold" />
             </button>
           )}
         </div>
 
         {/* Navigation Links */}
-        <nav className="p-2 space-y-1">
+        <nav aria-label="Main navigation" className="p-2 space-y-0.5">
           {PORTAL_NAV_ITEMS.map((item) => (
             <PortalSidebarItem
               key={item.id}
@@ -79,20 +77,16 @@ export const PortalSidebar: React.FC<PortalSidebarProps> = ({
       </div>
 
       {/* Bottom: Expand Toggle & Sign Out with Hover Effects + Tooltips */}
-      <div className="p-2 border-t border-subtle space-y-1">
+      <div className="p-2 border-t border-default space-y-0.5">
         {isCollapsed && (
           <button
             type="button"
             onClick={onToggleCollapse}
             aria-label="Expand sidebar"
-            className="group relative flex w-full items-center justify-center rounded-lg border border-transparent p-2 text-fg-secondary hover:bg-elevated hover:text-fg-primary hover:border-default transition-all duration-200 cursor-pointer"
+            className="group relative flex w-full items-center justify-center rounded-md border border-transparent p-1.5 text-fg-secondary hover:bg-surface-container hover:text-fg-primary hover:border-default transition-colors duration-100 cursor-pointer"
           >
-            <CaretDoubleRight
-              size={15}
-              weight="bold"
-              className="transition-transform duration-200 group-hover:translate-x-0.5"
-            />
-            <span className="pointer-events-none absolute left-[calc(100%+10px)] top-1/2 -translate-y-1/2 z-50 whitespace-nowrap rounded-md bg-surface-solid border border-default px-2.5 py-1 text-xs font-medium text-fg-primary shadow-card opacity-0 -translate-x-1.5 transition-all duration-200 group-hover:opacity-100 group-hover:translate-x-0">
+            <CaretDoubleRight size={14} weight="bold" />
+            <span className="pointer-events-none absolute left-[calc(100%+10px)] top-1/2 -translate-y-1/2 z-50 whitespace-nowrap rounded-md bg-surface-low border border-default px-2.5 py-1 text-xs font-medium text-fg-primary shadow-card opacity-0 -translate-x-1.5 transition-all duration-150 group-hover:opacity-100 group-hover:translate-x-0">
               Expand
             </span>
           </button>
@@ -101,22 +95,18 @@ export const PortalSidebar: React.FC<PortalSidebarProps> = ({
         <button
           type="button"
           onClick={onSignOut}
-          className={`group relative flex w-full items-center rounded-lg border border-transparent text-fg-secondary hover:bg-elevated hover:text-danger hover:border-default transition-all duration-200 cursor-pointer ${
-            isCollapsed ? 'justify-center p-2' : 'gap-2.5 px-2.5 py-2'
+          className={`group relative flex w-full items-center rounded-md border border-transparent text-fg-secondary hover:bg-surface-container hover:text-error transition-colors duration-100 cursor-pointer ${
+            isCollapsed ? 'justify-center p-1.5' : 'gap-2 px-2.5 py-1.5'
           }`}
         >
-          <UserCircle
-            size={18}
-            weight="duotone"
-            className="shrink-0 transition-transform duration-200 group-hover:scale-110"
-          />
+          <UserCircle size={16} weight="duotone" className="shrink-0" />
           {!isCollapsed && (
-            <span className="truncate text-sm font-medium transition-transform duration-200 group-hover:translate-x-0.5">
+            <span className="truncate text-sm font-semibold">
               Sign Out
             </span>
           )}
           {isCollapsed && (
-            <span className="pointer-events-none absolute left-[calc(100%+10px)] top-1/2 -translate-y-1/2 z-50 whitespace-nowrap rounded-md bg-surface-solid border border-default px-2.5 py-1 text-xs font-medium text-danger shadow-card opacity-0 -translate-x-1.5 transition-all duration-200 group-hover:opacity-100 group-hover:translate-x-0">
+            <span className="pointer-events-none absolute left-[calc(100%+10px)] top-1/2 -translate-y-1/2 z-50 whitespace-nowrap rounded-md bg-surface-low border border-default px-2.5 py-1 text-xs font-medium text-error shadow-card opacity-0 -translate-x-1.5 transition-all duration-150 group-hover:opacity-100 group-hover:translate-x-0">
               Sign Out
             </span>
           )}

@@ -167,18 +167,18 @@ export const MailHeader: React.FC<MailHeaderProps> = ({
 
         <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap shrink-0">
           {/* Cloudflare Email Routing status pill (Desktop) */}
-          <div className="hidden lg:inline-flex items-center gap-1.5 rounded-lg border border-default bg-surface px-2.5 py-1.5 text-[11px] font-medium text-fg-secondary shadow-2xs shrink-0">
-            <CloudCheck size={14} weight="duotone" className="text-sky-400 shrink-0" />
+          <div className="hidden lg:inline-flex items-center gap-1.5 rounded-md border border-default bg-surface-low px-2.5 py-1.5 font-mono text-[11px] text-fg-secondary shrink-0">
+            <CloudCheck size={14} weight="duotone" className="text-secondary shrink-0" />
             <span>
               Relay: <strong className="text-fg-primary font-semibold">Cloudflare</strong>
             </span>
           </div>
 
           {/* D1 Inbox Storage pill (Desktop) */}
-          <div className="hidden xl:inline-flex items-center gap-1.5 rounded-lg border border-default bg-surface px-2.5 py-1.5 text-[11px] font-medium text-fg-secondary shadow-2xs shrink-0">
-            <Database size={14} weight="duotone" className="text-cyan-400 shrink-0" />
+          <div className="hidden xl:inline-flex items-center gap-1.5 rounded-md border border-default bg-surface-low px-2.5 py-1.5 font-mono text-[11px] text-fg-secondary shrink-0">
+            <Database size={14} weight="duotone" className="text-primary shrink-0" />
             <span>
-              Inbox: <strong className="text-fg-primary font-semibold">D1 Connected</strong>
+              Inbox: <strong className="text-primary font-semibold">D1 Connected</strong>
             </span>
           </div>
 
@@ -188,9 +188,9 @@ export const MailHeader: React.FC<MailHeaderProps> = ({
               type="button"
               onClick={onCreateSubdomainClick}
               title="Create a dedicated subdomain for email routing"
-              className="inline-flex justify-center items-center gap-1.5 rounded-lg border border-default bg-elevated hover:bg-surface-solid hover:border-strong px-2.5 py-2 sm:py-1.5 text-xs font-semibold text-fg-secondary hover:text-fg-primary shadow-xs transition-all duration-150 cursor-pointer"
+              className="inline-flex justify-center items-center gap-1.5 rounded-md border border-default bg-surface-container hover:bg-surface-high px-2.5 py-2 sm:py-1.5 text-xs font-semibold text-fg-secondary hover:text-fg-primary transition-colors duration-100 cursor-pointer"
             >
-              <FolderPlus size={14} weight="duotone" className="text-fg-muted" />
+              <FolderPlus size={14} weight="duotone" className="text-secondary" />
               <span className="leading-none">New Subdomain</span>
             </button>
 
@@ -198,7 +198,7 @@ export const MailHeader: React.FC<MailHeaderProps> = ({
             <button
               type="button"
               onClick={onCreateClick}
-              className="group inline-flex justify-center items-center gap-1.5 rounded-lg bg-accent hover:bg-accent-hover text-accent-fg px-3 py-2 sm:py-1.5 text-xs font-semibold shadow-xs transition-all duration-200 cursor-pointer"
+              className="group inline-flex justify-center items-center gap-1.5 rounded-md bg-primary hover:bg-primary-container text-on-primary px-3 py-2 sm:py-1.5 text-xs font-semibold transition-colors duration-100 cursor-pointer"
             >
               <Plus
                 size={14}
@@ -214,89 +214,91 @@ export const MailHeader: React.FC<MailHeaderProps> = ({
       {/* Control Toolbar: View Switcher (All Addresses | Folders | Activity) and Search Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 pt-0.5">
         {/* View Mode Toggle: All Addresses vs Folders vs Activity */}
-        <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-surface border border-default w-full sm:w-auto shrink-0 overflow-x-auto flex-nowrap scrollbar-none">
-          {/* All Addresses Tab (Sky Accent when active) */}
+        <div className="inline-flex items-center gap-1 p-1 rounded-md bg-surface-lowest border border-default w-full sm:w-auto shrink-0 overflow-x-auto flex-nowrap scrollbar-none">
+          {/* All Addresses Tab */}
           <button
             type="button"
             onClick={() => onViewModeChange('all')}
-            className={`flex-1 sm:flex-initial inline-flex justify-center items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all duration-150 cursor-pointer shrink-0 whitespace-nowrap ${
+            className={`flex-1 sm:flex-initial inline-flex justify-center items-center gap-1.5 px-3 py-1.5 rounded-sm text-xs font-semibold transition-colors duration-100 cursor-pointer shrink-0 whitespace-nowrap ${
               viewMode === 'all'
-                ? 'bg-sky-500/18 text-sky-400 border border-sky-500/40 shadow-[0_0_12px_rgba(14,165,233,0.22)]'
-                : 'text-fg-secondary hover:text-fg-primary border border-transparent'
+                ? 'bg-on-secondary text-secondary border border-secondary/50'
+                : 'text-fg-secondary hover:text-fg-primary hover:bg-surface-high border border-transparent'
             }`}
           >
             <ListBullets
               size={14}
               weight="bold"
-              className={viewMode === 'all' ? 'text-sky-400' : 'text-sky-400/75'}
+              className={viewMode === 'all' ? 'text-secondary' : 'text-secondary/75'}
             />
             <span className="whitespace-nowrap">All Addresses</span>
             <span
-              className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
+              className={`text-[10px] px-1.5 py-0.2 rounded-sm font-mono tabular-nums ${
                 viewMode === 'all'
-                  ? 'bg-sky-500/25 text-sky-300'
-                  : 'bg-elevated text-fg-secondary'
+                  ? 'bg-secondary/20 text-secondary'
+                  : 'bg-surface-container text-fg-secondary'
               }`}
             >
               {totalEmailsCount}
             </span>
           </button>
 
-          {/* Folders Tab (Indigo Accent when active) */}
+          {/* Folders Tab */}
           <button
             type="button"
             onClick={() => onViewModeChange('folders')}
-            className={`flex-1 sm:flex-initial inline-flex justify-center items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all duration-150 cursor-pointer shrink-0 whitespace-nowrap ${
+            className={`flex-1 sm:flex-initial inline-flex justify-center items-center gap-1.5 px-3 py-1.5 rounded-sm text-xs font-semibold transition-colors duration-100 cursor-pointer shrink-0 whitespace-nowrap ${
               viewMode === 'folders'
-                ? 'bg-indigo-500/18 text-indigo-400 border border-indigo-500/40 shadow-[0_0_12px_rgba(99,102,241,0.22)]'
-                : 'text-fg-secondary hover:text-fg-primary border border-transparent'
+                ? 'bg-on-tertiary text-tertiary border border-tertiary/50'
+                : 'text-fg-secondary hover:text-fg-primary hover:bg-surface-high border border-transparent'
             }`}
           >
             <FolderSimple
               size={14}
               weight="duotone"
-              className={viewMode === 'folders' ? 'text-indigo-400' : 'text-indigo-400/75'}
+              className={viewMode === 'folders' ? 'text-tertiary' : 'text-tertiary/75'}
             />
             <span className="whitespace-nowrap">Folders</span>
             <span
-              className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
+              className={`text-[10px] px-1.5 py-0.2 rounded-sm font-mono tabular-nums ${
                 viewMode === 'folders'
-                  ? 'bg-indigo-500/25 text-indigo-300'
-                  : 'bg-elevated text-fg-secondary'
+                  ? 'bg-tertiary/20 text-tertiary'
+                  : 'bg-surface-container text-fg-secondary'
               }`}
             >
               {totalFoldersCount}
             </span>
           </button>
 
-          {/* Activity Tab — Colors Green ONLY when there are unread incoming emails */}
+          {/* Activity Tab */}
           <button
             type="button"
             onClick={() => onViewModeChange('activity')}
-            className={`flex-1 sm:flex-initial inline-flex justify-center items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all duration-150 cursor-pointer shrink-0 whitespace-nowrap ${
+            className={`flex-1 sm:flex-initial inline-flex justify-center items-center gap-1.5 px-3 py-1.5 rounded-sm text-xs font-semibold transition-colors duration-100 cursor-pointer shrink-0 whitespace-nowrap ${
               hasUnreadActivity
                 ? viewMode === 'activity'
-                  ? 'bg-emerald-500/22 text-emerald-300 border border-emerald-500/50 shadow-[0_0_12px_rgba(16,185,129,0.28)]'
-                  : 'bg-emerald-500/14 text-emerald-400 border border-emerald-500/35 hover:bg-emerald-500/22 shadow-[0_0_10px_rgba(16,185,129,0.18)]'
+                  ? 'bg-on-primary text-primary border border-primary'
+                  : 'bg-on-primary/60 text-primary border border-primary/40 hover:bg-on-primary'
                 : viewMode === 'activity'
-                  ? 'bg-elevated text-fg-primary shadow-xs border border-subtle'
-                  : 'text-fg-secondary hover:text-fg-primary border border-transparent'
+                  ? 'bg-fg-primary text-canvas border border-transparent'
+                  : 'text-fg-secondary hover:text-fg-primary hover:bg-surface-high border border-transparent'
             }`}
           >
             {hasUnreadActivity ? (
               <span className="relative flex h-2 w-2 shrink-0">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-primary" />
               </span>
             ) : (
               <Pulse size={14} weight="bold" />
             )}
             <span className="whitespace-nowrap">Activity</span>
             <span
-              className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
+              className={`text-[10px] px-1.5 py-0.2 rounded-sm font-mono tabular-nums ${
                 hasUnreadActivity
-                  ? 'bg-emerald-500/25 text-emerald-300 font-semibold'
-                  : 'bg-elevated text-fg-secondary'
+                  ? 'bg-primary/20 text-primary font-semibold'
+                  : viewMode === 'activity'
+                  ? 'bg-canvas/20 text-canvas'
+                  : 'bg-surface-container text-fg-secondary'
               }`}
             >
               {hasUnreadActivity ? unreadActivityCount : totalActivityCount}

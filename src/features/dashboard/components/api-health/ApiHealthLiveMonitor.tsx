@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Lightning,
-  ArrowsClockwise,
   Pulse,
   SquaresFour,
   X,
@@ -34,47 +33,47 @@ const ENDPOINTS_META: EndpointMeta[] = [
     name: 'Notes API',
     category: 'notes',
     path: '/api/notes',
-    color: '#a855f7', // Purple
+    color: '#5AF0B3', // Primary Mint Emerald
     gradientId: 'grad-notes',
   },
   {
     key: 'mail',
-    name: 'Mail Routing API',
+    name: 'Mail Routing',
     category: 'mail',
     path: '/api/mail',
-    color: '#3b82f6', // Blue
+    color: '#7BD0FF', // Secondary Ice Cyan
     gradientId: 'grad-mail',
   },
   {
     key: 'twoFactor',
-    name: '2FA Authenticator API',
+    name: '2FA TOTP',
     category: 'two_factor',
     path: '/api/two-factor',
-    color: '#6366f1', // Indigo
+    color: '#00A6E0', // Secondary Container
     gradientId: 'grad-twofactor',
   },
   {
     key: 'auth',
-    name: 'Auth & Session API',
+    name: 'Auth & Session',
     category: 'auth',
     path: '/api/auth',
-    color: '#10b981', // Emerald
+    color: '#BBCAC0', // On-Surface Variant
     gradientId: 'grad-auth',
   },
   {
     key: 'backup',
-    name: 'Backup & Sync API',
+    name: 'Backup & Sync',
     category: 'backup',
     path: '/api/backup',
-    color: '#06b6d4', // Cyan
+    color: '#FFA668', // Tertiary Container
     gradientId: 'grad-backup',
   },
   {
     key: 'domains',
-    name: 'Domains & DNS API',
+    name: 'Domains & DNS',
     category: 'system',
     path: '/api/domains',
-    color: '#f43f5e', // Rose
+    color: '#FFB4AB', // Error / Coral
     gradientId: 'grad-domains',
   },
 ];
@@ -489,7 +488,7 @@ export const ApiHealthLiveMonitor: React.FC<ApiHealthLiveMonitorProps> = ({
   };
 
   return (
-    <div className="rounded-2xl border border-default bg-surface/90 backdrop-blur-md p-4 sm:p-5 shadow-xs relative space-y-4">
+    <section className="rounded-lg border border-default bg-surface-low p-4 relative space-y-3.5">
       {/* 1. Diagnostic Root-Cause BaseModal Sub-Component */}
       <ApiIncidentDetailModal
         incident={activeIncident}
@@ -524,95 +523,86 @@ export const ApiHealthLiveMonitor: React.FC<ApiHealthLiveMonitorProps> = ({
       />
 
       {/* 3. Header Title, Period Filter & Edge Ping Button */}
-      <div className="flex items-center justify-between gap-3 border-b border-subtle pb-3 flex-wrap">
-        <div className="flex items-center gap-2">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
-            <Pulse size={16} weight="bold" />
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div className="flex flex-col gap-0.5">
+          <div className="flex items-center gap-2 flex-wrap">
+            <Pulse size={17} weight="bold" className="text-primary shrink-0" />
+            <h2 className="font-display text-[15px] font-semibold text-fg-primary tracking-tight">
+              Live API Health &amp; Edge Monitor
+            </h2>
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-on-primary text-primary text-[11px] font-semibold border border-default">
+              <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
+              Live Feed
+            </span>
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-sm sm:text-base font-bold text-fg-primary tracking-tight">
-                Live API Health &amp; Edge Monitor
-              </h2>
-              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 text-[10px] font-mono font-medium border border-emerald-500/20">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                Live Feed
-              </span>
-            </div>
-            <p className="text-[11px] text-fg-muted font-sans">
-              Real-time response time curves across 6 core Cloudflare Worker endpoints
-            </p>
-          </div>
+          <p className="text-xs text-fg-secondary">
+            Real-time response latency across 6 Cloudflare Worker endpoints.
+          </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           {/* Monthly Period & Archive Filter Button */}
           <button
             type="button"
             onClick={() => setIsFilterModalOpen(true)}
             title="Filter telemetry by Month & Year"
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-medium transition-all cursor-pointer shadow-xs ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border text-[11px] font-semibold transition-colors duration-100 cursor-pointer ${
               filterPeriod.isHistorical
-                ? 'bg-amber-500/15 border-amber-500/40 text-amber-300 hover:bg-amber-500/25'
-                : 'bg-surface border-default hover:bg-elevated text-fg-secondary hover:text-fg-primary'
+                ? 'bg-on-tertiary border-tertiary text-tertiary'
+                : 'bg-surface-container border-default hover:bg-surface-high text-fg-primary'
             }`}
           >
             <CalendarBlank
-              size={12}
+              size={13}
               weight={filterPeriod.isHistorical ? 'fill' : 'bold'}
-              className={filterPeriod.isHistorical ? 'text-amber-400' : 'text-accent'}
             />
-            <span className="text-[11px] font-mono whitespace-nowrap">
+            <span className="whitespace-nowrap">
               {filterPeriod.isHistorical
                 ? `${MONTH_NAMES[filterPeriod.month] || filterPeriod.month} ${filterPeriod.year}`
                 : 'Date Filter'}
             </span>
           </button>
 
-          {/* Quick Ping Edge Button (Interactive Live Radar & Edge Sync) */}
+          {/* Quick Ping Edge Button */}
           <button
             type="button"
             onClick={() => void handlePing()}
             disabled={isPinging}
             title="Ping Edge Worker & refresh live telemetry"
-            className={`relative inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-mono font-medium transition-all cursor-pointer shadow-xs overflow-hidden ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[11px] font-semibold transition-colors duration-100 cursor-pointer ${
               isPinging
-                ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300 ring-1 ring-emerald-500/30'
-                : 'bg-surface border-default hover:border-emerald-500/40 hover:bg-elevated text-fg-secondary hover:text-emerald-400'
+                ? 'bg-primary-container text-on-primary opacity-90'
+                : 'bg-primary text-on-primary hover:bg-primary-container'
             }`}
           >
             {isPinging ? (
               <span className="relative flex h-3 w-3 shrink-0 items-center justify-center">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-on-primary opacity-75" />
+                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-on-primary" />
               </span>
             ) : (
-              <ArrowsClockwise
-                size={13}
-                weight="bold"
-                className="transition-transform group-hover:rotate-180 text-emerald-400"
-              />
+              <Lightning size={13} weight="fill" />
             )}
-            <span className="text-[11px] whitespace-nowrap font-semibold">
-              {isPinging ? 'Pinging' : 'Ping Edge'}
+            <span className="whitespace-nowrap">
+              {isPinging ? 'Pinging...' : 'Ping Edge'}
             </span>
           </button>
         </div>
       </div>
 
-      {/* 4. Compact Status & Mode Bar with Badges: Scrollable on one line on mobile */}
-      <div className="flex items-center justify-between text-xs font-mono gap-2 overflow-x-auto flex-nowrap sm:flex-wrap pb-1 sm:pb-0">
+      {/* 4. Compact Status & Mode Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-md bg-surface-container border border-default text-[11px] font-mono">
         <div className="flex items-center gap-2 shrink-0">
           <span
             className={`h-2 w-2 rounded-full shrink-0 ${
               !hasErrors && lastPingStatus === 'ok'
-                ? 'bg-emerald-500 animate-pulse'
-                : 'bg-amber-400 animate-ping'
+                ? 'bg-primary animate-pulse'
+                : 'bg-tertiary animate-ping'
             }`}
           />
           {isFiltered ? (
             <div className="flex items-center gap-2 shrink-0 whitespace-nowrap">
-              <span className="font-semibold text-fg-primary text-[11px] whitespace-nowrap">
+              <span className="font-semibold text-fg-primary">
                 Filtered: {selectedKeys.length} of 6 Active
               </span>
               <div className="flex items-center gap-1 shrink-0">
@@ -627,15 +617,15 @@ export const ApiHealthLiveMonitor: React.FC<ApiHealthLiveMonitorProps> = ({
               </div>
             </div>
           ) : filterPeriod.isHistorical ? (
-            <div className="flex items-center gap-2 text-fg-secondary text-[11px] font-medium flex-nowrap sm:flex-wrap shrink-0 whitespace-nowrap">
-              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-300 text-[10px] font-mono font-semibold shrink-0 whitespace-nowrap">
+            <div className="flex items-center gap-2 text-fg-secondary flex-nowrap sm:flex-wrap shrink-0 whitespace-nowrap">
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm bg-on-tertiary border border-tertiary text-tertiary text-[10px] font-semibold shrink-0">
                 <CalendarBlank size={11} weight="fill" />
                 <span>Archive: {MONTH_NAMES[filterPeriod.month] || filterPeriod.month} {filterPeriod.year}</span>
                 <button
                   type="button"
                   onClick={handleResetToLive}
                   title="Reset back to Present Live stream"
-                  className="p-0.5 rounded hover:bg-amber-500/30 text-amber-200 cursor-pointer ml-0.5"
+                  className="p-0.5 rounded hover:bg-tertiary/20 text-tertiary cursor-pointer ml-0.5"
                 >
                   <X size={10} weight="bold" />
                 </button>
@@ -644,38 +634,35 @@ export const ApiHealthLiveMonitor: React.FC<ApiHealthLiveMonitorProps> = ({
                 <button
                   type="button"
                   onClick={() => outageIncident && setActiveIncident(outageIncident)}
-                  title="Click to view Outage Record incident details"
-                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-red-500/10 hover:bg-red-500/20 border border-red-500/25 text-red-400 text-[10px] cursor-pointer transition-colors shrink-0 whitespace-nowrap"
+                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm bg-error-container/60 border border-error/40 text-error text-[10px] cursor-pointer shrink-0"
                 >
-                  <span className="h-1.5 w-1.5 rounded-full bg-red-500 animate-pulse" />
-                  {displayOutages} {displayOutages === 1 ? 'Outage Record' : 'Outage Records'}
+                  <span className="h-1.5 w-1.5 rounded-full bg-error animate-pulse" />
+                  {displayOutages} {displayOutages === 1 ? 'Outage' : 'Outages'}
                 </button>
               )}
               {displayWarnings > 0 && (
                 <button
                   type="button"
                   onClick={() => warningIncident && setActiveIncident(warningIncident)}
-                  title="Click to view Warning Record incident details"
-                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-orange-500/10 hover:bg-orange-500/20 border border-orange-500/25 text-orange-400 text-[10px] cursor-pointer transition-colors shrink-0 whitespace-nowrap"
+                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm bg-on-tertiary/60 border border-tertiary/40 text-tertiary text-[10px] cursor-pointer shrink-0"
                 >
-                  <span className="h-1.5 w-1.5 rounded-full bg-orange-500" />
-                  {displayWarnings} {displayWarnings === 1 ? 'Warning Record' : 'Warning Records'}
+                  <span className="h-1.5 w-1.5 rounded-full bg-tertiary" />
+                  {displayWarnings} {displayWarnings === 1 ? 'Warning' : 'Warnings'}
                 </button>
               )}
             </div>
           ) : (
-            <div className="flex items-center gap-2 text-fg-secondary text-[11px] font-medium flex-nowrap sm:flex-wrap shrink-0 whitespace-nowrap">
-              <span className="shrink-0 whitespace-nowrap">All 6 APIs Active &amp; Monitored</span>
+            <div className="flex items-center gap-3 text-fg-secondary flex-nowrap sm:flex-wrap shrink-0 whitespace-nowrap">
+              <span className="text-primary font-semibold">6/6 APIs Active</span>
               {displayOutages > 0 || displayWarnings > 0 ? (
                 <>
                   {displayOutages > 0 && (
                     <button
                       type="button"
                       onClick={() => outageIncident && setActiveIncident(outageIncident)}
-                      title="Click to view detected Outage incident details"
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-red-400 text-[10px] font-mono font-semibold shrink-0 whitespace-nowrap cursor-pointer transition-colors"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-error-container/60 border border-error/40 text-error text-[10px] font-semibold shrink-0 cursor-pointer"
                     >
-                      <span className="h-1.5 w-1.5 rounded-full bg-red-500 animate-pulse" />
+                      <span className="h-1.5 w-1.5 rounded-full bg-error animate-pulse" />
                       {displayOutages} {displayOutages === 1 ? 'Outage' : 'Outages'} Detected
                     </button>
                   )}
@@ -683,24 +670,17 @@ export const ApiHealthLiveMonitor: React.FC<ApiHealthLiveMonitorProps> = ({
                     <button
                       type="button"
                       onClick={() => warningIncident && setActiveIncident(warningIncident)}
-                      title="Click to view detected Warning incident details"
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-orange-500/15 hover:bg-orange-500/25 border border-orange-500/30 text-orange-400 text-[10px] font-mono font-semibold shrink-0 whitespace-nowrap cursor-pointer transition-colors"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-on-tertiary/60 border border-tertiary/40 text-tertiary text-[10px] font-semibold shrink-0 cursor-pointer"
                     >
-                      <span className="h-1.5 w-1.5 rounded-full bg-orange-500" />
+                      <span className="h-1.5 w-1.5 rounded-full bg-tertiary" />
                       {displayWarnings} {displayWarnings === 1 ? 'Warning' : 'Warnings'}
                     </button>
                   )}
                 </>
               ) : (
-                <>
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 text-[10px] font-mono font-semibold shrink-0 whitespace-nowrap">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                    Clean Baseline
-                  </span>
-                  <span className="text-[10px] text-fg-muted font-mono hidden sm:inline shrink-0 whitespace-nowrap">
-                    0 Outages · 0 Warnings
-                  </span>
-                </>
+                <span className="text-fg-secondary hidden sm:inline">
+                  Clean Baseline · 0 Outages · 0 Warnings
+                </span>
               )}
             </div>
           )}
@@ -713,19 +693,19 @@ export const ApiHealthLiveMonitor: React.FC<ApiHealthLiveMonitorProps> = ({
               type="button"
               onClick={handleClearFilter}
               title="Reset filter to display all 6 curves in one table"
-              className="inline-flex items-center gap-1 rounded-full bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/35 px-2.5 py-0.5 text-[11px] font-mono font-semibold text-indigo-300 transition-all cursor-pointer shrink-0 whitespace-nowrap"
+              className="inline-flex items-center gap-1 rounded-sm bg-on-secondary border border-secondary/50 px-2 py-0.5 text-[11px] font-semibold text-secondary hover:bg-surface-high transition-colors cursor-pointer shrink-0"
             >
               <X size={11} weight="bold" />
               <span>Clear Filter ({selectedKeys.length})</span>
             </button>
           ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-0.5 text-[11px] font-mono text-emerald-400 font-semibold shrink-0 whitespace-nowrap">
+            <span className="inline-flex items-center gap-1.5 text-secondary font-medium shrink-0">
               <SquaresFour size={12} weight="bold" />
               <span>Viewing All 6 Curves</span>
             </span>
           )}
-          <span className="text-fg-muted text-[10px] hidden md:inline shrink-0 whitespace-nowrap">
-            Cloudflare Edge
+          <span className="text-fg-muted hidden md:inline shrink-0">
+            | Cloudflare Edge
           </span>
         </div>
       </div>
@@ -748,42 +728,37 @@ export const ApiHealthLiveMonitor: React.FC<ApiHealthLiveMonitorProps> = ({
       />
 
       {/* Bottom Footer Telemetry Stats */}
-      <div className="flex items-center justify-between border-t border-subtle pt-3 text-[11px] font-mono text-fg-muted flex-wrap gap-2">
-        <div className="flex items-center gap-3">
-          <span className="flex items-center gap-1 text-fg-secondary">
-            <Lightning size={12} weight="fill" className={isPinging ? 'text-emerald-400 animate-pulse' : 'text-amber-400'} />
-            <span>Avg Response:</span>
-            <span className="font-bold text-fg-primary">
-              {`${lastPingLatency}ms`}
-            </span>
+      <footer className="flex flex-wrap items-center justify-between border-t border-default pt-2.5 text-[11px] font-mono text-fg-secondary gap-3">
+        <div className="flex flex-wrap items-center gap-4">
+          <span className="tabular-nums">
+            Avg Response:{' '}
+            <strong className="text-primary">{`${lastPingLatency}ms`}</strong>
           </span>
-          <span className="text-subtle">|</span>
-          <span className="text-fg-secondary">
-            Global Routing: <span className="text-emerald-400 font-semibold">Cloudflare Anycast</span>
+          <span>
+            Routing: <strong className="text-secondary">Cloudflare Anycast</strong>
           </span>
         </div>
 
-        <div className="flex items-center gap-3">
-          <span className="text-[10.5px]">
+        <div className="flex flex-wrap items-center gap-4">
+          <span>
             Ping Status:{' '}
-            <span
+            <strong
               className={
                 isPinging
-                  ? 'text-amber-400 font-semibold animate-pulse'
+                  ? 'text-tertiary animate-pulse'
                   : lastPingStatus === 'ok'
-                  ? 'text-emerald-400 font-semibold'
-                  : 'text-red-400 font-semibold'
+                  ? 'text-primary'
+                  : 'text-error'
               }
             >
               {isPinging ? 'Pinging Edge...' : lastPingStatus === 'ok' ? '200 OK' : 'Edge Timeout'}
-            </span>
+            </strong>
           </span>
-          <span className="text-subtle">|</span>
-          <span className="text-[10px] text-zinc-400">
-            D1 Cold-Start: <span className="text-emerald-400 font-mono">0ms (Warm)</span>
+          <span className="tabular-nums">
+            D1 Cold-Start: <strong className="text-primary">0ms (Warm)</strong>
           </span>
         </div>
-      </div>
-    </div>
+      </footer>
+    </section>
   );
 };

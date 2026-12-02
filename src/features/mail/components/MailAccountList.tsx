@@ -1,20 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { PaginationBar } from '../../../shared/components/pagination';
+import { useViewportPageSize } from '../../../shared/hooks';
 import { AccountServiceDetectionSummary } from '../types/mail-service-detector.types';
 import { MailAccountItem } from '../types/mail.types';
 import { MailAccountRow } from './MailAccountRow';
-
-const DESKTOP_PAGE_SIZE = 9;
-
-function computeAutoPageSize(): number {
-  if (typeof window === 'undefined') return DESKTOP_PAGE_SIZE;
-  if (window.innerWidth >= 640) {
-    return DESKTOP_PAGE_SIZE;
-  }
-  const availableForCards = window.innerHeight - 340;
-  const fit = Math.floor(availableForCards / 54);
-  return Math.max(4, Math.min(fit, 6));
-}
 
 interface MailAccountListProps {
   accounts: MailAccountItem[];
@@ -39,17 +28,21 @@ export const MailAccountList: React.FC<MailAccountListProps> = ({
   onOpenActivity,
   onOpenNote,
 }) => {
-  const [pageSize, setPageSize] = useState(computeAutoPageSize);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const pageSize = useViewportPageSize({
+    containerRef,
+    rowHeight: 48,
+    mobileRowHeight: 58,
+    headerReserve: 36,
+    mobileHeaderReserve: 0,
+    footerReserve: 40,
+    mobileFooterReserve: 62,
+    minRows: 4,
+    maxRows: 24,
+    rowSelector: '[data-table-row]',
+  });
   const [currentPage, setCurrentPage] = useState(1);
   const totalPages = Math.max(1, Math.ceil(accounts.length / pageSize));
-
-  useEffect(() => {
-    const handleResize = () => {
-      setPageSize(computeAutoPageSize());
-    };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -68,23 +61,23 @@ export const MailAccountList: React.FC<MailAccountListProps> = ({
   );
 
   return (
-    <div className="relative flex-1 flex flex-col justify-between rounded-xl bg-surface-solid border border-default shadow-card overflow-hidden">
+    <div
+      ref={containerRef}
+      className="relative flex-1 flex flex-col justify-between rounded-lg bg-surface-low border border-default overflow-hidden"
+    >
       <div className="flex-1 flex flex-col">
-        {/* Subtle multi-color top edge gradient accent */}
-        <div className="h-[1.5px] w-full bg-gradient-to-r from-sky-500/40 via-indigo-500/40 to-emerald-500/40" />
-
         {/* Table Header — Desktop Only */}
-        <div className="hidden sm:grid sm:grid-cols-12 items-center gap-3 border-b border-default bg-elevated/60 px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-fg-muted">
+        <div className="hidden sm:grid sm:grid-cols-12 items-center gap-3 border-b border-default bg-surface-lowest px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-fg-secondary">
           <div className="col-span-6 flex items-center gap-1.5">
-            <span className="h-1.5 w-1.5 rounded-full bg-sky-400" />
+            <span className="h-1.5 w-1.5 rounded-full bg-secondary" />
             <span>Email Address</span>
           </div>
           <div className="col-span-3 flex items-center gap-1.5">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+            <span className="h-1.5 w-1.5 rounded-full bg-primary" />
             <span>Forward To</span>
           </div>
           <div className="col-span-3 flex items-center justify-end gap-1.5 text-right">
-            <span className="h-1.5 w-1.5 rounded-full bg-zinc-400" />
+            <span className="h-1.5 w-1.5 rounded-full bg-fg-muted" />
             <span>Action</span>
           </div>
         </div>
@@ -99,7 +92,7 @@ export const MailAccountList: React.FC<MailAccountListProps> = ({
                 : emptyMessage || 'No email addresses yet. Click "New Email" to create one.'}
           </div>
         ) : (
-          <div className="divide-y divide-subtle">
+          <div className="divide-y divide-default">
             {visibleAccounts.map((item, index) => (
               <MailAccountRow
                 key={`${item.id}_p${safePage}_${index}`}

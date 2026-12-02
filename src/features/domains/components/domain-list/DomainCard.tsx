@@ -35,17 +35,17 @@ export const DomainCard: React.FC<DomainCardProps> = ({
   const isPending = domain.status === 'pending';
 
   return (
-    <div className="group flex flex-col justify-between rounded-xl border border-default bg-surface hover:border-strong hover:shadow-card transition-all duration-200 p-4">
+    <div className="group flex flex-col justify-between rounded-lg border border-default bg-surface-low hover:border-strong transition-colors duration-100 p-4">
       {/* Top: Name & Badges */}
       <div>
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-elevated border border-subtle text-accent group-hover:border-accent/40 transition-colors">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-surface-container border border-default text-primary group-hover:border-primary/40 transition-colors">
               <Globe size={18} weight="duotone" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="font-display text-sm font-bold text-fg-primary truncate">
+                <span className="font-display text-sm font-semibold text-fg-primary truncate">
                   {domain.name}
                 </span>
                 <a
@@ -54,28 +54,28 @@ export const DomainCard: React.FC<DomainCardProps> = ({
                   rel="noopener noreferrer"
                   onClick={(e) => e.stopPropagation()}
                   title="Visit website"
-                  className="text-fg-muted hover:text-accent transition-colors"
+                  className="text-fg-muted hover:text-primary transition-colors"
                 >
                   <ArrowSquareOut size={13} weight="bold" />
                 </a>
               </div>
               <div className="flex items-center gap-1.5 mt-0.5">
                 <span
-                  className={`inline-flex items-center gap-1 rounded px-1.5 py-0.2 text-[10px] font-semibold uppercase tracking-wider ${
+                  className={`inline-flex items-center gap-1 rounded-sm px-1.5 py-0.2 text-[10px] font-semibold uppercase tracking-wider border ${
                     isPending
-                      ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
-                      : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                      ? 'bg-on-tertiary text-tertiary border-tertiary/40'
+                      : 'bg-on-primary text-primary border-primary/40'
                   }`}
                 >
                   <span
                     className={`h-1.5 w-1.5 rounded-full ${
-                      isPending ? 'bg-amber-400' : 'bg-emerald-400'
+                      isPending ? 'bg-tertiary' : 'bg-primary'
                     }`}
                   />
                   {domain.status}
                 </span>
 
-                <span className="rounded px-1.5 py-0.2 text-[10px] font-mono text-fg-muted bg-elevated border border-subtle">
+                <span className="rounded-sm px-1.5 py-0.2 text-[10px] font-mono text-fg-secondary bg-surface-container border border-default">
                   {domain.source === 'cloudflare' ? 'Cloudflare Zone' : 'Custom Web Domain'}
                 </span>
               </div>
@@ -89,25 +89,25 @@ export const DomainCard: React.FC<DomainCardProps> = ({
               onRequestDelete(domain);
             }}
             title="Delete domain"
-            className="rounded p-1.5 text-fg-muted hover:bg-danger/10 hover:text-danger hover:border-danger/30 transition-colors cursor-pointer"
+            className="rounded-sm p-1.5 text-fg-muted hover:bg-error-container/60 hover:text-error transition-colors cursor-pointer"
           >
             <Trash size={14} weight="bold" />
           </button>
         </div>
 
         {/* Nameservers preview */}
-        <div className="mt-3.5 rounded-lg border border-subtle bg-elevated/40 p-2 text-xs">
-          <div className="flex items-center justify-between text-[11px] text-fg-muted font-medium mb-1">
+        <div className="mt-3.5 rounded-md border border-default bg-surface-container p-2.5 text-xs">
+          <div className="flex items-center justify-between text-[11px] text-fg-secondary font-medium mb-1">
             <span>Cloudflare Nameservers</span>
             <button
               type="button"
               onClick={handleCopyNameservers}
-              className="inline-flex items-center gap-1 text-[10px] font-mono text-fg-secondary hover:text-accent cursor-pointer"
+              className="inline-flex items-center gap-1 text-[10px] font-mono text-fg-secondary hover:text-primary cursor-pointer"
             >
               {copiedNs ? (
                 <>
-                  <Check size={11} weight="bold" className="text-emerald-400" />
-                  <span className="text-emerald-400">Copied!</span>
+                  <Check size={11} weight="bold" className="text-primary" />
+                  <span className="text-primary">Copied!</span>
                 </>
               ) : (
                 <>

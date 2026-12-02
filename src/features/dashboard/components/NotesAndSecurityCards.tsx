@@ -38,117 +38,112 @@ export const NotesAndSecurityCards: React.FC<NotesAndSecurityCardsProps> = ({
   onNavigate,
 }) => {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-      {/* 1. Notes Organization Breakdown */}
-      <div className="flex flex-col justify-between rounded-xl border border-default bg-surface p-4">
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 items-stretch">
+      {/* 1. Notes & Knowledge Categorization */}
+      <article className="h-full bg-surface-low border border-default rounded-lg p-4 flex flex-col justify-between gap-4">
         <div>
-          <div className="flex items-center justify-between pb-3 border-b border-subtle">
+          <header className="flex items-center justify-between gap-2 pb-3 border-b border-default">
             <div className="flex items-center gap-2">
-              <NotePencil size={18} weight="duotone" className="text-purple-500" />
-              <h2 className="text-xs sm:text-sm font-bold text-fg-primary">
-                Notes & Knowledge Categorization
+              <NotePencil size={17} weight="duotone" className="text-tertiary shrink-0" />
+              <h2 className="font-display text-[15px] font-semibold text-fg-primary">
+                Notes &amp; Knowledge Categorization
               </h2>
             </div>
             <button
               type="button"
               onClick={() => onNavigate?.('notes')}
-              className="text-xs font-semibold text-purple-500 hover:text-purple-400 cursor-pointer"
+              className="text-[11px] font-semibold text-tertiary hover:text-fg-primary transition-colors duration-100 cursor-pointer"
             >
-              Open Notes →
+              Open Notes ↗
             </button>
-          </div>
+          </header>
 
           <div className="grid grid-cols-3 gap-2 mt-3">
-            <div className="rounded-lg bg-elevated/40 border border-subtle p-2 text-center">
-              <span className="text-[10px] text-fg-muted uppercase tracking-wider font-semibold block">
-                Total Notes
+            <div className="bg-surface-container border border-default rounded-md p-2.5 text-center flex flex-col gap-0.5">
+              <span className="text-[10px] text-fg-secondary uppercase tracking-wider font-semibold">
+                TOTAL NOTES
               </span>
-              <span className="font-display text-lg font-bold text-fg-primary">
+              <span className="font-display text-lg font-semibold text-fg-primary tabular-nums">
                 {notes.totalNotes}
               </span>
             </div>
-            <div className="rounded-lg bg-elevated/40 border border-subtle p-2 text-center">
-              <span className="text-[10px] text-fg-muted uppercase tracking-wider font-semibold block">
-                Folders
+            <div className="bg-surface-container border border-default rounded-md p-2.5 text-center flex flex-col gap-0.5">
+              <span className="text-[10px] text-fg-secondary uppercase tracking-wider font-semibold">
+                FOLDERS
               </span>
-              <span className="font-display text-lg font-bold text-purple-500">
+              <span className="font-display text-lg font-semibold text-secondary tabular-nums">
                 {notes.totalFolders}
               </span>
             </div>
-            <div className="rounded-lg bg-elevated/40 border border-subtle p-2 text-center">
-              <span className="text-[10px] text-fg-muted uppercase tracking-wider font-semibold block">
-                Pinned
+            <div className="bg-surface-container border border-default rounded-md p-2.5 text-center flex flex-col gap-0.5">
+              <span className="text-[10px] text-fg-secondary uppercase tracking-wider font-semibold">
+                PINNED
               </span>
-              <span className="font-display text-lg font-bold text-amber-500">
+              <span className="font-display text-lg font-semibold text-tertiary tabular-nums">
                 {notes.pinnedNotes}
               </span>
             </div>
           </div>
 
-          {/* Color Themes breakdown */}
-          <div className="mt-3.5 space-y-1.5">
-            <span className="text-[11px] font-semibold text-fg-secondary block">
-              Color Categories
-            </span>
-            <div className="flex flex-wrap items-center gap-1.5">
+          {notes.colorBreakdown.length > 0 && (
+            <div className="mt-3 flex flex-wrap items-center gap-1.5">
               {notes.colorBreakdown.map((item) => {
                 const conf = COLOR_MAP[item.color] ?? {
                   label: item.color,
-                  bg: '#888888',
+                  bg: '#85948B',
                 };
                 return (
                   <span
                     key={item.color}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-subtle bg-elevated/60 px-2 py-1 text-xs text-fg-primary"
+                    className="inline-flex items-center gap-1.5 rounded-sm border border-default bg-surface-container px-2 py-0.5 text-[11px] text-fg-primary"
                   >
                     <span
                       className="h-2 w-2 rounded-full"
                       style={{ backgroundColor: conf.bg }}
                     />
                     <span className="capitalize">{conf.label}</span>
-                    <span className="font-mono text-[10px] text-fg-muted">
+                    <span className="font-mono text-[10px] text-fg-muted tabular-nums">
                       ({item.count})
                     </span>
                   </span>
                 );
               })}
             </div>
-          </div>
+          )}
         </div>
 
-        {/* Recent notes list snippet */}
-        <div className="mt-3.5 pt-3 border-t border-subtle space-y-1.5">
-          <span className="text-[11px] font-semibold text-fg-secondary block">
-            Recently Updated Notes
-          </span>
+        <footer className="border-t border-default pt-2.5 space-y-1.5">
           {notes.recentNotes.length === 0 ? (
-            <p className="text-xs text-fg-muted italic">No notes created yet.</p>
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-fg-secondary">Recently Updated Notes</span>
+              <span className="font-mono text-[11px] text-fg-muted">No notes created yet</span>
+            </div>
           ) : (
-            notes.recentNotes.map((note) => (
+            notes.recentNotes.slice(0, 3).map((note) => (
               <div
                 key={note.id}
                 onClick={() => onNavigate?.('notes')}
-                className="flex items-center justify-between text-xs p-1.5 rounded-lg hover:bg-elevated transition-colors cursor-pointer"
+                className="flex items-center justify-between text-xs p-1.5 rounded-md hover:bg-surface-container transition-colors duration-100 cursor-pointer"
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <span
                     className="h-2 w-2 rounded-full shrink-0"
                     style={{
-                      backgroundColor: COLOR_MAP[note.color]?.bg ?? '#71717a',
+                      backgroundColor: COLOR_MAP[note.color]?.bg ?? '#85948B',
                     }}
                   />
                   <span className="font-medium text-fg-primary truncate">
                     {note.title}
                   </span>
                 </div>
-                <div className="flex items-center gap-1.5 text-[11px] text-fg-muted shrink-0">
+                <div className="flex items-center gap-1.5 font-mono text-[11px] text-fg-muted shrink-0">
                   {note.folderName && (
-                    <span className="inline-flex items-center gap-1 rounded bg-black/10 dark:bg-white/10 px-1.5 py-0.5 text-[10px]">
+                    <span className="inline-flex items-center gap-1 rounded-sm bg-surface-container border border-default px-1.5 py-0.5 text-[10px]">
                       <FolderSimple size={10} />
                       {note.folderName}
                     </span>
                   )}
-                  <span>
+                  <span className="tabular-nums">
                     {new Date(note.updatedAt).toLocaleDateString([], {
                       month: 'short',
                       day: 'numeric',
@@ -158,93 +153,73 @@ export const NotesAndSecurityCards: React.FC<NotesAndSecurityCardsProps> = ({
               </div>
             ))
           )}
-        </div>
-      </div>
+        </footer>
+      </article>
 
-      {/* 2. 2FA Authenticator & Security Posture */}
-      <div className="flex flex-col justify-between rounded-xl border border-default bg-surface p-4">
+      {/* 2. 2FA & Security Telemetry */}
+      <article className="h-full bg-surface-low border border-default rounded-lg p-4 flex flex-col justify-between gap-4">
         <div>
-          <div className="flex items-center justify-between pb-3 border-b border-subtle">
+          <header className="flex items-center justify-between gap-2 pb-3 border-b border-default">
             <div className="flex items-center gap-2">
-              <Key size={18} weight="duotone" className="text-indigo-400" />
-              <h2 className="text-xs sm:text-sm font-bold text-fg-primary">
-                2FA & Security Telemetry
+              <ShieldCheck size={17} weight="duotone" className="text-secondary shrink-0" />
+              <h2 className="font-display text-[15px] font-semibold text-fg-primary">
+                2FA &amp; Security Telemetry
               </h2>
             </div>
             <button
               type="button"
               onClick={() => onNavigate?.('two-factor')}
-              className="text-xs font-semibold text-indigo-400 hover:text-indigo-300 cursor-pointer"
+              className="text-[11px] font-semibold text-secondary hover:text-fg-primary transition-colors duration-100 cursor-pointer"
             >
-              Open 2FA →
+              Open 2FA ↗
             </button>
-          </div>
+          </header>
 
           <div className="grid grid-cols-2 gap-2 mt-3">
-            <div className="rounded-lg bg-elevated/40 border border-subtle p-2.5 text-center">
-              <span className="text-[10px] text-fg-muted uppercase tracking-wider font-semibold block">
-                Active Authenticators
+            <div className="bg-surface-container border border-default rounded-md p-2.5 text-center flex flex-col gap-0.5">
+              <span className="text-[10px] text-fg-secondary uppercase tracking-wider font-semibold">
+                ACTIVE AUTHENTICATORS
               </span>
-              <span className="font-display text-xl font-bold text-fg-primary">
+              <span className="font-display text-lg font-semibold text-fg-primary tabular-nums">
                 {twoFactor.totalTokens}
               </span>
             </div>
-            <div className="rounded-lg bg-elevated/40 border border-subtle p-2.5 text-center">
-              <span className="text-[10px] text-fg-muted uppercase tracking-wider font-semibold block">
-                Unique Issuers
+            <div className="bg-surface-container border border-default rounded-md p-2.5 text-center flex flex-col gap-0.5">
+              <span className="text-[10px] text-fg-secondary uppercase tracking-wider font-semibold">
+                UNIQUE ISSUERS
               </span>
-              <span className="font-display text-xl font-bold text-indigo-400">
+              <span className="font-display text-lg font-semibold text-secondary tabular-nums">
                 {twoFactor.uniqueIssuers}
               </span>
             </div>
           </div>
+        </div>
 
-          {/* Top 2FA Issuers */}
-          <div className="mt-3.5 space-y-1.5">
-            <span className="text-[11px] font-semibold text-fg-secondary block">
-              Configured Providers
-            </span>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {twoFactor.topIssuers.length === 0 ? (
-                <span className="text-xs text-fg-muted italic">
-                  No 2FA authenticators enrolled yet.
+        <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-default pt-2.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {twoFactor.topIssuers.length === 0 ? (
+              <span className="font-mono text-[11px] text-fg-muted">
+                No 2FA authenticators enrolled
+              </span>
+            ) : (
+              twoFactor.topIssuers.map((item) => (
+                <span
+                  key={item.issuer}
+                  className="inline-flex items-center gap-1 rounded-sm bg-surface-container border border-default px-2 py-0.5 font-mono text-[11px] text-fg-primary"
+                >
+                  <Key size={11} className="text-fg-secondary" />
+                  <span>{item.issuer}</span>
+                  <span className="text-fg-muted tabular-nums">({item.count})</span>
                 </span>
-              ) : (
-                twoFactor.topIssuers.map((item) => (
-                  <span
-                    key={item.issuer}
-                    className="inline-flex items-center gap-1 rounded-md bg-indigo-500/10 border border-indigo-500/25 px-2 py-1 text-xs text-fg-primary font-medium"
-                  >
-                    <ShieldCheck size={12} className="text-indigo-400" />
-                    <span>{item.issuer}</span>
-                    <span className="font-mono text-[10px] text-fg-muted">
-                      ({item.count})
-                    </span>
-                  </span>
-                ))
-              )}
-            </div>
+              ))
+            )}
           </div>
-        </div>
-
-        {/* Security Health status box */}
-        <div className="mt-3.5 pt-3 border-t border-subtle space-y-2">
-          <div className="flex items-center justify-between text-xs">
-            <span className="text-fg-secondary font-medium">TOTP Engine Status</span>
-            <span className="inline-flex items-center gap-1 text-emerald-500 font-semibold text-[11px]">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              RFC 6238 Compliant
-            </span>
+          <div className="flex items-center gap-3 font-mono text-[11px]">
+            <span className="text-primary">RFC 6238 Compliant</span>
+            <span className="text-secondary">Edge Guarded</span>
           </div>
-
-          <div className="flex items-center justify-between text-xs">
-            <span className="text-fg-secondary font-medium">Secret Encryption</span>
-            <span className="inline-flex items-center gap-1 text-sky-500 font-semibold text-[11px]">
-              Cloudflare Edge Guarded
-            </span>
-          </div>
-        </div>
-      </div>
+        </footer>
+      </article>
     </div>
   );
 };

@@ -63,7 +63,7 @@ export const ApiEndpointFilterGrid: React.FC<ApiEndpointFilterGridProps> = ({
         </span>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-2">
         {endpoints.map((ep) => {
           const isDown = ep.status === 'down';
           const isDegraded = ep.status === 'degraded';
@@ -88,31 +88,30 @@ export const ApiEndpointFilterGrid: React.FC<ApiEndpointFilterGridProps> = ({
               title={`${ep.name} (${statusLabel}): ${statusMeaning}`}
               style={{
                 borderColor: isSelected ? ep.color : undefined,
-                boxShadow: isSelected ? `0 0 14px ${ep.color}30` : undefined,
-                backgroundColor: isSelected ? `${ep.color}14` : undefined,
+                backgroundColor: isSelected ? `${ep.color}12` : undefined,
               }}
-              className={`px-2.5 py-2 rounded-xl border text-xs font-mono text-left flex flex-col justify-between transition-all cursor-pointer ${
+              className={`px-2.5 py-2 rounded-md border text-xs font-mono text-left flex flex-col justify-between transition-colors duration-100 cursor-pointer ${
                 isSelected
-                  ? 'ring-1'
+                  ? 'ring-1 ring-primary/30'
                   : isDimmed
-                  ? 'opacity-50 hover:opacity-90 bg-elevated/20 border-subtle'
+                  ? 'opacity-50 hover:opacity-90 bg-surface-container border-default'
                   : isDown
-                  ? 'bg-red-500/10 border-red-500/30 text-red-500 hover:border-red-400/50'
+                  ? 'bg-error-container/30 border-error/40 text-error hover:border-error'
                   : isDegraded
-                  ? 'bg-amber-500/10 border-amber-500/30 text-amber-500 hover:border-amber-400/50'
-                  : 'bg-elevated/40 border-subtle text-fg-primary hover:border-white/20 hover:bg-elevated/70'
+                  ? 'bg-on-tertiary/30 border-tertiary/40 text-tertiary hover:border-tertiary'
+                  : 'bg-surface-container border-default text-fg-primary hover:border-strong hover:bg-surface-high'
               }`}
             >
-              {/* Top Row: Circular Icon on Left, Circular Status & Value Pill on Right */}
+              {/* Top Row */}
               <div className="flex items-center justify-between w-full mb-1.5">
                 <div
-                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-transform"
+                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-sm border"
                   style={{
-                    backgroundColor: `${ep.color || '#3b82f6'}18`,
-                    borderColor: `${ep.color || '#3b82f6'}35`,
+                    backgroundColor: `${ep.color || '#7BD0FF'}16`,
+                    borderColor: `${ep.color || '#7BD0FF'}35`,
                   }}
                 >
-                  {getEndpointIcon(ep.category, ep.color || '#3b82f6')}
+                  {getEndpointIcon(ep.category, ep.color || '#7BD0FF')}
                 </div>
 
                 <div className="flex items-center gap-1">
@@ -125,26 +124,26 @@ export const ApiEndpointFilterGrid: React.FC<ApiEndpointFilterGridProps> = ({
                         onOpenHistory(ep);
                       }}
                       title={`View ${ep.name} incident & latency audit history`}
-                      className="p-1 rounded-md hover:bg-white/15 text-fg-muted hover:text-white transition-colors cursor-pointer shrink-0"
+                      className="p-1 rounded-sm hover:bg-surface-highest text-fg-muted hover:text-fg-primary transition-colors cursor-pointer shrink-0"
                     >
                       <ClockCounterClockwise size={12} weight="bold" />
                     </button>
                   )}
                   {isPinging ? (
-                    <span className="relative flex h-2.5 w-2.5 shrink-0 items-center justify-center">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75" style={{ backgroundColor: ep.color || '#3b82f6' }} />
-                      <span className="relative inline-flex rounded-full h-1.5 w-1.5" style={{ backgroundColor: ep.color || '#3b82f6' }} />
+                    <span className="relative flex h-2 w-2 shrink-0 items-center justify-center">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75" style={{ backgroundColor: ep.color || '#5AF0B3' }} />
+                      <span className="relative inline-flex rounded-full h-1.5 w-1.5" style={{ backgroundColor: ep.color || '#5AF0B3' }} />
                     </span>
                   ) : isDown ? (
-                    <XCircle size={12} weight="fill" className="text-red-400 shrink-0" />
+                    <XCircle size={12} weight="fill" className="text-error shrink-0" />
                   ) : isDegraded ? (
-                    <WarningCircle size={12} weight="fill" className="text-amber-400 shrink-0" />
+                    <WarningCircle size={12} weight="fill" className="text-tertiary shrink-0" />
                   ) : (
-                    <CheckCircle size={12} weight="fill" className="text-emerald-400 shrink-0" />
+                    <CheckCircle size={12} weight="fill" className="text-primary shrink-0" />
                   )}
                   <span
-                    className="text-[11px] font-semibold"
-                    style={{ color: ep.color || '#3b82f6' }}
+                    className="text-[11px] font-semibold tabular-nums"
+                    style={{ color: ep.color || '#5AF0B3' }}
                   >
                     {`${ep.latencyMs}ms`}
                   </span>
@@ -153,32 +152,30 @@ export const ApiEndpointFilterGrid: React.FC<ApiEndpointFilterGridProps> = ({
 
               {/* Endpoint Name & Path */}
               <div className="min-w-0">
-                <div className="font-semibold text-fg-primary truncate text-[11px] leading-snug">
+                <div className="font-sans font-semibold text-fg-primary truncate text-[12px] leading-snug">
                   {ep.name}
                 </div>
-                <div className="text-[9.5px] text-fg-muted font-mono truncate leading-none mt-0.5">
+                <div className="text-[10px] text-fg-secondary font-mono truncate leading-none mt-0.5">
                   {ep.path}
                 </div>
               </div>
 
               {/* Bottom Status Pill */}
-              <div className="mt-2 pt-1.5 border-t border-subtle/50 flex items-center justify-between text-[10px]">
+              <div className="mt-2 pt-1.5 border-t border-default flex items-center justify-between text-[10px]">
                 <span
-                  className="font-medium truncate text-[9.5px]"
-                  style={{
-                    color: isDown ? '#fca5a5' : isDegraded ? '#fde68a' : '#a7f3d0',
-                  }}
+                  className={`font-sans font-medium truncate text-[10.5px] ${
+                    isDown ? 'text-error' : isDegraded ? 'text-tertiary' : 'text-fg-secondary'
+                  }`}
                   title={statusMeaning}
                 >
                   {statusLabel}
                 </span>
                 <span
-                  className="font-mono text-[9px] font-semibold uppercase tracking-wider shrink-0 ml-1"
-                  style={{
-                    color: isDown ? '#f87171' : isDegraded ? '#fbbf24' : '#34d399',
-                  }}
+                  className={`font-mono text-[10px] font-semibold uppercase tracking-wider shrink-0 ml-1 ${
+                    isDown ? 'text-error' : isDegraded ? 'text-tertiary' : 'text-primary'
+                  }`}
                 >
-                  {ep.status}
+                  {ep.status === 'operational' ? 'OK' : ep.status}
                 </span>
               </div>
             </button>

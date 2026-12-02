@@ -65,7 +65,8 @@ export const MailAccountRow: React.FC<MailAccountRowProps> = ({
           onSelect(item);
         }
       }}
-      className="group relative hover:bg-elevated/75 transition-all duration-200 cursor-pointer"
+      data-table-row
+      className="group relative hover:bg-surface-container/70 transition-colors duration-100 cursor-pointer"
     >
       {/* ─────────────────────────────────────────────────────────────
        * MOBILE DEDICATED APP ROW (< sm screens)
@@ -150,7 +151,7 @@ export const MailAccountRow: React.FC<MailAccountRowProps> = ({
             className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-elevated border border-subtle text-fg-muted hover:text-fg-primary transition-colors cursor-pointer"
           >
             {copied ? (
-              <Check size={11} weight="bold" className="text-emerald-400" />
+              <Check size={11} weight="bold" className="text-primary" />
             ) : (
               <Copy size={11} weight="regular" />
             )}
@@ -161,15 +162,15 @@ export const MailAccountRow: React.FC<MailAccountRowProps> = ({
         <div className="flex items-center justify-between gap-2 pt-0.5">
           <div className="flex items-center gap-1.5 text-xs min-w-0">
             {isVault ? (
-              <span className="inline-flex items-center gap-1 rounded-md border border-default bg-surface-solid px-2 py-0.5 text-[10px] font-medium text-fg-secondary">
-                <Tray size={11} weight="duotone" className="text-accent" />
-                <span className="text-fg-primary">Vault</span>
+              <span className="inline-flex items-center gap-1 rounded-sm border border-primary/35 bg-on-primary/50 px-2 py-0.5 text-[10px] font-medium text-primary">
+                <Tray size={11} weight="duotone" className="text-primary" />
+                <span>Vault</span>
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-md border border-default bg-surface-solid px-2 py-0.5 text-[11px] font-mono text-fg-secondary truncate">
+              <span className="inline-flex items-center gap-1.5 rounded-sm border border-default bg-surface-container px-2 py-0.5 text-[11px] font-mono text-fg-secondary truncate">
                 <ArrowBendUpRight size={10} weight="bold" className="shrink-0 text-fg-muted" />
                 <span className="truncate text-fg-primary">{item.forwardTo}</span>
-                <PaperPlaneTilt size={9} weight="duotone" className="shrink-0 text-emerald-400/70" />
+                <PaperPlaneTilt size={9} weight="duotone" className="shrink-0 text-secondary" />
               </span>
             )}
             {/* Note indicator has been moved to the action buttons cluster */}
@@ -287,7 +288,7 @@ export const MailAccountRow: React.FC<MailAccountRowProps> = ({
               className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-fg-muted hover:bg-surface-solid hover:text-fg-primary transition-colors cursor-pointer"
             >
               {copied ? (
-                <Check size={12} weight="bold" className="text-emerald-400" />
+                <Check size={12} weight="bold" className="text-primary" />
               ) : (
                 <Copy size={12} weight="regular" />
               )}
@@ -353,15 +354,15 @@ export const MailAccountRow: React.FC<MailAccountRowProps> = ({
           </div>
         </div>
 
-        {/* Column 2: Forwarding Destination Pill (Clean & Non-Shining) */}
+        {/* Column 2: Forwarding Destination Pill */}
         <div className="sm:col-span-3 flex items-center gap-1.5 text-xs leading-none min-w-0">
           {isVault ? (
-            <span className="inline-flex items-center gap-1.5 rounded-md border border-default bg-surface-solid px-2.5 py-1 text-xs font-medium text-fg-secondary">
-              <Tray size={12} weight="duotone" className="text-accent shrink-0" />
-              <span className="text-fg-primary">Vault</span>
+            <span className="inline-flex items-center gap-1.5 rounded-sm border border-primary/35 bg-on-primary/50 px-2.5 py-1 text-xs font-medium text-primary">
+              <Tray size={12} weight="duotone" className="text-primary shrink-0" />
+              <span>Vault</span>
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-md border border-default bg-surface-solid px-2.5 py-1 text-xs font-mono text-fg-secondary min-w-0 max-w-full">
+            <span className="inline-flex items-center gap-1.5 rounded-sm border border-default bg-surface-container px-2.5 py-1 text-xs font-mono text-fg-secondary min-w-0 max-w-full">
               <ArrowBendUpRight
                 size={12}
                 weight="bold"
@@ -371,7 +372,7 @@ export const MailAccountRow: React.FC<MailAccountRowProps> = ({
               <PaperPlaneTilt
                 size={11}
                 weight="duotone"
-                className="shrink-0 text-emerald-400/70 ml-0.5"
+                className="shrink-0 text-secondary ml-0.5"
               />
             </span>
           )}

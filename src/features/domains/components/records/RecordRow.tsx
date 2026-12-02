@@ -19,36 +19,36 @@ interface RecordRowProps {
 }
 
 export const TYPE_COLORS: Partial<Record<DnsRecordType, string>> = {
-  A: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
-  AAAA: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20',
-  CNAME: 'bg-purple-500/10 text-purple-400 border-purple-500/20',
-  TXT: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
-  MX: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
-  NS: 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20',
-  SRV: 'bg-rose-500/10 text-rose-400 border-rose-500/20',
-  CAA: 'bg-teal-500/10 text-teal-400 border-teal-500/20',
-  HTTPS: 'bg-violet-500/10 text-violet-400 border-violet-500/20',
-  PTR: 'bg-sky-500/10 text-sky-400 border-sky-500/20',
-  DNSKEY: 'bg-orange-500/10 text-orange-400 border-orange-500/20',
-  DS: 'bg-orange-500/10 text-orange-400 border-orange-500/20',
-  CERT: 'bg-pink-500/10 text-pink-400 border-pink-500/20',
-  URI: 'bg-lime-500/10 text-lime-400 border-lime-500/20',
+  A: 'bg-on-secondary text-secondary border-secondary/35',
+  AAAA: 'bg-on-secondary text-secondary border-secondary/35',
+  CNAME: 'bg-on-tertiary text-tertiary border-tertiary/35',
+  TXT: 'bg-on-tertiary text-tertiary border-tertiary/35',
+  MX: 'bg-on-primary text-primary border-primary/35',
+  NS: 'bg-surface-container text-fg-secondary border-default',
+  SRV: 'bg-error-container/60 text-error border-error/35',
+  CAA: 'bg-on-primary text-primary border-primary/35',
+  HTTPS: 'bg-on-secondary text-secondary border-secondary/35',
+  PTR: 'bg-on-secondary text-secondary border-secondary/35',
+  DNSKEY: 'bg-on-tertiary text-tertiary border-tertiary/35',
+  DS: 'bg-on-tertiary text-tertiary border-tertiary/35',
+  CERT: 'bg-surface-container text-fg-secondary border-default',
+  URI: 'bg-on-primary text-primary border-primary/35',
 };
 
 export function getTxtCategoryBadge(name: string, content: string) {
   const lowerName = name.toLowerCase();
   const lowerContent = content.toLowerCase();
   if (lowerContent.includes('v=spf1')) {
-    return { label: 'SPF', color: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' };
+    return { label: 'SPF', color: 'bg-on-primary text-primary border-primary/35' };
   }
   if (lowerName.includes('_dmarc')) {
-    return { label: 'DMARC', color: 'bg-purple-500/10 text-purple-400 border-purple-500/20' };
+    return { label: 'DMARC', color: 'bg-on-tertiary text-tertiary border-tertiary/35' };
   }
   if (lowerName.includes('domainkey') || lowerContent.includes('v=dkim1')) {
-    return { label: 'DKIM', color: 'bg-blue-500/10 text-blue-400 border-blue-500/20' };
+    return { label: 'DKIM', color: 'bg-on-secondary text-secondary border-secondary/35' };
   }
   if (lowerContent.includes('verify') || lowerContent.includes('verification') || lowerName.includes('verify')) {
-    return { label: 'VERIFY', color: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20' };
+    return { label: 'VERIFY', color: 'bg-on-secondary text-secondary border-secondary/35' };
   }
   return null;
 }
@@ -72,9 +72,9 @@ export const RecordRow: React.FC<RecordRowProps> = ({
   const txtBadge = record.type === 'TXT' ? getTxtCategoryBadge(record.name, record.content) : null;
 
   return (
-    <tr className="group border-b border-subtle hover:bg-elevated/40 transition-colors">
+    <tr data-record-row className="group border-b border-default hover:bg-surface-container/60 transition-colors">
       {/* 1. Host / Subdomain */}
-      <td className="px-4 py-3 align-middle">
+      <td className="px-4 py-2 align-middle">
         <div className="flex items-center gap-2">
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 flex-wrap">
@@ -92,18 +92,18 @@ export const RecordRow: React.FC<RecordRowProps> = ({
               )}
 
               {isApex ? (
-                <span className="rounded px-1.5 py-0.2 text-[9px] font-bold uppercase tracking-wider bg-elevated text-fg-muted border border-subtle">
+                <span className="rounded-sm px-1.5 py-0.2 text-[9px] font-bold uppercase tracking-wider bg-surface-container text-fg-muted border border-default">
                   Root Apex
                 </span>
               ) : (
-                <span className="rounded px-1.5 py-0.2 text-[9px] font-semibold bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                <span className="rounded-sm px-1.5 py-0.2 text-[9px] font-semibold bg-on-secondary text-secondary border border-secondary/35">
                   {record.subdomain}
                 </span>
               )}
 
               {txtBadge && (
                 <span
-                  className={`rounded px-1.5 py-0.2 text-[9px] font-bold uppercase tracking-wider border ${txtBadge.color}`}
+                  className={`rounded-sm px-1.5 py-0.2 text-[9px] font-bold uppercase tracking-wider border ${txtBadge.color}`}
                 >
                   {txtBadge.label}
                 </span>
@@ -112,7 +112,7 @@ export const RecordRow: React.FC<RecordRowProps> = ({
               {record.locked && (
                 <span
                   title="Generated & managed automatically by Cloudflare (Locked to prevent service disruption)"
-                  className="inline-flex items-center gap-1 rounded px-1.5 py-0.2 text-[9px] font-bold uppercase tracking-wider bg-amber-500/10 text-amber-400 border border-amber-500/20"
+                  className="inline-flex items-center gap-1 rounded-sm px-1.5 py-0.2 text-[9px] font-bold uppercase tracking-wider bg-on-tertiary text-tertiary border border-tertiary/35"
                 >
                   <Lock size={10} weight="fill" />
                   <span>Cloudflare Locked</span>
@@ -141,7 +141,7 @@ export const RecordRow: React.FC<RecordRowProps> = ({
       </td>
 
       {/* 3. Formatted Value / Destination Column */}
-      <td className="px-4 py-3 align-middle">
+      <td className="px-4 py-2 align-middle">
         <div className="flex items-center gap-2 max-w-md">
           {/* Custom Tailored Formatting based on Record Type */}
           {record.type === 'MX' ? (

@@ -33,7 +33,7 @@ export const ApiHealthChartCanvas: React.FC<ApiHealthChartCanvasProps> = ({
   onSelectIncident,
 }) => {
   return (
-    <div className="h-48 sm:h-52 w-full rounded-2xl bg-[#09090c] border border-default p-2 sm:p-3 overflow-hidden relative shadow-inner ov-smooth-chart">
+    <div className="h-48 sm:h-52 w-full rounded-md bg-surface-lowest border border-default p-2.5 sm:p-3 overflow-hidden relative ov-smooth-chart">
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart
           data={history}
@@ -55,10 +55,10 @@ export const ApiHealthChartCanvas: React.FC<ApiHealthChartCanvasProps> = ({
                   stopColor={ep.color}
                   stopOpacity={
                     selectedKeys.length === 1
-                      ? 0.35
+                      ? 0.3
                       : selectedKeys.length === 2
-                      ? 0.22
-                      : 0.05
+                      ? 0.18
+                      : 0.04
                   }
                 />
                 <stop offset="95%" stopColor={ep.color} stopOpacity={0.0} />
@@ -67,21 +67,21 @@ export const ApiHealthChartCanvas: React.FC<ApiHealthChartCanvasProps> = ({
           </defs>
           <CartesianGrid
             strokeDasharray="3 3"
-            stroke="rgba(255, 255, 255, 0.05)"
+            stroke="var(--surface-high)"
             vertical={false}
           />
           <XAxis
             dataKey="time"
             tickLine={false}
-            axisLine={{ stroke: 'rgba(255, 255, 255, 0.08)' }}
-            tick={{ fontSize: 9.5, fill: '#71717a' }}
+            axisLine={{ stroke: 'var(--border-default)' }}
+            tick={{ fontSize: 10, fill: 'var(--fg-muted)', fontFamily: 'Roboto Mono, monospace' }}
             interval="preserveStartEnd"
             minTickGap={42}
             dy={4}
           />
           <YAxis
             domain={[0, 'dataMax + 15']}
-            tick={{ fontSize: 10, fill: 'var(--color-fg-muted)' }}
+            tick={{ fontSize: 10, fill: 'var(--fg-muted)', fontFamily: 'Roboto Mono, monospace' }}
             axisLine={false}
             tickLine={false}
           />

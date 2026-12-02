@@ -86,15 +86,15 @@ export const SignInForm: React.FC<SignInFormProps> = ({ onSuccess }) => {
             type="button"
             onClick={handlePasskeySignIn}
             disabled={isSubmitting || isPasskeySubmitting}
-            className="w-full flex items-center justify-center gap-2.5 rounded-lg border border-default bg-surface hover:bg-elevated hover:border-accent text-fg-primary py-2.5 px-4 text-sm font-medium transition-all duration-150 focus:outline-none focus:ring-3 focus:ring-accent-ring disabled:opacity-60 cursor-pointer shadow-2xs group"
+            className="w-full flex items-center justify-center gap-2.5 rounded-md border border-default bg-surface-container hover:bg-surface-high hover:border-primary/60 text-fg-primary py-2.5 px-4 text-sm font-medium transition-colors duration-100 focus:outline-none focus:ring-3 focus:ring-accent-ring disabled:opacity-60 cursor-pointer group"
           >
             {isPasskeySubmitting ? (
-              <CircleNotch size={18} weight="bold" className="animate-spin text-accent" />
+              <CircleNotch size={18} weight="bold" className="animate-spin text-primary" />
             ) : (
               <Fingerprint
                 size={19}
                 weight="duotone"
-                className="text-accent shrink-0 group-hover:scale-110 transition-transform"
+                className="text-primary shrink-0 group-hover:scale-105 transition-transform"
               />
             )}
             <span>
@@ -103,11 +103,11 @@ export const SignInForm: React.FC<SignInFormProps> = ({ onSuccess }) => {
           </button>
 
           <div className="relative flex items-center justify-center py-0.5">
-            <div className="border-t border-subtle w-full" />
-            <span className="bg-surface px-2.5 text-[10px] font-mono uppercase tracking-wider text-fg-muted shrink-0">
+            <div className="border-t border-default w-full" />
+            <span className="bg-surface-low px-2.5 text-[10px] font-mono uppercase tracking-wider text-fg-muted shrink-0">
               or with password
             </span>
-            <div className="border-t border-subtle w-full" />
+            <div className="border-t border-default w-full" />
           </div>
         </>
       )}
@@ -192,7 +192,7 @@ export const SignInForm: React.FC<SignInFormProps> = ({ onSuccess }) => {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="group relative w-full flex items-center justify-center gap-2 rounded-md bg-accent hover:bg-accent-hover text-accent-fg py-2.5 px-4 text-base font-medium transition-all duration-150 focus:outline-none focus:ring-3 focus:ring-accent-ring disabled:opacity-60 cursor-pointer"
+          className="group relative w-full flex items-center justify-center gap-2 rounded-md bg-primary hover:bg-primary-container text-on-primary py-2.5 px-4 text-base font-semibold transition-colors duration-100 focus:outline-none focus:ring-3 focus:ring-accent-ring disabled:opacity-60 cursor-pointer"
         >
           {isSubmitting ? (
             <CircleNotch size={18} weight="bold" className="animate-spin" />

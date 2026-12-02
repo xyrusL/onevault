@@ -105,7 +105,7 @@ export const MailFolderGridView: React.FC<MailFolderGridViewProps> = ({
 
   if (groups.length === 0) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center rounded-xl bg-surface border border-default p-12 text-center">
+      <div className="flex-1 flex flex-col items-center justify-center rounded-lg bg-surface-low border border-default p-12 text-center">
         <Globe size={32} weight="duotone" className="text-fg-muted mb-3" />
         <h3 className="text-sm font-semibold text-fg-primary">No Domains Found</h3>
         <p className="mt-1 text-xs text-fg-muted max-w-sm">

@@ -484,7 +484,7 @@ export const NotesView: React.FC = () => {
         isOpen={isCreateNoteModalOpen}
         onClose={() => setIsCreateNoteModalOpen(false)}
         title="Create New Note"
-        subtitle="Notion / Google Keep style encrypted vault note."
+        subtitle="Encrypted vault note."
         icon={<NotePencil size={15} weight="duotone" />}
         maxWidthClass="max-w-3xl"
       >

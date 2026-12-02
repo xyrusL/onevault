@@ -554,7 +554,7 @@ export const MailView: React.FC = () => {
 
   return (
     <ServiceBadgeStyleProvider>
-      <section className="flex-1 flex flex-col gap-3.5">
+      <section className="flex-1 flex flex-col gap-2.5">
       {/* Top Header: Title, View Switcher (All vs Folders vs Activity), Search Bar, and Actions */}
       <MailHeader
         viewMode={viewMode}

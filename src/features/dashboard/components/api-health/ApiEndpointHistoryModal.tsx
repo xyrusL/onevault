@@ -27,7 +27,12 @@ import {
   ListBullets,
   ArrowRight,
 } from '@phosphor-icons/react';
-import { BaseModal } from '../../../../shared/components/modals/BaseModal';
+import {
+  BaseModal,
+  ModalButton,
+  ModalStatTile,
+  ModalWell,
+} from '../../../../shared/components/modals';
 import {
   resolveApiStatusDescriptor,
   type SharedApiCategory,
@@ -364,99 +369,81 @@ export const ApiEndpointHistoryModal: React.FC<ApiEndpointHistoryModalProps> = (
     <BaseModal
       isOpen={!!endpoint}
       onClose={onClose}
-      title={`${endpoint.name} — Latency & Incident History`}
-      subtitle={`${endpoint.path} · Cloudflare Edge Audit Log & Root-Cause Records (Year 2026)`}
-      icon={getEndpointIcon(endpoint.category, endpoint.color || '#3b82f6')}
+      title={`${endpoint.name} History`}
+      subtitle={`${endpoint.path} · Latency & error log`}
+      icon={getEndpointIcon(endpoint.category, endpoint.color || '#5AF0B3')}
       maxWidthClass="max-w-2xl"
       footer={
         <div className="flex items-center justify-between w-full flex-wrap gap-2">
-          <div className="flex items-center gap-2 text-[11px] font-mono text-fg-muted">
-            <span>Historical Records:</span>
-            <span className="font-bold text-fg-primary">
+          <div className="flex items-center gap-2 text-[11px] font-mono text-fg-muted tabular-nums">
+            <span>Records:</span>
+            <span className="font-semibold text-fg-primary">
               {filteredRecords.length} of {endpointRecords.length}
             </span>
           </div>
 
           <div className="flex items-center gap-2">
-            <button
-              type="button"
+            <ModalButton
+              variant="secondary"
               onClick={() => setViewMode(viewMode === 'list' ? 'graph' : 'list')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface border border-default hover:bg-elevated text-xs font-mono font-medium text-fg-primary transition-colors cursor-pointer"
             >
               {viewMode === 'list' ? (
                 <>
-                  <ChartLineUp size={13} weight="bold" className="text-emerald-400" />
-                  <span>Open Telemetry Graph</span>
+                  <ChartLineUp size={13} weight="bold" className="text-primary" />
+                  <span>Chart</span>
                 </>
               ) : (
                 <>
                   <ListBullets size={13} weight="bold" />
-                  <span>Open Records List ({filteredRecords.length})</span>
+                  <span>List ({filteredRecords.length})</span>
                 </>
               )}
-            </button>
+            </ModalButton>
 
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-3.5 py-1.5 rounded-lg bg-surface border border-default hover:bg-elevated text-xs font-medium text-fg-primary transition-colors cursor-pointer"
-            >
-              Close History
-            </button>
+            <ModalButton variant="primary" onClick={onClose}>
+              Close
+            </ModalButton>
           </div>
         </div>
       }
     >
       <div className="space-y-3.5 font-sans">
-        {/* KPI Summary Strip for this specific API */}
-        <div className="grid grid-cols-4 gap-2 text-xs font-mono">
-          <div className="p-2.5 rounded-xl bg-elevated/40 border border-subtle">
-            <div className="text-[10px] text-fg-muted uppercase">Latency</div>
-            <div className="font-bold text-sm text-fg-primary mt-0.5">{endpoint.latencyMs}ms</div>
-          </div>
-          <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-300">
-            <div className="text-[10px] uppercase font-semibold text-emerald-400">200 OK Pings</div>
-            <div className="font-bold text-sm mt-0.5">{healthyCount}</div>
-          </div>
-          <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300">
-            <div className="text-[10px] uppercase font-semibold text-amber-400">Warnings</div>
-            <div className="font-bold text-sm mt-0.5">{warningCount}</div>
-          </div>
-          <div className="p-2.5 rounded-xl bg-red-500/10 border border-red-500/20 text-red-300">
-            <div className="text-[10px] uppercase font-semibold text-red-400">Outages</div>
-            <div className="font-bold text-sm mt-0.5">{outageCount}</div>
-          </div>
+        {/* KPI Summary Strip */}
+        <div className="grid grid-cols-4 gap-2">
+          <ModalStatTile label="Latency" value={`${endpoint.latencyMs}ms`} />
+          <ModalStatTile label="OK" value={healthyCount} tone="primary" />
+          <ModalStatTile label="Slow" value={warningCount} tone="tertiary" />
+          <ModalStatTile label="Error" value={outageCount} tone="error" />
         </div>
 
-        {/* View Mode Switcher + Range Info Strip */}
+        {/* View Mode Switcher */}
         <div className="flex items-center justify-between gap-2 flex-wrap pb-0.5">
-          {/* Segmented View Mode Switcher */}
-          <div className="flex items-center gap-1 p-0.5 rounded-xl bg-[#0e0e12] border border-white/10">
+          <ModalWell className="flex items-center gap-1 p-1">
             <button
               type="button"
               onClick={() => setViewMode('list')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono font-medium transition-all cursor-pointer ${
+              className={`flex items-center gap-1.5 px-3 py-1 rounded-sm text-xs font-mono font-semibold transition-colors cursor-pointer ${
                 viewMode === 'list'
-                  ? 'bg-white/10 text-white font-bold border border-white/15 shadow-xs'
-                  : 'text-zinc-400 hover:text-white'
+                  ? 'bg-fg-primary text-canvas'
+                  : 'text-fg-secondary hover:text-fg-primary hover:bg-surface-high'
               }`}
             >
               <ListBullets size={14} weight="bold" />
-              <span>Records List ({filteredRecords.length})</span>
+              <span>List ({filteredRecords.length})</span>
             </button>
             <button
               type="button"
               onClick={() => setViewMode('graph')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono font-medium transition-all cursor-pointer ${
+              className={`flex items-center gap-1.5 px-3 py-1 rounded-sm text-xs font-mono font-semibold transition-colors cursor-pointer ${
                 viewMode === 'graph'
-                  ? 'bg-white/10 text-emerald-400 font-bold border border-white/15 shadow-xs'
-                  : 'text-zinc-400 hover:text-white'
+                  ? 'bg-fg-primary text-canvas'
+                  : 'text-fg-secondary hover:text-fg-primary hover:bg-surface-high'
               }`}
             >
-              <ChartLineUp size={14} weight="bold" className="text-emerald-400" />
-              <span>Telemetry Graph</span>
+              <ChartLineUp size={14} weight="bold" />
+              <span>Chart</span>
             </button>
-          </div>
+          </ModalWell>
 
           {/* Active Window Indicator */}
           <div className="text-[11px] font-mono text-zinc-400 hidden sm:flex items-center gap-1.5">

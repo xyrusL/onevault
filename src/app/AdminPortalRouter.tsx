@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { DashboardView } from '../features/dashboard';
-import { ProjectsView } from '../features/projects';
 import { MailView } from '../features/mail';
 import { DomainsView } from '../features/domains';
 import { NotesView } from '../features/notes';
@@ -16,8 +15,6 @@ interface AdminPortalRouterProps {
   onSignOut: () => void;
   activeSection?: PortalSectionId;
   onSelectSection?: (section: PortalSectionId) => void;
-  projectSlug?: string;
-  onNavigatePath?: (path: string) => void;
 }
 
 export const AdminPortalRouter: React.FC<AdminPortalRouterProps> = ({
@@ -25,8 +22,6 @@ export const AdminPortalRouter: React.FC<AdminPortalRouterProps> = ({
   onSignOut,
   activeSection: controlledSection,
   onSelectSection: controlledOnSelect,
-  projectSlug,
-  onNavigatePath,
 }) => {
   const [internalSection, setInternalSection] =
     useState<PortalSectionId>('dashboard');
@@ -44,13 +39,6 @@ export const AdminPortalRouter: React.FC<AdminPortalRouterProps> = ({
     switch (activeSection) {
       case 'dashboard':
         return <DashboardView onNavigate={handleSelectSection} />;
-      case 'projects':
-        return (
-          <ProjectsView
-            projectSlug={projectSlug}
-            onNavigatePath={onNavigatePath}
-          />
-        );
       case 'mail':
         return <MailView />;
       case 'domains':

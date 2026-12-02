@@ -40,7 +40,7 @@ export const NotFoundPage: React.FC<NotFoundPageProps> = ({ onGoHome }) => {
       </div>
 
       {/* Main card matching reference layout */}
-      <main className="relative z-10 w-full max-w-2xl sm:max-w-3xl rounded-3xl bg-surface-solid border border-default shadow-card px-6 py-10 sm:px-12 sm:py-14 flex flex-col items-center text-center transition-all duration-300">
+      <main className="relative z-10 w-full max-w-2xl sm:max-w-3xl rounded-xl bg-surface-low border border-default shadow-card px-6 py-10 sm:px-12 sm:py-14 flex flex-col items-center text-center transition-all duration-200">
         {/* Transparent Vector Disconnected Power Cord Banner */}
         <div className="relative w-full max-w-xl mb-3 select-none flex items-center justify-center">
           {/* Subtle glowing ambient aura pulsing with electric sparks */}

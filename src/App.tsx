@@ -13,8 +13,6 @@ const getNormalizedPath = (): string => {
 const SECTION_MAP: Record<string, PortalSectionId> = {
   '/': 'dashboard',
   '/dashboard': 'dashboard',
-  '/projects': 'projects',
-  '/project': 'projects',
   '/mail': 'mail',
   '/domains': 'domains',
   '/domain': 'domains',
@@ -28,8 +26,6 @@ const SECTION_MAP: Record<string, PortalSectionId> = {
 const KNOWN_PATHS = new Set([
   '/',
   '/dashboard',
-  '/projects',
-  '/project',
   '/mail',
   '/domains',
   '/domain',
@@ -88,28 +84,11 @@ export const App: React.FC = () => {
     setCurrentPath('/');
   };
 
-  const handleNavigatePath = (nextPath: string) => {
-    window.history.pushState(null, '', nextPath);
-    setCurrentPath(nextPath.toLowerCase().replace(/\/+$/, '') || '/');
-  };
-
-  // Support /projects/:slug deep-linking for dedicated project insights
-  const pathSegments = currentPath.split('/').filter(Boolean);
-  const isProjectPath =
-    (pathSegments[0] === 'projects' || pathSegments[0] === 'project') &&
-    pathSegments.length <= 2;
-  const projectSlug = isProjectPath && pathSegments.length === 2 ? pathSegments[1] : undefined;
-
-  let activeSection: PortalSectionId = 'dashboard';
-  if (isProjectPath) {
-    activeSection = 'projects';
-  } else if (SECTION_MAP[currentPath]) {
-    activeSection = SECTION_MAP[currentPath];
-  }
+  const activeSection: PortalSectionId = SECTION_MAP[currentPath] ?? 'dashboard';
 
   // Check if current path is an invalid, hidden, or unmapped URL
   const isNotFound =
-    (!KNOWN_PATHS.has(currentPath) && !isProjectPath) ||
+    !KNOWN_PATHS.has(currentPath) ||
     currentPath.includes('..') ||
     /(?:^|\/)\.[^/]/.test(currentPath);
 
@@ -123,8 +102,6 @@ export const App: React.FC = () => {
           onSignOut={handleSignOut}
           activeSection={activeSection}
           onSelectSection={handleSelectSection}
-          projectSlug={projectSlug}
-          onNavigatePath={handleNavigatePath}
         />
       ) : (
         <SignInPage onSignInSuccess={handleSignInSuccess} />

@@ -5,7 +5,6 @@ import { DashboardMetricCards } from './components/DashboardMetricCards';
 import { VaultDistributionChart } from './components/VaultDistributionChart';
 import { MailRoutingMetricsChart } from './components/MailRoutingMetricsChart';
 import { ApiStatusPieChart, ApiHealthLiveMonitor } from './components/api-health';
-import { DdosEmergencyModal, DdosSelfDefenseBanner } from './components/ddos-defense';
 import { ThreatDefenseView, ThreatDetectedModal } from './components/threat-guard';
 import { NotesAndSecurityCards } from './components/NotesAndSecurityCards';
 import { RecentActivityFeed } from './components/RecentActivityFeed';
@@ -16,7 +15,6 @@ import { dashboardService } from './services/dashboard.service';
 import type {
   DashboardStats,
   DashboardViewMode,
-  DdosDefenseTelemetry,
   ImmuneSystemTelemetry,
 } from './types/dashboard.types';
 import type { PortalSectionId } from '../../shared/layouts/portal-layout';
@@ -24,33 +22,6 @@ import type { PortalSectionId } from '../../shared/layouts/portal-layout';
 interface DashboardViewProps {
   onNavigate?: (section: PortalSectionId) => void;
 }
-
-const DEFAULT_DDOS_DEFENSE: DdosDefenseTelemetry = {
-  active: false,
-  threatLevel: 'guarded',
-  attackSignature: 'Baseline Guard Active (Auto-engages during volumetric attack)',
-  detectedAt: new Date().toISOString(),
-  temporaryUntil: new Date().toISOString(),
-  edgeColo: 'EDGE',
-  viewerCountry: 'GLOBAL',
-  peakRps: 0,
-  normalBaselineRps: 0,
-  mitigationRatePct: 100,
-  totalIncomingAttackRequests: 0,
-  totalBlockedAtEdge: 0,
-  d1QueriesSaved: 0,
-  cloudflareSource: 'Cloudflare GraphQL + Edge Isolate',
-  sessionLockdown: {
-    enabled: true,
-    pinnedDeviceLabel: 'Current Session',
-    revokedPreviousSessions: 0,
-    lastPinnedAt: new Date().toISOString(),
-    currentTokenPinned: true,
-  },
-  incomingCountries: [],
-  protectedDataPaths: [],
-  defenseLayers: [],
-};
 
 const DEFAULT_IMMUNE_SYSTEM: ImmuneSystemTelemetry = {
   status: 'active_monitoring',
@@ -92,15 +63,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<DashboardViewMode>('overview');
-  // Emergency DDoS Self-Defense modal pops up only if an actual massive volumetric attack is detected
-  const [isDdosModalOpen, setIsDdosModalOpen] = useState<boolean>(false);
-  const [localDdosOverride, setLocalDdosOverride] =
-    useState<DdosDefenseTelemetry | null>(null);
   const [localImmuneOverride, setLocalImmuneOverride] =
     useState<ImmuneSystemTelemetry | null>(null);
 
-  const activeDdosTelemetry =
-    localDdosOverride ?? stats?.ddosDefense ?? DEFAULT_DDOS_DEFENSE;
   const activeImmuneTelemetry =
     localImmuneOverride ?? stats?.immuneSystem ?? DEFAULT_IMMUNE_SYSTEM;
 
@@ -117,9 +82,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
     try {
       const data = await dashboardService.getStats(isManualRefresh);
       setStats(data);
-      if (data.ddosDefense) {
-        setLocalDdosOverride(data.ddosDefense);
-      }
       if (data.immuneSystem) {
         setLocalImmuneOverride(data.immuneSystem);
       }
@@ -147,20 +109,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
   }, [fetchStats]);
 
   return (
-    <section className="space-y-3 sm:space-y-4">
-      {/* Emergency DDoS & Edge Self-Defense Modal — ONLY rendered if an attack is actively detected */}
-      {activeDdosTelemetry.active && (
-        <DdosEmergencyModal
-          isOpen={isDdosModalOpen}
-          telemetry={activeDdosTelemetry}
-          onClose={() => setIsDdosModalOpen(false)}
-          onTelemetryChange={(updated) => {
-            setLocalDdosOverride(updated);
-            setStats((prev) => (prev ? { ...prev, ddosDefense: updated } : prev));
-          }}
-        />
-      )}
-
+    <section className="space-y-4">
       {/* 1. Header with view switcher, edge status, and refresh control */}
       <DashboardHeader
         isRefreshing={isRefreshing}
@@ -169,14 +118,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
         viewMode={viewMode}
         onViewModeChange={setViewMode}
       />
-
-      {/* 1b. Active Edge Self-Defense Status Banner — ONLY displayed during an active volumetric DDoS attack */}
-      {activeDdosTelemetry.active && (
-        <DdosSelfDefenseBanner
-          telemetry={activeDdosTelemetry}
-          onOpenModal={() => setIsDdosModalOpen(true)}
-        />
-      )}
 
 
 

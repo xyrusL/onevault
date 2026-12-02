@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CloudCheck,
   EnvelopeSimple,
@@ -12,6 +12,7 @@ import {
   X,
 } from '@phosphor-icons/react';
 import { PaginationBar } from '../../../../shared/components/pagination/PaginationBar';
+import { useViewportPageSize } from '../../../../shared/hooks';
 import type { DnsRecordType, DomainItem, DomainRecordItem } from '../../types/domains.types';
 import { MobileRecordCard } from './MobileRecordCard';
 import { RecordRow } from './RecordRow';
@@ -29,8 +30,6 @@ interface DnsRecordsViewProps {
 }
 
 type RecordCategory = 'websites' | 'mail' | 'all';
-
-const PAGE_SIZE = 12;
 
 function matchesRecordHeuristic(record: DomainRecordItem, query: string): boolean {
   const q = query.trim().toLowerCase();
@@ -69,6 +68,25 @@ export const DnsRecordsView: React.FC<DnsRecordsViewProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [searchScope, setSearchScope] = useState<'current' | 'all'>('current');
   const [currentPage, setCurrentPage] = useState(1);
+  const tableContainerRef = useRef<HTMLDivElement>(null);
+
+  const pageSize = useViewportPageSize({
+    containerRef: tableContainerRef,
+    rowHeight: 46,
+    mobileRowHeight: 76,
+    mobileBreakpoint: 768,
+    headerReserve: 34,
+    mobileHeaderReserve: 0,
+    footerReserve: 74,
+    mobileFooterReserve: 96,
+    minRows: 4,
+    maxRows: 24,
+    rowSelector: '[data-record-row]',
+  });
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [pageSize]);
 
   // 1. Build combined records pool across all domains for global search
   const allCombinedRecords = useMemo(() => {
@@ -149,12 +167,12 @@ export const DnsRecordsView: React.FC<DnsRecordsViewProps> = ({
     };
   }, [targetPool, searchQuery, activeCategory, searchScope, allCombinedRecords, domain.name]);
 
-  const totalPages = Math.max(1, Math.ceil(allFilteredRecords.length / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(allFilteredRecords.length / pageSize));
   const safePage = Math.min(currentPage, totalPages);
   const paginatedRecords = useMemo(() => {
-    const start = (safePage - 1) * PAGE_SIZE;
-    return allFilteredRecords.slice(start, start + PAGE_SIZE);
-  }, [allFilteredRecords, safePage]);
+    const start = (safePage - 1) * pageSize;
+    return allFilteredRecords.slice(start, start + pageSize);
+  }, [allFilteredRecords, safePage, pageSize]);
 
   // Subdomain count
   const subdomainsCount = useMemo(() => {
@@ -204,9 +222,10 @@ export const DnsRecordsView: React.FC<DnsRecordsViewProps> = ({
   };
 
   return (
-    <div className="rounded-2xl border border-default bg-surface shadow-xs overflow-hidden">
+    <div className="flex-1 flex flex-col justify-between rounded-lg border border-default bg-surface-low overflow-hidden">
+      <div>
       {/* 1. Sleek One-Click Domain Switcher Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3 px-3 sm:px-4 py-2.5 sm:py-3 bg-surface border-b border-default">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3 px-3 sm:px-4 py-2.5 sm:py-3 bg-surface-lowest border-b border-default">
         <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-0.5">
           <span className="hidden sm:inline text-[11px] font-semibold text-fg-muted uppercase tracking-wider shrink-0 mr-1">
             Domain:
@@ -221,20 +240,20 @@ export const DnsRecordsView: React.FC<DnsRecordsViewProps> = ({
                   onSelectDomain(d);
                   setCurrentPage(1);
                 }}
-                className={`flex items-center gap-1.5 sm:gap-2 rounded-lg px-2.5 sm:px-3 py-1.5 text-xs font-semibold transition-all shrink-0 cursor-pointer ${
+                className={`flex items-center gap-1.5 sm:gap-2 rounded-sm px-2.5 sm:px-3 py-1.5 text-xs font-semibold transition-colors duration-100 shrink-0 cursor-pointer ${
                   isSelected && searchScope === 'current'
-                    ? 'bg-accent text-accent-fg shadow-xs ring-1 ring-accent-ring font-bold'
-                    : 'bg-elevated/70 border border-subtle text-fg-secondary hover:text-fg-primary hover:bg-elevated'
+                    ? 'bg-fg-primary text-canvas'
+                    : 'bg-surface-container border border-default text-fg-secondary hover:text-fg-primary hover:bg-surface-high'
                 }`}
               >
                 <Globe size={13} weight="duotone" className="shrink-0" />
                 <span>{d.name}</span>
                 {d.recordCount > 0 && (
                   <span
-                    className={`rounded-full px-1.5 py-0.2 text-[10px] font-mono ${
+                    className={`rounded-sm px-1.5 py-0.2 text-[10px] font-mono tabular-nums ${
                       isSelected && searchScope === 'current'
-                        ? 'bg-accent-fg/20 text-accent-fg font-bold'
-                        : 'bg-surface text-fg-muted'
+                        ? 'bg-canvas/20 text-canvas font-bold'
+                        : 'bg-surface-low text-fg-muted'
                     }`}
                   >
                     {d.recordCount}
@@ -248,36 +267,36 @@ export const DnsRecordsView: React.FC<DnsRecordsViewProps> = ({
         {/* Selected Domain Nameservers */}
         <div className="flex items-center gap-1.5 text-xs font-mono text-fg-muted shrink-0">
           <span className="text-[11px] text-fg-muted">NS:</span>
-          <span className="rounded bg-elevated border border-subtle px-2 py-0.5 text-[11px] text-fg-secondary truncate select-all">
+          <span className="rounded-sm bg-surface-container border border-default px-2 py-0.5 text-[11px] text-fg-secondary truncate select-all">
             {domain.nameServers?.[0] || 'Cloudflare DNS'}
           </span>
         </div>
       </div>
 
       {/* 2. Sub-Header: Categorized Tabs, Heuristic Search Bar, Scope Switcher, and Add Record */}
-      <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2.5 px-3 sm:px-4 py-2.5 bg-elevated/25 border-b border-default">
-        {/* Left: Category Navigation Pills (3-column equal grid on mobile, inline flex on desktop) */}
-        <div className="grid grid-cols-3 sm:flex items-center gap-1 sm:gap-1.5 p-0.5 rounded-lg bg-surface border border-subtle w-full sm:w-auto shrink-0">
+      <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2.5 px-3 sm:px-4 py-2.5 bg-surface-low border-b border-default">
+        {/* Left: Category Navigation Pills */}
+        <div className="grid grid-cols-3 sm:flex items-center gap-1 p-1 rounded-md bg-surface-lowest border border-default w-full sm:w-auto shrink-0">
           <button
             type="button"
             onClick={() => {
               setActiveCategory('websites');
               setCurrentPage(1);
             }}
-            className={`flex items-center justify-center gap-1.5 sm:gap-2 rounded-md px-2 sm:px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer min-w-0 ${
+            className={`flex items-center justify-center gap-1.5 sm:gap-2 rounded-sm px-2 sm:px-3 py-1.5 text-xs font-semibold transition-colors duration-100 cursor-pointer min-w-0 ${
               activeCategory === 'websites'
-                ? 'bg-accent text-accent-fg shadow-2xs font-bold'
-                : 'text-fg-secondary hover:text-fg-primary hover:bg-elevated'
+                ? 'bg-fg-primary text-canvas'
+                : 'text-fg-secondary hover:text-fg-primary hover:bg-surface-high'
             }`}
           >
             <Globe size={13} weight="duotone" className="shrink-0" />
             <span className="sm:hidden truncate">Websites</span>
-            <span className="hidden sm:inline">Websites & Subdomains</span>
+            <span className="hidden sm:inline">Websites &amp; Subdomains</span>
             <span
-              className={`rounded-full px-1.5 py-0.2 text-[10px] font-mono shrink-0 ${
+              className={`rounded-sm px-1.5 py-0.2 text-[10px] font-mono tabular-nums shrink-0 ${
                 activeCategory === 'websites'
-                  ? 'bg-accent-fg/20 text-accent-fg'
-                  : 'bg-elevated text-fg-muted'
+                  ? 'bg-canvas/20 text-canvas'
+                  : 'bg-surface-container text-fg-muted'
               }`}
             >
               {websiteRecords.length}
@@ -290,20 +309,20 @@ export const DnsRecordsView: React.FC<DnsRecordsViewProps> = ({
               setActiveCategory('mail');
               setCurrentPage(1);
             }}
-            className={`flex items-center justify-center gap-1.5 sm:gap-2 rounded-md px-2 sm:px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer min-w-0 ${
+            className={`flex items-center justify-center gap-1.5 sm:gap-2 rounded-sm px-2 sm:px-3 py-1.5 text-xs font-semibold transition-colors duration-100 cursor-pointer min-w-0 ${
               activeCategory === 'mail'
-                ? 'bg-accent text-accent-fg shadow-2xs font-bold'
-                : 'text-fg-secondary hover:text-fg-primary hover:bg-elevated'
+                ? 'bg-fg-primary text-canvas'
+                : 'text-fg-secondary hover:text-fg-primary hover:bg-surface-high'
             }`}
           >
             <EnvelopeSimple size={13} weight="duotone" className="shrink-0" />
             <span className="sm:hidden truncate">Mail</span>
-            <span className="hidden sm:inline">Mail & Email Routing</span>
+            <span className="hidden sm:inline">Mail &amp; Email Routing</span>
             <span
-              className={`rounded-full px-1.5 py-0.2 text-[10px] font-mono shrink-0 ${
+              className={`rounded-sm px-1.5 py-0.2 text-[10px] font-mono tabular-nums shrink-0 ${
                 activeCategory === 'mail'
-                  ? 'bg-accent-fg/20 text-accent-fg'
-                  : 'bg-elevated text-fg-muted'
+                  ? 'bg-canvas/20 text-canvas'
+                  : 'bg-surface-container text-fg-muted'
               }`}
             >
               {mailRecords.length}
@@ -316,20 +335,20 @@ export const DnsRecordsView: React.FC<DnsRecordsViewProps> = ({
               setActiveCategory('all');
               setCurrentPage(1);
             }}
-            className={`flex items-center justify-center gap-1.5 sm:gap-2 rounded-md px-2 sm:px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer min-w-0 ${
+            className={`flex items-center justify-center gap-1.5 sm:gap-2 rounded-sm px-2 sm:px-3 py-1.5 text-xs font-semibold transition-colors duration-100 cursor-pointer min-w-0 ${
               activeCategory === 'all'
-                ? 'bg-accent text-accent-fg shadow-2xs font-bold'
-                : 'text-fg-secondary hover:text-fg-primary hover:bg-elevated'
+                ? 'bg-fg-primary text-canvas'
+                : 'text-fg-secondary hover:text-fg-primary hover:bg-surface-high'
             }`}
           >
             <SquaresFour size={13} weight="duotone" className="shrink-0" />
             <span className="sm:hidden truncate">All</span>
             <span className="hidden sm:inline">All Records</span>
             <span
-              className={`rounded-full px-1.5 py-0.2 text-[10px] font-mono shrink-0 ${
+              className={`rounded-sm px-1.5 py-0.2 text-[10px] font-mono tabular-nums shrink-0 ${
                 activeCategory === 'all'
-                  ? 'bg-accent-fg/20 text-accent-fg'
-                  : 'bg-elevated text-fg-muted'
+                  ? 'bg-canvas/20 text-canvas'
+                  : 'bg-surface-container text-fg-muted'
               }`}
             >
               {allFilteredRecords.length}
@@ -432,7 +451,9 @@ export const DnsRecordsView: React.FC<DnsRecordsViewProps> = ({
         </div>
       </div>
 
-      {/* 3A. MOBILE DEDICATED RECORDS CARD LIST (< md) */}
+      {/* 3. RECORDS LIST / TABLE (Measured for viewport-fitted pagination) */}
+      <div ref={tableContainerRef}>
+        {/* 3A. MOBILE DEDICATED RECORDS CARD LIST (< md) */}
       <div className="md:hidden divide-y divide-subtle">
         {isLoading && records.length === 0 ? (
           <div className="py-12 text-center text-xs text-fg-muted">
@@ -499,14 +520,17 @@ export const DnsRecordsView: React.FC<DnsRecordsViewProps> = ({
           </tbody>
         </table>
       </div>
+      </div>
 
       {/* 4. Pagination Bar */}
-      {allFilteredRecords.length > PAGE_SIZE && (
+      </div>
+      <div>
+      {allFilteredRecords.length > pageSize && (
         <div className="border-t border-default">
           <PaginationBar
             currentPage={safePage}
             totalItems={allFilteredRecords.length}
-            pageSize={PAGE_SIZE}
+            pageSize={pageSize}
             onPageChange={setCurrentPage}
             itemLabel="records"
           />
@@ -514,27 +538,27 @@ export const DnsRecordsView: React.FC<DnsRecordsViewProps> = ({
       )}
 
       {/* 5A. MOBILE COMPACT TELEMETRY FOOTER (< sm) */}
-      <div className="sm:hidden grid grid-cols-2 gap-1.5 px-3 py-2.5 border-t border-default bg-elevated/25 text-[11px] text-fg-secondary">
-        <div className="flex items-center gap-1.5 rounded-lg bg-surface/70 border border-subtle px-2 py-1 min-w-0">
-          <TreeStructure size={12} weight="duotone" className="text-blue-400 shrink-0" />
-          <span className="truncate font-medium">{subdomainsCount} Subdomains</span>
+      <div className="sm:hidden grid grid-cols-4 gap-1 px-2.5 py-1.5 border-t border-default bg-elevated/25 text-xs text-fg-secondary">
+        <div className="flex items-center justify-center gap-1 rounded-md bg-surface/70 border border-subtle px-1.5 py-1 min-w-0">
+          <TreeStructure size={11} weight="duotone" className="text-blue-400 shrink-0" />
+          <span className="truncate font-medium tabular-nums">{subdomainsCount} Sub</span>
         </div>
-        <div className="flex items-center gap-1.5 rounded-lg bg-surface/70 border border-subtle px-2 py-1 min-w-0">
-          <CloudCheck size={12} weight="fill" className="text-amber-400 shrink-0" />
-          <span className="truncate font-medium">{proxiedCount} CDN Proxied</span>
+        <div className="flex items-center justify-center gap-1 rounded-md bg-surface/70 border border-subtle px-1.5 py-1 min-w-0">
+          <CloudCheck size={11} weight="fill" className="text-amber-400 shrink-0" />
+          <span className="truncate font-medium tabular-nums">{proxiedCount} CDN</span>
         </div>
-        <div className="flex items-center gap-1.5 rounded-lg bg-surface/70 border border-subtle px-2 py-1 min-w-0">
-          <HardDrives size={12} weight="duotone" className="text-purple-400 shrink-0" />
-          <span className="truncate font-medium">{targetPool.length} Total Records</span>
+        <div className="flex items-center justify-center gap-1 rounded-md bg-surface/70 border border-subtle px-1.5 py-1 min-w-0">
+          <HardDrives size={11} weight="duotone" className="text-purple-400 shrink-0" />
+          <span className="truncate font-medium tabular-nums">{targetPool.length} Rec</span>
         </div>
-        <div className="flex items-center gap-1.5 rounded-lg bg-surface/70 border border-subtle px-2 py-1 min-w-0 text-fg-muted">
-          <ShieldCheck size={12} weight="duotone" className="text-emerald-400 shrink-0" />
-          <span className="truncate font-medium">Edge Active</span>
+        <div className="flex items-center justify-center gap-1 rounded-md bg-surface/70 border border-subtle px-1.5 py-1 min-w-0 text-fg-muted">
+          <ShieldCheck size={11} weight="duotone" className="text-emerald-400 shrink-0" />
+          <span className="truncate font-medium">Edge</span>
         </div>
       </div>
 
       {/* 5B. DESKTOP SUMMARY TELEMETRY BAR (sm: and above) */}
-      <div className="hidden sm:flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 border-t border-default bg-elevated/25 text-[11px] text-fg-muted">
+      <div className="hidden sm:flex flex-wrap items-center justify-between gap-3 px-4 py-2 border-t border-default bg-elevated/25 text-[11px] text-fg-muted">
         <div className="flex items-center gap-3 flex-wrap">
           <span className="inline-flex items-center gap-1.5 text-fg-secondary">
             <TreeStructure size={13} weight="duotone" className="text-blue-400" />
@@ -562,6 +586,7 @@ export const DnsRecordsView: React.FC<DnsRecordsViewProps> = ({
               : `Cloudflare Edge Active for ${domain.name}`}
           </span>
         </div>
+      </div>
       </div>
     </div>
   );

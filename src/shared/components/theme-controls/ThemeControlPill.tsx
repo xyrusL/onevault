@@ -11,12 +11,12 @@ export const ThemeControlPill: React.FC = () => {
       onClick={toggleMode}
       aria-label="Toggle color theme"
       title={`Switch to ${mode === 'light' ? 'dark' : 'light'} mode`}
-      className="flex items-center justify-center rounded-lg bg-surface backdrop-blur-md border border-default p-1.5 text-fg-secondary hover:text-fg-primary hover:bg-elevated shadow-xs cursor-pointer"
+      className="inline-flex items-center justify-center w-7 h-7 rounded-md bg-surface-container border border-default text-fg-secondary hover:text-fg-primary hover:bg-surface-high transition-colors duration-100 cursor-pointer"
     >
       {mode === 'light' ? (
-        <Moon size={15} weight="duotone" />
+        <Moon size={14} weight="duotone" />
       ) : (
-        <Sun size={15} weight="duotone" />
+        <Sun size={14} weight="duotone" />
       )}
     </button>
   );

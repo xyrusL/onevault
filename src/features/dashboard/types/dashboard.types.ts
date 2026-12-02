@@ -63,7 +63,7 @@ export interface DashboardNotesStats {
 export interface DashboardAuditLogItem {
   id: string;
   level: 'info' | 'warning' | 'error';
-  category: 'mail' | 'two_factor' | 'notes' | 'auth' | 'backup' | 'system' | 'projects';
+  category: 'mail' | 'two_factor' | 'notes' | 'auth' | 'backup' | 'system';
   title: string;
   message: string;
   details?: string | null;
@@ -91,7 +91,7 @@ export interface DashboardItemDistribution {
 export interface ApiEndpointHealth {
   key?: string;
   name: string;
-  category: 'notes' | 'mail' | 'two_factor' | 'auth' | 'backup' | 'system' | 'projects';
+  category: 'notes' | 'mail' | 'two_factor' | 'auth' | 'backup' | 'system';
   path: string;
   status: 'operational' | 'degraded' | 'down';
   statusText?: string;

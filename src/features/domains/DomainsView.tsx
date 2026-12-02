@@ -216,7 +216,7 @@ export const DomainsView: React.FC = () => {
   };
 
   return (
-    <section className="space-y-4">
+    <section className="flex-1 flex flex-col space-y-3">
       {/* 1. Header with Actions & Integrated Overview Table Toggle */}
       <DomainsHeader
         onRefresh={() => void handleRefresh()}

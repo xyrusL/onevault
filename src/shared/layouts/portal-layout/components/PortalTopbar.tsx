@@ -32,11 +32,13 @@ export const PortalTopbar: React.FC<PortalTopbarProps> = ({
   const activeItem = PORTAL_NAV_ITEMS.find((i) => i.id === activeSection);
 
   return (
-    <header className="relative z-10 flex h-12 shrink-0 items-center justify-between border-b border-default bg-surface backdrop-blur-xl px-3 sm:px-4">
-      <div className="flex items-center gap-1.5">
+    <header className="relative z-10 flex h-12 shrink-0 items-center justify-between border-b border-default bg-surface-lowest px-3.5 lg:px-5">
+      <div className="flex items-center gap-2">
         {/* Mobile Brand Logo & App Header */}
         <div className="md:hidden flex items-center gap-2 mr-1">
-          <OneVaultLogo size="sm" />
+          <span className="w-6.5 h-6.5 rounded-md bg-on-primary border border-primary flex items-center justify-center text-primary shrink-0">
+            <OneVaultLogo size="sm" />
+          </span>
           <span className="font-display text-sm font-semibold tracking-tight text-fg-primary">
             {activeItem?.label ?? 'OneVault'}
           </span>
@@ -48,13 +50,9 @@ export const PortalTopbar: React.FC<PortalTopbarProps> = ({
           onClick={onToggleCollapse}
           aria-label={isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           title={isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className="hidden md:inline-flex group items-center justify-center rounded-md border border-default bg-elevated p-1.5 text-fg-secondary hover:text-fg-primary hover:border-strong hover:scale-105 cursor-pointer"
+          className="hidden md:inline-flex items-center justify-center w-7 h-7 rounded-md border border-default bg-surface-container text-fg-secondary hover:text-fg-primary hover:bg-surface-high transition-colors duration-100 cursor-pointer"
         >
-          <SidebarSimple
-            size={15}
-            weight="duotone"
-            className="transition-transform duration-200 group-hover:scale-105"
-          />
+          <SidebarSimple size={14} weight="duotone" />
         </button>
 
         {/* Desktop Full View Icon Toggle (Hidden on mobile) */}
@@ -63,38 +61,31 @@ export const PortalTopbar: React.FC<PortalTopbarProps> = ({
           onClick={onToggleFullView}
           aria-label={isFullView ? 'Exit full view' : 'Enter full view'}
           title={isFullView ? 'Exit full view' : 'Enter full view'}
-          className={`hidden md:inline-flex group items-center justify-center rounded-md border p-1.5 transition-all duration-200 hover:scale-105 cursor-pointer ${
+          className={`hidden md:inline-flex items-center justify-center w-7 h-7 rounded-md border transition-colors duration-100 cursor-pointer ${
             isFullView
-              ? 'border-focus bg-accent text-accent-fg shadow-xs'
-              : 'border-default bg-elevated text-fg-secondary hover:text-fg-primary hover:border-strong'
+              ? 'border-primary bg-on-primary text-primary'
+              : 'border-default bg-surface-container text-fg-secondary hover:text-fg-primary hover:bg-surface-high'
           }`}
         >
           {isFullView ? (
-            <CornersIn
-              size={15}
-              weight="bold"
-              className="transition-transform duration-200 group-hover:scale-95"
-            />
+            <CornersIn size={14} weight="bold" />
           ) : (
-            <CornersOut
-              size={15}
-              weight="bold"
-              className="transition-transform duration-200 group-hover:scale-110"
-            />
+            <CornersOut size={14} weight="bold" />
           )}
         </button>
 
-        <div className="hidden md:block h-3.5 w-px bg-subtle mx-1" />
+        <div className="hidden md:block h-4 w-px bg-default mx-0.5" />
 
         {/* Desktop Section Title */}
-        <span className="hidden md:inline font-display text-sm font-semibold tracking-tight text-fg-primary">
+        <span className="hidden md:inline font-sans text-sm font-semibold tracking-tight text-fg-primary">
           {activeItem?.label ?? 'Dashboard'}
         </span>
       </div>
 
-      <div className="flex items-center gap-2">
-        <span className="hidden lg:inline-flex items-center rounded-md bg-elevated border border-subtle px-2.5 py-1 font-mono text-xs text-fg-secondary truncate max-w-48">
-          {userEmail}
+      <div className="flex items-center gap-1.5">
+        <span className="hidden lg:inline-flex items-center gap-1.5 rounded-md bg-surface-container border border-default px-2.5 py-1 font-mono text-xs text-fg-primary truncate max-w-52">
+          <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
+          <span className="truncate">{userEmail}</span>
         </span>
 
         <ThemeControlPill />
@@ -106,9 +97,9 @@ export const PortalTopbar: React.FC<PortalTopbarProps> = ({
             onClick={onSignOut}
             title="Sign out of OneVault"
             aria-label="Sign out"
-            className="md:hidden inline-flex items-center justify-center rounded-md border border-default bg-elevated p-1.5 text-fg-muted hover:text-danger hover:border-danger/40 transition-colors cursor-pointer"
+            className="md:hidden inline-flex items-center justify-center w-7 h-7 rounded-md border border-default bg-surface-container text-fg-secondary hover:text-error hover:border-error/40 transition-colors cursor-pointer"
           >
-            <UserCircle size={16} weight="duotone" />
+            <UserCircle size={15} weight="duotone" />
           </button>
         )}
       </div>

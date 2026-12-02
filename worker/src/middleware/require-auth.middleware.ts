@@ -19,9 +19,6 @@ export const requireAuth: MiddlewareHandler<AppBindings> = async (c, next) => {
         message:
           'This endpoint requires an authenticated OneVault administrator session. Please sign in or provide a valid Authorization Bearer token.',
         loginUrl: `${origin}/api/auth/login`,
-        help:
-          'If you are integrating a connected project (e.g. streaming frontend like GIGAMAXX), use the public project endpoints under /api/projects/:slug/events and /api/projects/:slug/handshake with your X-OneVault-Token header.',
-        apiGuide: `${origin}/api`,
       },
       401
     );

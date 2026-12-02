@@ -18,7 +18,7 @@ export const NoteTimeFilterTabs: React.FC<NoteTimeFilterTabsProps> = ({
   onChange,
 }) => {
   return (
-    <div className="flex items-center gap-1">
+    <div className="inline-flex items-center gap-1 rounded-md bg-surface-lowest border border-default p-1">
       {TABS.map((tab) => {
         const isActive = value === tab.id;
         return (
@@ -26,10 +26,10 @@ export const NoteTimeFilterTabs: React.FC<NoteTimeFilterTabsProps> = ({
             key={tab.id}
             type="button"
             onClick={() => onChange(tab.id)}
-            className={`px-3 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
+            className={`px-3 py-1 text-xs font-semibold rounded-sm transition-colors duration-100 cursor-pointer ${
               isActive
-                ? 'text-fg-primary bg-elevated shadow-2xs font-bold'
-                : 'text-fg-muted hover:text-fg-secondary hover:bg-elevated/50'
+                ? 'bg-fg-primary text-canvas'
+                : 'text-fg-secondary hover:text-fg-primary hover:bg-surface-high'
             }`}
           >
             {tab.label}

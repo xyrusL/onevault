@@ -8,11 +8,9 @@ import { backupRoutes } from './routes/backup.routes';
 import { dashboardRoutes } from './routes/dashboard.routes';
 import { domainsRoutes } from './routes/domains.routes';
 import { forwardTargetsRoutes } from './routes/forward-targets.routes';
-import { gatewayRoutes } from './routes/gateway.routes';
 import { mailInboxRoutes } from './routes/mail-inbox.routes';
 import { mailRoutes } from './routes/mail.routes';
 import { notesRoutes } from './routes/notes.routes';
-import { projectsRoutes } from './routes/projects.routes';
 import { twoFactorRoutes } from './routes/two-factor.routes';
 import { edgeDefenseService } from './services/edge-defense.service';
 import { threatGuardService } from './services/threat-guard.service';
@@ -37,8 +35,6 @@ app.use(
       'Content-Type',
       'Authorization',
       'X-Requested-With',
-      'X-OneVault-Token',
-      'x-onevault-token',
       'Accept',
       'Cache-Control',
       'Origin',
@@ -100,88 +96,8 @@ app.get('/.well-known/webauthn', (c) => {
   });
 });
 
-// Public Edge & Connected Project Routes
+// Public Auth Route
 app.route('/api/auth', authRoutes);
-app.route('/api/gateway', gatewayRoutes);
-app.route('/api/projects', gatewayRoutes);
-
-// Root OneVault API Guide & Live Status
-const renderApiOverview = (c: import('hono').Context<AppBindings>) => {
-  const origin = new URL(c.req.url).origin;
-  const cf = (c.req.raw as Request & { cf?: IncomingRequestCfProperties }).cf;
-  const edgeColo = (cf?.colo as string) || 'Cloudflare Edge';
-  const edgeCountry = (cf?.country as string) || 'Global';
-
-  return c.json({
-    name: 'OneVault Universal Security Gateway & Edge Shield API',
-    status: 'operational',
-    version: '2.0.0',
-    edge: {
-      location: edgeColo,
-      region: edgeCountry,
-      status: 'Active & Protected',
-      threatGuard: 'Behavioral IPS 24/7 Monitoring',
-    },
-    message: 'Welcome to the OneVault Universal Edge API. Connect web apps, streaming platforms, and APIs in seconds.',
-    quickStart: {
-      description: 'Connected applications only need the Base URL and Project Gateway Token in their environment:',
-      envExample: {
-        VITE_ONEVAULT_BASE_URL: origin,
-        VITE_ONEVAULT_PROJECT: 'your_project_slug',
-        VITE_ONEVAULT_TOKEN: 'ov_live_your_project_token_here',
-      },
-    },
-    authenticationGuide: {
-      header: 'X-OneVault-Token: ov_live_...',
-      bodyFallback: '{ "token": "ov_live_..." }',
-      howToSetup: `Open OneVault Dashboard at ${origin}/dashboard -> Connected Projects -> Copy Gateway Token.`,
-    },
-    publicProjectEndpoints: [
-      {
-        path: '/api/projects/:slug/handshake',
-        method: 'POST',
-        auth: 'Required (X-OneVault-Token)',
-        description: 'Verifies project token and turns project status green in the OneVault dashboard.',
-      },
-      {
-        path: '/api/projects/:slug/events',
-        method: 'POST',
-        auth: 'Optional / Recommended',
-        description: 'Ingests active streaming heartbeats, unique viewer sessions, page views, and diagnostics.',
-      },
-      {
-        path: '/api/projects/:slug/config',
-        method: 'GET',
-        auth: 'None (Public Edge)',
-        description: 'Syncs active shield policy, allowed origins, and maintenance status.',
-      },
-      {
-        path: '/api/projects/:slug/stream',
-        method: 'GET',
-        auth: 'Allowed Origin Verified',
-        description: 'Concealed stream token signer with Threat Guard inspection.',
-      },
-      {
-        path: '/api/projects/:slug/proxy/*',
-        method: 'ALL',
-        auth: 'Allowed Origin Verified',
-        description: 'Reverse proxy that conceals upstream streaming endpoints and strips server signatures.',
-      },
-      {
-        path: '/api/projects/api',
-        method: 'GET',
-        auth: 'None',
-        description: 'Returns machine-readable JSON schema for all project endpoints.',
-      },
-    ],
-    timestamp: new Date().toISOString(),
-  });
-};
-
-app.get('/api', renderApiOverview);
-app.get('/api/', renderApiOverview);
-app.get('/api/status', renderApiOverview);
-app.get('/api/guide', renderApiOverview);
 
 // Everything below requires a signed session token
 app.use('/api/*', requireAuth);
@@ -192,7 +108,6 @@ app.route('/api/forward-targets', forwardTargetsRoutes);
 app.route('/api/mail', mailRoutes);
 app.route('/api/mail-inbox', mailInboxRoutes);
 app.route('/api/notes', notesRoutes);
-app.route('/api/projects', projectsRoutes);
 app.route('/api/two-factor', twoFactorRoutes);
 
 // Automatically discover and enroll all mounted `/api/*` routes in both the 5-Layer Self-Defense Engine & Adaptive Threat Guard
@@ -245,16 +160,12 @@ app.onError((err, c) => {
 
   if (isHttpError) {
     if (status === 401) {
-      const origin = new URL(c.req.url).origin;
       return c.json(
         {
           ok: false,
           status: 401,
           error: 'Unauthorized',
           message: err.message || 'Authentication required.',
-          help:
-            'Please provide a valid token. For connected projects (e.g. streaming frontends), pass the X-OneVault-Token header. For admin routes, sign in at /api/auth/login.',
-          apiGuide: `${origin}/api`,
         },
         401
       );
@@ -266,14 +177,12 @@ app.onError((err, c) => {
 });
 
 app.notFound((c) => {
-  const origin = new URL(c.req.url).origin;
   return c.json(
     {
       ok: false,
       status: 404,
       error: 'Endpoint Not Found',
       message: `The requested path [${new URL(c.req.url).pathname}] does not exist on this OneVault Edge node.`,
-      apiGuide: `${origin}/api`,
     },
     404
   );

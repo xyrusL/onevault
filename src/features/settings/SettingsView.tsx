@@ -8,7 +8,7 @@ export const SettingsView: React.FC = () => {
   const [activeTab, setActiveTab] = useState<SettingsTabId>('account');
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <SettingsHeader activeTab={activeTab} onTabChange={setActiveTab} />
 
       {activeTab === 'account' ? (

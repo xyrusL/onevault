@@ -21,7 +21,7 @@ export const PortalMobileNav: React.FC<PortalMobileNavProps> = ({
   return (
     <nav
       aria-label="Mobile Navigation"
-      className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface/95 backdrop-blur-2xl border-t border-default px-2 py-1 select-none shadow-lg transition-transform duration-200"
+      className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface-lowest border-t border-default px-2 py-1 select-none shadow-lg transition-transform duration-200"
       style={{ paddingBottom: 'max(0.35rem, env(safe-area-inset-bottom))' }}
     >
       <div className="flex items-center justify-around gap-1 max-w-md mx-auto">
@@ -35,25 +35,25 @@ export const PortalMobileNav: React.FC<PortalMobileNavProps> = ({
               type="button"
               onClick={() => onSelectSection(item.id)}
               aria-label={item.label}
-              className={`flex flex-col items-center justify-center flex-1 py-1.5 px-1 rounded-xl transition-all duration-150 cursor-pointer ${
+              className={`flex flex-col items-center justify-center flex-1 py-1 px-1 rounded-md transition-colors duration-100 cursor-pointer ${
                 isActive
-                  ? 'text-accent font-semibold'
+                  ? 'text-primary font-semibold'
                   : 'text-fg-muted hover:text-fg-primary'
               }`}
             >
               <div
-                className={`flex h-7 w-7 items-center justify-center rounded-lg transition-all duration-150 ${
+                className={`flex h-6 w-6 items-center justify-center rounded-md border transition-colors duration-100 ${
                   isActive
-                    ? 'bg-accent/15 text-accent shadow-xs'
-                    : 'text-fg-secondary hover:bg-elevated'
+                    ? 'bg-on-primary border-primary/40 text-primary'
+                    : 'border-transparent text-fg-secondary hover:bg-surface-container'
                 }`}
               >
-                <Icon size={18} weight={isActive ? 'fill' : 'duotone'} />
+                <Icon size={16} weight={isActive ? 'fill' : 'duotone'} />
               </div>
 
               <span
-                className={`text-[10px] mt-0.5 tracking-tight truncate leading-tight ${
-                  isActive ? 'text-accent font-semibold' : 'text-fg-muted'
+                className={`text-xs mt-0.5 tracking-tight truncate leading-tight ${
+                  isActive ? 'text-primary font-semibold' : 'text-fg-muted'
                 }`}
               >
                 {item.label}

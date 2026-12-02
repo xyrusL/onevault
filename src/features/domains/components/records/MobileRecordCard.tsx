@@ -42,7 +42,7 @@ export const MobileRecordCard: React.FC<MobileRecordCardProps> = ({
     record.type === 'TXT' ? getTxtCategoryBadge(record.name, record.content) : null;
 
   return (
-    <div className="flex flex-col gap-2 p-3 hover:bg-elevated/35 transition-colors">
+    <div data-record-row className="flex flex-col gap-1.5 p-2.5 hover:bg-elevated/35 transition-colors">
       {/* Row 1: Type + Hostname + Compact Badges on Left | Status Icons & Actions on Right */}
       <div className="flex items-center justify-between gap-2 min-w-0">
         <div className="flex items-center gap-1.5 min-w-0 flex-1">

@@ -12,13 +12,13 @@ export const SettingsHeader: React.FC<SettingsHeaderProps> = ({
   onTabChange,
 }) => {
   return (
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-subtle pb-4">
-      <div className="flex items-center gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-muted border border-accent/20 text-accent">
-          <GearSix size={22} weight="duotone" />
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-default pb-3">
+      <div className="flex items-center gap-2.5">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-on-primary border border-primary/40 text-primary">
+          <GearSix size={20} weight="duotone" />
         </div>
         <div>
-          <h1 className="font-display text-lg sm:text-xl font-bold tracking-tight text-fg-primary">
+          <h1 className="font-display text-lg sm:text-xl font-semibold tracking-tight text-fg-primary">
             Settings
           </h1>
           <p className="font-mono text-xs text-fg-secondary">
@@ -28,14 +28,14 @@ export const SettingsHeader: React.FC<SettingsHeaderProps> = ({
       </div>
 
       {/* Tab Switcher Pills */}
-      <div className="grid grid-cols-2 sm:inline-flex sm:w-auto items-center p-1 rounded-xl bg-surface-solid border border-default shadow-xs shrink-0">
+      <div className="grid grid-cols-2 sm:inline-flex sm:w-auto items-center p-1 rounded-md bg-surface-lowest border border-default shrink-0">
         <button
           type="button"
           onClick={() => onTabChange('account')}
-          className={`flex items-center justify-center gap-2 px-3 sm:px-3.5 py-1.5 text-xs font-medium rounded-lg transition-all cursor-pointer ${
+          className={`flex items-center justify-center gap-2 px-3 sm:px-3.5 py-1.5 text-xs font-semibold rounded-sm transition-colors duration-100 cursor-pointer ${
             activeTab === 'account'
-              ? 'bg-accent text-accent-fg shadow-xs font-semibold'
-              : 'text-fg-secondary hover:text-fg-primary hover:bg-elevated'
+              ? 'bg-fg-primary text-canvas'
+              : 'text-fg-secondary hover:text-fg-primary hover:bg-surface-high'
           }`}
         >
           <ShieldCheck size={15} weight={activeTab === 'account' ? 'fill' : 'regular'} />
@@ -45,10 +45,10 @@ export const SettingsHeader: React.FC<SettingsHeaderProps> = ({
         <button
           type="button"
           onClick={() => onTabChange('backup-import')}
-          className={`flex items-center justify-center gap-2 px-3 sm:px-3.5 py-1.5 text-xs font-medium rounded-lg transition-all cursor-pointer ${
+          className={`flex items-center justify-center gap-2 px-3 sm:px-3.5 py-1.5 text-xs font-semibold rounded-sm transition-colors duration-100 cursor-pointer ${
             activeTab === 'backup-import'
-              ? 'bg-accent text-accent-fg shadow-xs font-semibold'
-              : 'text-fg-secondary hover:text-fg-primary hover:bg-elevated'
+              ? 'bg-fg-primary text-canvas'
+              : 'text-fg-secondary hover:text-fg-primary hover:bg-surface-high'
           }`}
         >
           <Database size={15} weight={activeTab === 'backup-import' ? 'fill' : 'regular'} />

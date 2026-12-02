@@ -37,7 +37,7 @@ export const MailFolderCard: React.FC<MailFolderCardProps> = ({
           onOpenFolder(folder);
         }
       }}
-      className="group relative flex flex-col justify-between rounded-xl bg-surface-solid hover:bg-elevated/75 border border-default hover:border-strong p-3.5 sm:p-4 transition-all duration-200 cursor-pointer shadow-card select-none overflow-hidden"
+      className="group relative flex flex-col justify-between rounded-lg bg-surface-low hover:bg-surface-container border border-default hover:border-strong p-3.5 sm:p-4 transition-colors duration-100 cursor-pointer select-none overflow-hidden"
     >
       <div>
         {/* Top Row: Icon + Domain/Subdomain Name + Email Count Badge */}
@@ -88,7 +88,7 @@ export const MailFolderCard: React.FC<MailFolderCardProps> = ({
             onCreateMailInFolder(folder);
           }}
           title={`Create new email in ${subtitle}`}
-          className="inline-flex items-center gap-1 rounded-md bg-elevated hover:bg-sky-500/15 hover:text-sky-300 border border-default hover:border-sky-500/40 px-2 py-1 text-xs font-medium text-fg-secondary transition-all duration-150 cursor-pointer"
+          className="inline-flex items-center gap-1 rounded-sm bg-surface-container hover:bg-on-secondary hover:text-secondary border border-default hover:border-secondary/40 px-2 py-1 text-xs font-medium text-fg-secondary transition-colors duration-100 cursor-pointer"
         >
           <Plus size={12} weight="bold" />
           <span>New Email</span>

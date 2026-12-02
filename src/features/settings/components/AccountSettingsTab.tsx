@@ -127,12 +127,12 @@ export const AccountSettingsTab: React.FC<AccountSettingsTabProps> = ({
   };
 
   return (
-    <div className="w-full space-y-5">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+    <div className="w-full space-y-4">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Left / Main Column (Account ID & Update Credentials) */}
-        <div className="lg:col-span-7 xl:col-span-8 space-y-5">
+        <div className="lg:col-span-7 xl:col-span-8 space-y-4">
           {/* Account Identity Card */}
-          <div className="rounded-xl bg-surface-solid border border-default p-5 shadow-xs">
+          <div className="rounded-xl bg-surface-solid border border-default p-4 shadow-xs">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-center gap-3.5">
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-accent-muted border border-accent/20 text-accent">
@@ -163,18 +163,18 @@ export const AccountSettingsTab: React.FC<AccountSettingsTabProps> = ({
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 self-start sm:self-auto bg-surface px-3 py-1.5 rounded-lg border border-subtle">
-                <ShieldCheck size={16} className="text-emerald-500 shrink-0" weight="fill" />
+              <div className="flex items-center gap-2 self-start sm:self-auto bg-surface-container px-3 py-1.5 rounded-md border border-default">
+                <ShieldCheck size={16} className="text-primary shrink-0" weight="fill" />
                 <span className="text-xs font-mono text-fg-secondary">SHA-256 HMAC &amp; JWT Verified</span>
               </div>
             </div>
           </div>
 
           {/* Update Credentials Form Card */}
-          <div className="rounded-xl bg-surface-solid border border-default p-5 sm:p-6 shadow-xs">
-            <div className="border-b border-subtle pb-4 mb-5">
+          <div className="rounded-lg bg-surface-low border border-default p-5 sm:p-6">
+            <div className="border-b border-default pb-4 mb-5">
               <h3 className="font-display text-sm font-semibold text-fg-primary flex items-center gap-2">
-                <Key size={16} className="text-accent" weight="bold" />
+                <Key size={16} className="text-primary" weight="bold" />
                 <span>Update Account Credentials</span>
               </h3>
               <p className="font-mono text-xs text-fg-secondary mt-0.5">
@@ -183,14 +183,14 @@ export const AccountSettingsTab: React.FC<AccountSettingsTabProps> = ({
             </div>
 
             {errorMsg && (
-              <div className="mb-5 flex items-start gap-2.5 rounded-lg bg-red-500/10 border border-red-500/20 p-3.5 text-xs text-red-600 dark:text-red-400">
+              <div className="mb-5 flex items-start gap-2.5 rounded-md bg-error-container/40 border border-error/30 p-3.5 text-xs text-error">
                 <WarningCircle size={17} weight="fill" className="shrink-0 mt-0.5" />
                 <div className="flex-1 font-mono">{errorMsg}</div>
               </div>
             )}
 
             {successMsg && (
-              <div className="mb-5 flex items-start gap-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 p-3.5 text-xs text-emerald-600 dark:text-emerald-400">
+              <div className="mb-5 flex items-start gap-2.5 rounded-md bg-on-primary/50 border border-primary/30 p-3.5 text-xs text-primary">
                 <CheckCircle size={17} weight="fill" className="shrink-0 mt-0.5" />
                 <div className="flex-1 font-mono">{successMsg}</div>
               </div>

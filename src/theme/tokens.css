@@ -14,109 +14,219 @@
   /* --------------------------------------------------------------------------
    * TIER 1: PRIMITIVE TOKENS (Compact Portal Typography, Radii, Motion)
    * -------------------------------------------------------------------------- */
-  --font-family-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-family-display: 'Plus Jakarta Sans', 'Inter', sans-serif;
-  --font-family-mono: 'JetBrains Mono', monospace;
+  --font-family-sans: 'Source Sans 3', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-family-display: 'Outfit', 'Source Sans 3', sans-serif;
+  --font-family-mono: 'Roboto Mono', monospace;
 
-  /* Compact Portal Font Scale by Default */
-  --font-scale: 0.9;
+  /* Compact Portal Font Scale by Default (Auto-adjusts with viewport) */
+  --font-scale: 0.86;
 
   /* Compact Portal Font Sizes */
-  --font-size-xs: calc(0.72rem * var(--font-scale));     /* ~10.5px */
-  --font-size-sm: calc(0.78rem * var(--font-scale));     /* ~11.5px */
-  --font-size-base: calc(0.84rem * var(--font-scale));   /* ~12.2px */
-  --font-size-md: calc(0.9rem * var(--font-scale));      /* ~13px */
-  --font-size-lg: calc(1rem * var(--font-scale));        /* ~14.4px */
-  --font-size-xl: calc(1.15rem * var(--font-scale));     /* ~16.5px */
-  --font-size-2xl: calc(1.3rem * var(--font-scale));     /* ~18.7px */
-  --font-size-3xl: calc(1.55rem * var(--font-scale));    /* ~22.3px */
+  --font-size-xs: calc(0.72rem * var(--font-scale));     /* ~10px */
+  --font-size-sm: calc(0.78rem * var(--font-scale));     /* ~11px */
+  --font-size-base: calc(0.84rem * var(--font-scale));   /* ~11.8px */
+  --font-size-md: calc(0.9rem * var(--font-scale));      /* ~12.6px */
+  --font-size-lg: calc(1rem * var(--font-scale));        /* ~14px */
+  --font-size-xl: calc(1.14rem * var(--font-scale));     /* ~16px */
+  --font-size-2xl: calc(1.28rem * var(--font-scale));    /* ~18px */
+  --font-size-3xl: calc(1.5rem * var(--font-scale));     /* ~21px */
 
-  /* Border Radius Tokens */
-  --radius-sm: 0.375rem;  /* 6px */
-  --radius-md: 0.5rem;    /* 8px */
-  --radius-lg: 0.625rem;  /* 10px */
-  --radius-xl: 0.75rem;   /* 12px */
-  --radius-2xl: 0.875rem; /* 14px */
+  /* Border Radius Tokens (Precision Security Console Geometry) */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-2xl: 14px;
 
-  /* Smooth Motion Tokens */
-  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Crisp Motion Tokens */
+  --ease-smooth: cubic-bezier(0.2, 0, 0, 1);
   --ease-in-out-smooth: cubic-bezier(0.4, 0, 0.2, 1);
-  --duration-fast: 180ms;
-  --duration-base: 260ms;
-  --duration-slow: 380ms;
+  --duration-state: 100ms;
+  --duration-fast: 150ms;
+  --duration-base: 180ms;
+  --duration-slow: 260ms;
 
   /* --------------------------------------------------------------------------
-   * TIER 2: SEMANTIC TOKENS — LIGHT THEME (Default)
+   * TIER 2: SEMANTIC TOKENS — LIGHT THEME (Harmonized Emerald-Slate)
    * -------------------------------------------------------------------------- */
-  --bg-canvas: #f8f9fa;
-  --bg-surface: rgba(255, 255, 255, 0.88);
-  --bg-surface-solid: #ffffff;
-  --bg-elevated: #f1f3f5;
-  --bg-input: rgba(255, 255, 255, 0.92);
-  --bg-input-hover: #ffffff;
+  --surface-lowest: #EDF2EF;
+  --bg-canvas: #F5F8F6;
+  --surface-low: #FFFFFF;
+  --bg-surface: #FFFFFF;
+  --bg-surface-solid: #FFFFFF;
+  --surface-container: #F1F5F2;
+  --bg-elevated: #F1F5F2;
+  --surface-high: #E5ECE8;
+  --surface-highest: #D9E3DD;
+  --bg-input: #F1F5F2;
+  --bg-input-hover: #E5ECE8;
 
-  --fg-primary: #09090b;
-  --fg-secondary: #52525b;
-  --fg-muted: #71717a;
-  --fg-placeholder: #a1a1aa;
+  --fg-primary: #141B17;
+  --fg-secondary: #43534A;
+  --fg-muted: #67786E;
+  --fg-placeholder: #83948A;
 
-  --border-subtle: rgba(9, 9, 11, 0.08);
-  --border-default: rgba(9, 9, 11, 0.13);
-  --border-strong: rgba(9, 9, 11, 0.24);
-  --border-focus: #09090b;
+  --border-subtle: rgba(20, 27, 23, 0.08);
+  --border-default: #C9D6CE;
+  --border-strong: #9CB0A4;
+  --border-focus: #006C4B;
 
-  --accent-primary: #09090b;
-  --accent-hover: #27272a;
-  --accent-fg: #fafafa;
-  --accent-ring: rgba(9, 9, 11, 0.14);
+  /* 4-Role Semantic Accent System (Light) */
+  --primary: #006C4B;
+  --on-primary: #FFFFFF;
+  --primary-container: #059669;
+  --on-primary-container: #FFFFFF;
+  --secondary: #0284C7;
+  --on-secondary: #FFFFFF;
+  --secondary-container: #E0F2FE;
+  --on-secondary-container: #00374D;
+  --tertiary: #C25E00;
+  --on-tertiary: #FFFFFF;
+  --tertiary-container: #FFEDD5;
+  --on-tertiary-container: #783901;
+  --error: #BA1A1A;
+  --on-error: #FFFFFF;
+  --error-container: #FFDAD6;
+  --on-error-container: #690005;
 
-  --status-danger: #e11d48;
-  --status-success: #10b981;
+  --accent-primary: #141B17;
+  --accent-hover: #2A3630;
+  --accent-fg: #FFFFFF;
+  --accent-ring: rgba(0, 108, 75, 0.18);
+
+  --status-danger: #BA1A1A;
+  --status-success: #006C4B;
 
   /* Background Pattern Tokens */
-  --pattern-fill: #09090b;
-  --pattern-opacity: 0.88;
+  --pattern-fill: #141B17;
+  --pattern-opacity: 0.08;
 
   /* Elevation Shadow */
   --shadow-card:
-    0 1px 2px rgba(9, 9, 11, 0.04),
-    0 10px 26px -6px rgba(9, 9, 11, 0.07),
-    0 0 0 1px rgba(9, 9, 11, 0.05);
+    0 1px 2px rgba(20, 27, 23, 0.05),
+    0 8px 20px -6px rgba(20, 27, 23, 0.08),
+    0 0 0 1px rgba(20, 27, 23, 0.05);
+
+  /* Centralized Modal Theme Tokens (Light) */
+  --modal-backdrop: rgba(15, 23, 19, 0.45);
+  --modal-bg: var(--surface-low);
+  --modal-header-bg: var(--surface-low);
+  --modal-footer-bg: var(--surface-lowest);
+  --modal-section-bg: var(--surface-container);
+  --modal-well-bg: var(--surface-lowest);
+  --modal-border: var(--border-default);
+  --modal-radius: var(--radius-xl);
 }
 
 /* ----------------------------------------------------------------------------
- * DARK THEME OVERRIDES
+ * SCREEN-AWARE ROOT SCALING & DENSITY PRESETS
+ * ----------------------------------------------------------------------------
+ * Adjusts root `rem` base fluidly by viewport width so typography, spacing,
+ * and component proportions auto-adapt from compact laptops to 4K monitors.
+ * ---------------------------------------------------------------------------- */
+html {
+  font-size: clamp(13.5px, 0.35vw + 10.5px, 16px);
+}
+
+@media (max-width: 767px) {
+  html {
+    font-size: 14px;
+  }
+}
+
+[data-scale="compact"] {
+  --font-scale: 0.86;
+}
+
+@media (max-width: 1366px) {
+  [data-scale="compact"] {
+    --font-scale: 0.84;
+  }
+}
+
+@media (min-width: 1680px) {
+  [data-scale="compact"] {
+    --font-scale: 0.9;
+  }
+}
+
+[data-scale="default"] {
+  --font-scale: 0.94;
+}
+
+[data-scale="comfortable"] {
+  --font-scale: 1.02;
+}
+
+/* ----------------------------------------------------------------------------
+ * DARK THEME OVERRIDES (Stitch Emerald-Slate Security Console)
  * ---------------------------------------------------------------------------- */
 [data-theme="dark"] {
-  --bg-canvas: #09090b;
-  --bg-surface: rgba(18, 18, 21, 0.84);
-  --bg-surface-solid: #121215;
-  --bg-elevated: #18181b;
-  --bg-input: rgba(24, 24, 27, 0.85);
-  --bg-input-hover: #27272a;
+  --surface-lowest: #0C0F0E;
+  --bg-canvas: #111413;
+  --surface-low: #191C1B;
+  --bg-surface: #191C1B;
+  --bg-surface-solid: #191C1B;
+  --surface-container: #1D201F;
+  --bg-elevated: #1D201F;
+  --surface-high: #282B29;
+  --surface-highest: #323534;
+  --bg-input: #1D201F;
+  --bg-input-hover: #282B29;
 
-  --fg-primary: #fafafa;
-  --fg-secondary: #a1a1aa;
-  --fg-muted: #71717a;
-  --fg-placeholder: #52525b;
+  --fg-primary: #E1E3E1;
+  --fg-secondary: #BBCAC0;
+  --fg-muted: #85948B;
+  --fg-placeholder: #64736A;
 
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-default: rgba(255, 255, 255, 0.13);
-  --border-strong: rgba(255, 255, 255, 0.24);
-  --border-focus: #fafafa;
+  --border-subtle: rgba(60, 74, 66, 0.55);
+  --border-default: #3C4A42;
+  --border-strong: #56685E;
+  --border-focus: #5AF0B3;
 
-  --accent-primary: #fafafa;
-  --accent-hover: #e4e4e7;
-  --accent-fg: #09090b;
-  --accent-ring: rgba(250, 250, 250, 0.16);
+  /* 4-Role Semantic Accent System (Dark) */
+  --primary: #5AF0B3;
+  --on-primary: #003825;
+  --primary-container: #34D399;
+  --on-primary-container: #00563B;
+  --secondary: #7BD0FF;
+  --on-secondary: #00354A;
+  --secondary-container: #00A6E0;
+  --on-secondary-container: #00374D;
+  --tertiary: #FFCCAD;
+  --on-tertiary: #502400;
+  --tertiary-container: #FFA668;
+  --on-tertiary-container: #783901;
+  --error: #FFB4AB;
+  --on-error: #690005;
+  --error-container: #93000A;
+  --on-error-container: #FFDAD6;
 
-  --pattern-fill: #fafafa;
-  --pattern-opacity: 0.82;
+  --accent-primary: #E1E3E1;
+  --accent-hover: #FFFFFF;
+  --accent-fg: #111413;
+  --accent-ring: rgba(90, 240, 179, 0.22);
+
+  --status-danger: #FFB4AB;
+  --status-success: #5AF0B3;
+
+  --pattern-fill: #E1E3E1;
+  --pattern-opacity: 0.08;
 
   --shadow-card:
-    0 1px 2px rgba(0, 0, 0, 0.4),
-    0 16px 36px -10px rgba(0, 0, 0, 0.6),
-    0 0 0 1px rgba(255, 255, 255, 0.08);
+    0 1px 2px rgba(0, 0, 0, 0.45),
+    0 12px 28px -8px rgba(0, 0, 0, 0.65),
+    0 0 0 1px rgba(60, 74, 66, 0.4);
+
+  /* Centralized Modal Theme Tokens (Dark) */
+  --modal-backdrop: rgba(0, 0, 0, 0.65);
+  --modal-bg: var(--surface-low);
+  --modal-header-bg: var(--surface-low);
+  --modal-footer-bg: var(--surface-lowest);
+  --modal-section-bg: var(--surface-container);
+  --modal-well-bg: var(--surface-lowest);
+  --modal-border: var(--border-default);
+  --modal-radius: var(--radius-xl);
 }
 
 /* ----------------------------------------------------------------------------
@@ -130,6 +240,11 @@
   --color-canvas: var(--bg-canvas);
   --color-surface: var(--bg-surface);
   --color-surface-solid: var(--bg-surface-solid);
+  --color-surface-lowest: var(--surface-lowest);
+  --color-surface-low: var(--surface-low);
+  --color-surface-container: var(--surface-container);
+  --color-surface-high: var(--surface-high);
+  --color-surface-highest: var(--surface-highest);
   --color-elevated: var(--bg-elevated);
   --color-input: var(--bg-input);
   --color-input-hover: var(--bg-input-hover);
@@ -143,6 +258,25 @@
   --color-default: var(--border-default);
   --color-strong: var(--border-strong);
   --color-focus: var(--border-focus);
+  --color-outline: var(--fg-muted);
+  --color-outline-variant: var(--border-default);
+
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-primary-container: var(--primary-container);
+  --color-on-primary-container: var(--on-primary-container);
+  --color-secondary: var(--secondary);
+  --color-on-secondary: var(--on-secondary);
+  --color-secondary-container: var(--secondary-container);
+  --color-on-secondary-container: var(--on-secondary-container);
+  --color-tertiary: var(--tertiary);
+  --color-on-tertiary: var(--on-tertiary);
+  --color-tertiary-container: var(--tertiary-container);
+  --color-on-tertiary-container: var(--on-tertiary-container);
+  --color-error: var(--error);
+  --color-on-error: var(--on-error);
+  --color-error-container: var(--error-container);
+  --color-on-error-container: var(--on-error-container);
 
   --color-accent: var(--accent-primary);
   --color-accent-hover: var(--accent-hover);

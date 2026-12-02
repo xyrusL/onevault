@@ -22,13 +22,13 @@ export const MailFolderDetailHeader: React.FC<MailFolderDetailHeaderProps> = ({
   const theme = resolveSubdomainTheme(folder.fullDomain, folder.isRoot);
 
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-surface border border-default rounded-xl p-3.5 shadow-card">
+    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-surface-low border border-default rounded-lg p-3.5">
       <div className="flex items-center gap-3 min-w-0">
         <button
           type="button"
           onClick={onBack}
           title="Back to all folders"
-          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-default bg-elevated hover:bg-surface-solid text-fg-secondary hover:text-fg-primary transition-colors cursor-pointer"
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-default bg-surface-container hover:bg-surface-high text-fg-secondary hover:text-fg-primary transition-colors cursor-pointer"
         >
           <ArrowLeft size={16} weight="bold" />
         </button>
@@ -37,7 +37,7 @@ export const MailFolderDetailHeader: React.FC<MailFolderDetailHeaderProps> = ({
           name={folder.fullDomain}
           isRoot={folder.isRoot}
           size={20}
-          className="h-9 w-9 shadow-xs"
+          className="h-9 w-9"
         />
 
         <div className="min-w-0">
@@ -45,11 +45,11 @@ export const MailFolderDetailHeader: React.FC<MailFolderDetailHeaderProps> = ({
             <h2 className={`font-display text-sm font-semibold truncate leading-tight ${theme.domainTextClass}`}>
               {title}
             </h2>
-            <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full border ${theme.badgeClass}`}>
+            <span className={`text-[11px] font-medium px-2 py-0.5 rounded-sm border ${theme.badgeClass}`}>
               {folder.isRoot ? 'Root Domain' : 'Subdomain Folder'}
             </span>
           </div>
-          <p className="mt-0.5 text-xs text-fg-muted truncate">
+          <p className="mt-0.5 text-xs text-fg-secondary truncate">
             {folder.totalEmails} {folder.totalEmails === 1 ? 'address' : 'addresses'} routing through Cloudflare
           </p>
         </div>
@@ -61,7 +61,7 @@ export const MailFolderDetailHeader: React.FC<MailFolderDetailHeaderProps> = ({
             type="button"
             onClick={() => onRequestDeleteSubdomain(folder)}
             title={`Delete subdomain @${folder.fullDomain}`}
-            className="inline-flex items-center justify-center gap-1 rounded-lg border border-default bg-elevated hover:bg-danger hover:text-white hover:border-danger text-fg-secondary px-2.5 py-2 sm:py-1.5 text-xs font-medium transition-colors cursor-pointer"
+            className="inline-flex items-center justify-center gap-1 rounded-md border border-default bg-surface-container hover:bg-error-container hover:text-on-error-container hover:border-error/40 text-fg-secondary px-2.5 py-2 sm:py-1.5 text-xs font-medium transition-colors cursor-pointer"
           >
             <Trash size={14} weight="duotone" />
             <span className="hidden sm:inline">Delete Subdomain</span>
@@ -71,7 +71,7 @@ export const MailFolderDetailHeader: React.FC<MailFolderDetailHeaderProps> = ({
         <button
           type="button"
           onClick={onCreateMail}
-          className="group flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-lg bg-accent hover:bg-accent-hover text-accent-fg px-3.5 py-2 sm:py-1.5 text-xs font-semibold shadow-xs transition-all duration-200 cursor-pointer"
+          className="group flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-md bg-primary hover:bg-primary-container text-on-primary px-3.5 py-2 sm:py-1.5 text-xs font-semibold transition-colors duration-100 cursor-pointer"
         >
           <Plus
             size={14}

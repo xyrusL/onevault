@@ -60,12 +60,12 @@ export const PasskeysSection: React.FC = () => {
   };
 
   return (
-    <div className="rounded-xl bg-surface-solid border border-default p-5 sm:p-6 shadow-xs space-y-4">
+    <div className="rounded-lg bg-surface-low border border-default p-5 sm:p-6 space-y-4">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-subtle pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-default pb-4">
         <div>
           <h3 className="font-display text-sm font-semibold text-fg-primary flex items-center gap-2">
-            <Fingerprint size={18} className="text-accent" weight="bold" />
+            <Fingerprint size={18} className="text-primary" weight="bold" />
             <span>Passkeys &amp; Passwordless Sign-In</span>
           </h3>
           <p className="font-mono text-xs text-fg-secondary mt-0.5">
@@ -77,7 +77,7 @@ export const PasskeysSection: React.FC = () => {
           type="button"
           onClick={() => setIsModalOpen(true)}
           disabled={!isSupported}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-accent text-accent-fg text-xs font-semibold hover:bg-accent/90 transition-all shadow-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed self-start sm:self-auto shrink-0"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-primary text-on-primary text-xs font-semibold hover:bg-primary-container transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed self-start sm:self-auto shrink-0"
         >
           <Plus size={14} weight="bold" />
           <span>Generate Passkey</span>
@@ -86,7 +86,7 @@ export const PasskeysSection: React.FC = () => {
 
       {/* Browser Support Warning */}
       {!isSupported && (
-        <div className="flex items-start gap-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 p-3.5 text-xs text-amber-600 dark:text-amber-400 font-mono">
+        <div className="flex items-start gap-2.5 rounded-md bg-on-tertiary/40 border border-tertiary/30 p-3.5 text-xs text-tertiary font-mono">
           <WarningCircle size={17} weight="fill" className="shrink-0 mt-0.5" />
           <div>
             WebAuthn is not supported in this browser environment. Please use an HTTPS connection
@@ -97,7 +97,7 @@ export const PasskeysSection: React.FC = () => {
 
       {/* Error Message */}
       {errorMsg && (
-        <div className="flex items-start gap-2.5 rounded-lg bg-red-500/10 border border-red-500/20 p-3.5 text-xs text-red-600 dark:text-red-400 font-mono">
+        <div className="flex items-start gap-2.5 rounded-md bg-error-container/40 border border-error/30 p-3.5 text-xs text-error font-mono">
           <WarningCircle size={17} weight="fill" className="shrink-0 mt-0.5" />
           <div className="flex-1">{errorMsg}</div>
         </div>
