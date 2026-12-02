@@ -66,10 +66,10 @@ export const BackupImportTab: React.FC = () => {
             </p>
           </div>
 
-          <div className="flex sm:flex-col items-center sm:items-end gap-2 shrink-0">
-            <div className="px-3.5 py-1.5 rounded-md bg-surface-lowest border border-default text-right">
-              <div className="text-[10px] font-mono text-fg-muted uppercase">Total Vault Records</div>
-              <div className="text-lg sm:text-xl font-semibold font-mono text-primary tabular-nums">
+          <div className="flex w-full sm:w-auto sm:flex-col items-center sm:items-end gap-2 shrink-0">
+            <div className="flex flex-1 sm:flex-initial items-center justify-between gap-3 sm:block px-3.5 py-2 sm:py-1.5 rounded-md bg-surface-lowest border border-default sm:text-right">
+              <div className="text-[10px] font-mono text-fg-muted uppercase whitespace-nowrap">Total Vault Records</div>
+              <div className="text-base sm:text-xl font-semibold font-mono text-primary tabular-nums leading-tight">
                 {isLoading ? '...' : (stats?.total ?? 0)}
               </div>
             </div>
@@ -77,7 +77,7 @@ export const BackupImportTab: React.FC = () => {
               type="button"
               onClick={loadStats}
               title="Refresh statistics"
-              className="p-1.5 rounded-md bg-surface-container hover:bg-surface-high border border-default text-fg-secondary hover:text-fg-primary cursor-pointer transition-colors"
+              className="p-2 sm:p-1.5 rounded-md bg-surface-container hover:bg-surface-high border border-default text-fg-secondary hover:text-fg-primary cursor-pointer transition-colors shrink-0"
             >
               <ArrowsClockwise size={14} className={isLoading ? 'animate-spin text-primary' : ''} />
             </button>

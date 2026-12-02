@@ -11,19 +11,17 @@ interface SignInPageProps {
 
 export const SignInPage: React.FC<SignInPageProps> = ({ onSignInSuccess }) => {
   return (
-    <div className="relative min-h-screen w-full flex flex-col justify-center items-center px-4 py-12 overflow-hidden bg-canvas text-fg-primary">
+    <div className="relative h-dvh min-h-dvh w-full flex flex-col justify-center items-center px-4 py-3 sm:py-6 overflow-y-auto overflow-x-hidden bg-canvas text-fg-primary">
       <HalftoneTriangleBg />
 
-      <div className="fixed top-5 right-5 z-20">
+      <div className="fixed top-3 right-3 sm:top-5 sm:right-5 z-20">
         <ThemeControlPill />
       </div>
 
       <main className="relative z-10 w-full max-w-[380px]">
-        <div className="rounded-xl bg-surface-low border border-default shadow-card p-7 sm:p-9 transition-all duration-200">
-          <div className="flex flex-col items-center text-center mb-7">
-            <span className="w-12 h-12 rounded-lg bg-on-primary border border-primary flex items-center justify-center text-primary mb-3.5">
-              <OneVaultLogo size="lg" />
-            </span>
+        <div className="rounded-xl bg-surface-low border border-default shadow-card p-5 sm:p-7 transition-all duration-200">
+          <div className="flex flex-col items-center text-center mb-4 sm:mb-5">
+            <OneVaultLogo size="lg" className="mb-2.5" />
 
             <h1 className="font-display text-2xl font-semibold tracking-tight text-fg-primary">
               OneVault

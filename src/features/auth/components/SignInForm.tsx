@@ -68,7 +68,7 @@ export const SignInForm: React.FC<SignInFormProps> = ({ onSuccess }) => {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {errorMessage && (
         <div
           role="alert"
@@ -112,7 +112,7 @@ export const SignInForm: React.FC<SignInFormProps> = ({ onSuccess }) => {
         </>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-3">
 
       {/* Email Field */}
       <div className="space-y-1.5">

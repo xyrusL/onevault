@@ -39,9 +39,7 @@ export const PortalSidebar: React.FC<PortalSidebarProps> = ({
           }`}
         >
           <div className="flex items-center gap-2 overflow-hidden">
-            <span className="w-6.5 h-6.5 rounded-md bg-on-primary border border-primary flex items-center justify-center text-primary shrink-0">
-              <OneVaultLogo size="sm" />
-            </span>
+            <OneVaultLogo size="sm" />
             {!isCollapsed && (
               <span className="font-display text-md font-semibold tracking-tight text-fg-primary truncate">
                 OneVault

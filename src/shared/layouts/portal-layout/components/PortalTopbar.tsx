@@ -36,9 +36,7 @@ export const PortalTopbar: React.FC<PortalTopbarProps> = ({
       <div className="flex items-center gap-2">
         {/* Mobile Brand Logo & App Header */}
         <div className="md:hidden flex items-center gap-2 mr-1">
-          <span className="w-6.5 h-6.5 rounded-md bg-on-primary border border-primary flex items-center justify-center text-primary shrink-0">
-            <OneVaultLogo size="sm" />
-          </span>
+          <OneVaultLogo size="sm" />
           <span className="font-display text-sm font-semibold tracking-tight text-fg-primary">
             {activeItem?.label ?? 'OneVault'}
           </span>
