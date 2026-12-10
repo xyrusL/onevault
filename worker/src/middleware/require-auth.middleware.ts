@@ -56,6 +56,9 @@ export const requireAuth: MiddlewareHandler<AppBindings> = async (c, next) => {
   }
 
   c.set('userEmail', effectiveEmail);
+  if (session.jti) {
+    c.set('sessionJti', session.jti);
+  }
   await next();
 };
 

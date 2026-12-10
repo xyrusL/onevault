@@ -27,6 +27,7 @@ export type AppBindings = {
   Bindings: Env;
   Variables: {
     userEmail?: string;
+    sessionJti?: string;
   };
 };
 

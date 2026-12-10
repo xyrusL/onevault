@@ -104,7 +104,7 @@ export const MailAccountActivityModalContent: React.FC<
                   )}
                 </button>
               </div>
-              <p className="text-[11px] text-fg-muted leading-tight">
+              <p className="text-xs text-fg-muted leading-tight">
                 {isVault ? (
                   <span className="text-cyan-400 font-medium">Routes directly to Vault Inbox</span>
                 ) : (
@@ -148,7 +148,7 @@ export const MailAccountActivityModalContent: React.FC<
         </div>
 
         {/* Timestamp & Account Stats Bar — Clean text without redundant icons */}
-        <div className="flex items-center gap-3 pt-1 border-t border-subtle text-[11px] text-fg-muted flex-wrap">
+        <div className="flex items-center gap-3 pt-1 border-t border-subtle text-xs text-fg-muted flex-wrap">
           <span>
             Created: <span className="font-mono text-fg-secondary">{account.createdDate}</span>
           </span>
@@ -182,7 +182,7 @@ export const MailAccountActivityModalContent: React.FC<
         {tags.length === 0 ? (
           <div className="rounded-lg border border-dashed border-subtle bg-elevated/40 p-3 text-center text-xs text-fg-muted">
             <p>No service tags generated yet for this email address.</p>
-            <p className="mt-1 text-[11px] text-fg-subtle">
+            <p className="mt-1 text-xs text-fg-subtle">
               When sign-up or incoming emails arrive (e.g. from GitHub, Roblox, Facebook),
               the algorithm will automatically identify the platform, generate tags, and make
               it searchable!
@@ -201,7 +201,7 @@ export const MailAccountActivityModalContent: React.FC<
               }`}
             >
               <span>All Services</span>
-              <span className="font-mono text-[10px] opacity-75">
+              <span className="font-mono text-xs opacity-75">
                 ({activityItems.length})
               </span>
             </button>
@@ -242,7 +242,7 @@ export const MailAccountActivityModalContent: React.FC<
             <button
               type="button"
               onClick={() => setSelectedTagId(null)}
-              className="text-[11px] text-sky-400 hover:underline cursor-pointer"
+              className="text-xs text-sky-400 hover:underline cursor-pointer"
             >
               Clear tag filter
             </button>
@@ -253,7 +253,7 @@ export const MailAccountActivityModalContent: React.FC<
           <div className="rounded-xl border border-default bg-surface p-6 sm:p-8 text-center text-xs text-fg-muted">
             <EnvelopeSimple size={24} weight="duotone" className="mx-auto mb-2 text-fg-subtle" />
             <p className="font-medium text-fg-secondary">No inbound activity recorded yet</p>
-            <p className="mt-1 text-[11px] text-fg-subtle max-w-sm mx-auto">
+            <p className="mt-1 text-xs text-fg-subtle max-w-sm mx-auto">
               Any email sent to <span className="font-mono text-fg-muted">{account.email}</span>{' '}
               will be logged here and tagged automatically.
             </p>
@@ -303,7 +303,7 @@ export const MailAccountActivityModalContent: React.FC<
                           <span className="truncate text-xs font-semibold text-fg-primary">
                             {act.senderName || act.sender}
                           </span>
-                          <span className="truncate text-[10px] font-mono text-fg-muted">
+                          <span className="truncate text-xs font-mono text-fg-muted">
                             &lt;{act.sender}&gt;
                           </span>
                         </div>
@@ -312,7 +312,7 @@ export const MailAccountActivityModalContent: React.FC<
                           {act.subject || '(No subject)'}
                         </p>
 
-                        <div className="flex items-center gap-2 pt-0.5 text-[10px] text-fg-muted">
+                        <div className="flex items-center gap-2 pt-0.5 text-xs text-fg-muted">
                           <span>
                             {act.receivedDate} · {act.receivedTime}
                           </span>

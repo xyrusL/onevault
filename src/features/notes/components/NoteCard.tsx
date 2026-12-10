@@ -59,7 +59,7 @@ export const NoteCard: React.FC<NoteCardProps> = ({
       {/* Top Header: Date, Pin Button, Edit Quick Icon, and 3-dots Menu */}
       <div>
         <div className="flex items-center justify-between pb-2 border-b border-current/10">
-          <span className="font-mono text-[11px] font-semibold opacity-75">
+          <span className="font-mono text-xs font-semibold opacity-75">
             {formattedDate}
           </span>
 
@@ -173,21 +173,21 @@ export const NoteCard: React.FC<NoteCardProps> = ({
             {note.tags.slice(0, 3).map((tag, idx) => (
               <span
                 key={idx}
-                className="inline-flex items-center gap-1 rounded-md bg-black/10 dark:bg-white/10 px-1.5 py-0.5 text-[10px] font-medium"
+                className="inline-flex items-center gap-1 rounded-md bg-black/10 dark:bg-white/10 px-1.5 py-0.5 text-xs font-medium"
               >
                 <Tag size={10} />
                 <span>{tag}</span>
               </span>
             ))}
             {note.tags.length > 3 && (
-              <span className="text-[10px] opacity-60">
+              <span className="text-xs opacity-60">
                 +{note.tags.length - 3}
               </span>
             )}
           </div>
         )}
 
-        <div className="flex items-center justify-between text-[11px] opacity-75 font-medium">
+        <div className="flex items-center justify-between text-xs opacity-75 font-medium">
           {/* Timestamp */}
           <span className="inline-flex items-center gap-1">
             <Clock size={12} weight="bold" />
@@ -203,7 +203,7 @@ export const NoteCard: React.FC<NoteCardProps> = ({
                 onFilterByFolder(note.folderId || '__none__');
               }
             }}
-            className="inline-flex items-center gap-1 rounded-full bg-black/10 dark:bg-white/10 px-2 py-0.5 text-[10px] font-medium hover:bg-black/20 dark:hover:bg-white/20 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1 rounded-full bg-black/10 dark:bg-white/10 px-2 py-0.5 text-xs font-medium hover:bg-black/20 dark:hover:bg-white/20 transition-colors cursor-pointer"
           >
             <FolderSimple size={11} weight={note.folderName ? 'fill' : 'regular'} />
             <span className="truncate max-w-24">{note.folderName || 'None'}</span>

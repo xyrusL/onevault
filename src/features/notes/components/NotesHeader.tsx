@@ -33,7 +33,7 @@ export const NotesHeader: React.FC<NotesHeaderProps> = ({
             <h1 className="font-display text-lg sm:text-xl font-semibold tracking-tight text-fg-primary">
               My Notes
             </h1>
-            <span className="font-mono text-[11px] font-semibold px-2 py-0.5 rounded-sm bg-surface-container border border-default text-primary tabular-nums">
+            <span className="font-mono text-xs font-semibold px-2 py-0.5 rounded-sm bg-surface-container border border-default text-primary tabular-nums">
               {totalNotesCount} {totalNotesCount === 1 ? 'note' : 'notes'}
             </span>
           </div>

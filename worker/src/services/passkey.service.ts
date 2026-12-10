@@ -183,6 +183,64 @@ export const passkeyService = {
   },
 
   /**
+   * Rename a registered passkey
+   */
+  async renamePasskey(env: Env, credentialId: string, name: string): Promise<PasskeyRecord> {
+    if (!env.DB) throw new HttpError(500, 'Database is not bound.');
+    await this.ensureSchema(env);
+
+    const trimmed = name.trim();
+    if (!trimmed) {
+      throw new HttpError(400, 'Passkey name cannot be empty.');
+    }
+
+    const res = await env.DB.prepare(
+      `UPDATE passkeys SET name = ? WHERE id = ?`
+    )
+      .bind(trimmed, credentialId)
+      .run();
+
+    if (!res.meta.changes) {
+      throw new HttpError(404, 'Passkey not found.');
+    }
+
+    const row = await env.DB.prepare(
+      `SELECT id, user_id, name, device_type, backed_up, transports, aaguid, user_agent, created_at, last_used_at
+       FROM passkeys WHERE id = ?`
+    )
+      .bind(credentialId)
+      .first<{
+        id: string;
+        user_id: string;
+        name: string;
+        device_type: string | null;
+        backed_up: number;
+        transports: string | null;
+        aaguid: string | null;
+        user_agent: string | null;
+        created_at: string;
+        last_used_at: string | null;
+      }>();
+
+    if (!row) {
+      throw new HttpError(404, 'Passkey not found.');
+    }
+
+    return {
+      id: row.id,
+      userId: row.user_id,
+      name: row.name,
+      deviceType: row.device_type || undefined,
+      backedUp: Boolean(row.backed_up),
+      transports: row.transports ? JSON.parse(row.transports) : undefined,
+      aaguid: row.aaguid || undefined,
+      userAgent: row.user_agent || undefined,
+      createdAt: row.created_at,
+      lastUsedAt: row.last_used_at || null,
+    };
+  },
+
+  /**
    * Delete / Revoke a specific passkey
    */
   async deletePasskey(env: Env, _userEmail: string, credentialId: string): Promise<boolean> {

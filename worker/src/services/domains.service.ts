@@ -1,10 +1,23 @@
 import { cfFetch } from '../lib/cloudflare-api';
+import { classifyDnsRecord, computeCategoryCounts, type CategoryCounts } from '../lib/dns-classification';
+import { validateDnsRecord } from '../lib/dns-validation';
+import {
+  normalizeCfRecord,
+  readCachedZoneRecords,
+  readRecentDnsAuditEntries,
+  writeCachedZoneRecords,
+  writeDnsAuditEntry,
+  type CfDnsRecordRaw,
+} from '../lib/domains-cache';
 import { HttpError } from '../lib/http-error';
+import { type MailHealthSummary } from '../lib/mail-health';
 import type {
   CreateDomainInput,
   CreateRecordInput,
+  DnsAuditEntryDto,
   DnsRecordType,
   DomainRecordDto,
+  DomainRecordsResponseDto,
   DomainSummaryDto,
   UpdateRecordInput,
 } from '../types/domains.types';
@@ -114,6 +127,29 @@ export const domainsService = {
           updated_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
         )
       `).run();
+      await env.DB.prepare(`
+        CREATE TABLE IF NOT EXISTS domain_records_cache (
+          zone_key TEXT PRIMARY KEY,
+          zone_id TEXT,
+          records_json TEXT NOT NULL,
+          counts_json TEXT NOT NULL,
+          fetched_at TEXT NOT NULL
+        )
+      `).run();
+      await env.DB.prepare(`
+        CREATE TABLE IF NOT EXISTS domain_dns_audit (
+          id TEXT PRIMARY KEY,
+          created_at TEXT NOT NULL,
+          zone_name TEXT NOT NULL,
+          record_id TEXT,
+          record_name TEXT NOT NULL,
+          record_type TEXT NOT NULL,
+          action TEXT NOT NULL,
+          before_json TEXT,
+          after_json TEXT,
+          actor TEXT NOT NULL
+        )
+      `).run();
     } catch {
       // Ignore if database execution errors
     }
@@ -194,12 +230,45 @@ export const domainsService = {
       // Ignore
     }
 
+    // Collect cached counts & fetchedAt from domain_records_cache
+    const cachedSummaryMap = new Map<
+      string,
+      { counts: CategoryCounts; fetchedAt: string; subdomains: number }
+    >();
+    try {
+      const { results: cacheRows } = await env.DB.prepare(
+        'SELECT zone_key, records_json, fetched_at FROM domain_records_cache'
+      ).all<{ zone_key: string; records_json: string; fetched_at: string }>();
+      for (const row of cacheRows || []) {
+        try {
+          const recs = JSON.parse(row.records_json) as DomainRecordDto[];
+          const counts = computeCategoryCounts(recs);
+          const subs = new Set<string>();
+          for (const r of recs) {
+            if (r.subdomain && r.subdomain !== '@') {
+              subs.add(r.subdomain.toLowerCase());
+            }
+          }
+          cachedSummaryMap.set(row.zone_key.toLowerCase(), {
+            counts,
+            fetchedAt: row.fetched_at,
+            subdomains: subs.size,
+          });
+        } catch {
+          // Ignore malformed cache row
+        }
+      }
+    } catch {
+      // Ignore
+    }
+
     const domainMap = new Map<string, DomainSummaryDto>();
 
     // 1. Add Cloudflare Zones
     for (const z of cfZones) {
       const name = z.name.toLowerCase();
       const stats = recordCounts.get(name);
+      const cached = cachedSummaryMap.get(name);
       domainMap.set(name, {
         id: z.id,
         name,
@@ -207,8 +276,10 @@ export const domainsService = {
         nameServers: z.name_servers && z.name_servers.length > 0
           ? z.name_servers
           : ['felicity.ns.cloudflare.com', 'noor.ns.cloudflare.com'],
-        recordCount: stats?.total ?? 0,
-        subdomainCount: stats?.subdomains.size ?? 0,
+        recordCount: cached ? cached.counts.total : (stats?.total ?? 0),
+        subdomainCount: cached ? cached.subdomains : (stats?.subdomains.size ?? 0),
+        counts: cached?.counts,
+        fetchedAt: cached?.fetchedAt ?? null,
         source: 'cloudflare',
         createdAt: z.created_on,
       });
@@ -218,6 +289,7 @@ export const domainsService = {
     for (const row of customRows) {
       const name = row.name.toLowerCase();
       const stats = recordCounts.get(name);
+      const cached = cachedSummaryMap.get(name);
       const existing = domainMap.get(name);
 
       let ns: string[] = ['ns1.cloudflare.com', 'ns2.cloudflare.com'];
@@ -230,16 +302,20 @@ export const domainsService = {
       }
 
       if (existing) {
-        existing.recordCount = Math.max(existing.recordCount, stats?.total ?? 0);
-        existing.subdomainCount = Math.max(existing.subdomainCount, stats?.subdomains.size ?? 0);
+        if (!cached) {
+          existing.recordCount = Math.max(existing.recordCount, stats?.total ?? 0);
+          existing.subdomainCount = Math.max(existing.subdomainCount, stats?.subdomains.size ?? 0);
+        }
       } else {
         domainMap.set(name, {
           id: row.id,
           name,
           status: row.status || 'active',
           nameServers: ns,
-          recordCount: stats?.total ?? 0,
-          subdomainCount: stats?.subdomains.size ?? 0,
+          recordCount: cached ? cached.counts.total : (stats?.total ?? 0),
+          subdomainCount: cached ? cached.subdomains : (stats?.subdomains.size ?? 0),
+          counts: cached?.counts,
+          fetchedAt: cached?.fetchedAt ?? null,
           source: 'local',
           createdAt: row.created_at,
         });
@@ -411,188 +487,216 @@ export const domainsService = {
     }
   },
 
-  /** Lists all DNS records & subdomains for a domain */
-  async listRecords(env: Env, domainNameInput: string): Promise<DomainRecordDto[]> {
+  /** Fetches fresh DNS records from Cloudflare (or D1 fallback) and updates D1 cache */
+  async refreshRecordsFromSource(
+    env: Env,
+    domainNameInput: string
+  ): Promise<DomainRecordsResponseDto> {
     await this.ensureTables(env);
     const domainName = cleanDomainName(domainNameInput);
-
-    // Find zoneId if any
     const zoneId = await this.resolveZoneId(env, domainName);
 
-    // 1. Try to fetch from Cloudflare if zoneId is available
+    let records: DomainRecordDto[] | null = null;
+
     if (zoneId) {
       try {
-        const cfRecords = await cfFetch<CfDnsRecord[]>(
+        const cfRecords = await cfFetch<CfDnsRecordRaw[]>(
           env,
-          `/zones/${zoneId}/dns_records?per_page=100`
+          `/zones/${zoneId}/dns_records?per_page=500`
         );
-        if (Array.isArray(cfRecords) && cfRecords.length > 0) {
-          return cfRecords.map((r) => {
-            let subdomain = '@';
-            const lowerName = r.name.toLowerCase();
-            if (lowerName === domainName) {
-              subdomain = '@';
-            } else if (lowerName.endsWith(`.${domainName}`)) {
-              subdomain = lowerName.slice(0, lowerName.length - domainName.length - 1);
-            } else {
-              subdomain = lowerName;
-            }
-
-            const lowerContent = r.content.toLowerCase();
-            const isLocked = Boolean(
-              r.locked ||
-              r.meta?.auto_added ||
-              r.meta?.managed_by_apps ||
-              (r.type === 'MX' && lowerContent.includes('.mx.cloudflare.net')) ||
-              (r.type === 'TXT' && lowerContent.includes('spf.mx.cloudflare.net')) ||
-              lowerContent.includes('cf-email-verification') ||
-              lowerName.includes('_cf-custom-hostname') ||
-              (r.type === 'NS' && lowerContent.includes('.ns.cloudflare.net'))
-            );
-
-            return {
-              id: r.id,
-              domainName,
-              zoneId: zoneId || undefined,
-              subdomain,
-              name: r.name,
-              type: r.type as DnsRecordType,
-              content: r.content,
-              priority: r.priority,
-              ttl: r.ttl ?? 1,
-              proxied: Boolean(r.proxied),
-              comment: r.comment || null,
-              cfRecordId: r.id,
-              locked: isLocked,
-              createdAt: r.created_on,
-              updatedAt: r.modified_on,
-            };
-          });
+        if (Array.isArray(cfRecords)) {
+          records = cfRecords.map((r) => normalizeCfRecord(r, domainName, zoneId));
         }
       } catch {
-        // Fallback to D1 records on Cloudflare auth or DNS permission error
+        // Fallback to D1 below
       }
     }
 
-    // 2. Fetch from D1 domain_dns_records
-    const { results } = await env.DB.prepare(
-      'SELECT * FROM domain_dns_records WHERE domain_name = ? ORDER BY type ASC, subdomain ASC'
-    )
-      .bind(domainName)
-      .all<DomainDnsRecordRow>();
+    if (!records) {
+      const { results } = await env.DB.prepare(
+        'SELECT * FROM domain_dns_records WHERE domain_name = ? ORDER BY type ASC, subdomain ASC'
+      )
+        .bind(domainName)
+        .all<DomainDnsRecordRow>();
 
-    if (results && results.length > 0) {
-      return results.map((r) => ({
-        id: r.id,
-        domainName: r.domain_name,
-        zoneId: r.zone_id || undefined,
-        subdomain: r.subdomain,
-        name: r.name,
-        type: r.type as DnsRecordType,
-        content: r.content,
-        ttl: r.ttl,
-        proxied: Boolean(r.proxied),
-        comment: r.comment,
-        cfRecordId: r.cf_record_id,
-        createdAt: r.created_at,
-        updatedAt: r.updated_at,
-      }));
+      if (results && results.length > 0) {
+        records = results.map((r) => ({
+          id: r.id,
+          domainName: r.domain_name,
+          zoneId: r.zone_id || undefined,
+          subdomain: r.subdomain,
+          name: r.name,
+          type: r.type as DnsRecordType,
+          content: r.content,
+          priority: r.priority ?? undefined,
+          ttl: r.ttl,
+          proxied: Boolean(r.proxied),
+          category: classifyDnsRecord({
+            name: r.name,
+            subdomain: r.subdomain,
+            type: r.type,
+            content: r.content,
+          }),
+          locked: false,
+          lockReason: null,
+          comment: r.comment,
+          cfRecordId: r.cf_record_id,
+          createdAt: r.created_at,
+          updatedAt: r.updated_at,
+        }));
+      } else {
+        records = [];
+      }
     }
 
-    // 3. If no records exist at all yet in D1, seed standard starter records for the website!
-    const now = new Date().toISOString();
-    const apexId = crypto.randomUUID();
-    const wwwId = crypto.randomUUID();
+    const cached = await writeCachedZoneRecords(env, domainName, zoneId, records);
+    return {
+      records: cached.records,
+      counts: cached.counts,
+      fetchedAt: cached.fetchedAt,
+      mailHealth: cached.mailHealth,
+      stale: false,
+    };
+  },
 
-    const defaultRecords: DomainRecordDto[] = [
-      {
-        id: apexId,
-        domainName,
-        zoneId: zoneId || undefined,
-        subdomain: '@',
-        name: domainName,
-        type: 'A',
-        content: '192.0.2.1',
-        ttl: 1,
-        proxied: true,
-        comment: 'Primary apex web server',
-        createdAt: now,
-        updatedAt: now,
-      },
-      {
-        id: wwwId,
-        domainName,
-        zoneId: zoneId || undefined,
-        subdomain: 'www',
-        name: `www.${domainName}`,
-        type: 'CNAME',
-        content: domainName,
-        ttl: 1,
-        proxied: true,
-        comment: 'Standard www subdomain',
-        createdAt: now,
-        updatedAt: now,
-      },
-    ];
+  /** Returns cached records immediately if present (stale-while-revalidate), or fetches fresh */
+  async listRecordsResponse(
+    env: Env,
+    domainNameInput: string,
+    forceRefresh = false
+  ): Promise<DomainRecordsResponseDto> {
+    await this.ensureTables(env);
+    const domainName = cleanDomainName(domainNameInput);
 
+    if (!forceRefresh) {
+      const cached = await readCachedZoneRecords(env, domainName);
+      if (cached) {
+        return {
+          records: cached.records,
+          counts: cached.counts,
+          fetchedAt: cached.fetchedAt,
+          mailHealth: cached.mailHealth,
+          stale: true,
+        };
+      }
+    }
+
+    return this.refreshRecordsFromSource(env, domainName);
+  },
+
+  /** Lists all DNS records & subdomains for a domain */
+  async listRecords(env: Env, domainNameInput: string): Promise<DomainRecordDto[]> {
+    const res = await this.listRecordsResponse(env, domainNameInput, false);
+    return res.records;
+  },
+
+  /** Computes mail health for a zone from cached records */
+  async getMailHealth(
+    env: Env,
+    domainNameInput: string
+  ): Promise<MailHealthSummary> {
+    const res = await this.listRecordsResponse(env, domainNameInput, false);
+    return res.mailHealth;
+  },
+
+  /** Lists recent DNS changes from the audit table */
+  async listRecentChanges(
+    env: Env,
+    limit = 10,
+    zoneName?: string
+  ): Promise<DnsAuditEntryDto[]> {
+    await this.ensureTables(env);
+    return readRecentDnsAuditEntries(env, limit, zoneName);
+  },
+
+  /** Public DNS lookup via Cloudflare DoH to verify propagation */
+  async verifyDnsPropagation(
+    _env: Env,
+    name: string,
+    type: string,
+    expectedContent?: string
+  ): Promise<{ live: boolean; answers: string[] }> {
     try {
-      await env.DB.prepare(
-        `INSERT INTO domain_dns_records (id, domain_name, zone_id, subdomain, name, type, content, ttl, proxied, comment, created_at, updated_at)
-         VALUES (?, ?, ?, '@', ?, 'A', '192.0.2.1', 1, 1, 'Primary apex web server', ?, ?)`
-      )
-        .bind(apexId, domainName, zoneId, domainName, now, now)
-        .run();
-
-      await env.DB.prepare(
-        `INSERT INTO domain_dns_records (id, domain_name, zone_id, subdomain, name, type, content, ttl, proxied, comment, created_at, updated_at)
-         VALUES (?, ?, ?, 'www', ?, 'CNAME', ?, 1, 1, 'Standard www subdomain', ?, ?)`
-      )
-        .bind(wwwId, domainName, zoneId, `www.${domainName}`, domainName, now, now)
-        .run();
+      const url = `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(
+        name
+      )}&type=${encodeURIComponent(type.toUpperCase())}`;
+      const res = await fetch(url, {
+        headers: { Accept: 'application/dns-json' },
+      });
+      if (!res.ok) return { live: false, answers: [] };
+      const data = (await res.json().catch(() => null)) as {
+        Answer?: Array<{ data: string }>;
+      } | null;
+      const answers = (data?.Answer || []).map((a) =>
+        a.data.replace(/^"|"$/g, '').replace(/\.$/, '').trim()
+      );
+      if (!expectedContent) {
+        return { live: answers.length > 0, answers };
+      }
+      const normExpected = expectedContent.replace(/^"|"$/g, '').replace(/\.$/, '').trim().toLowerCase();
+      const matched = answers.some((ans) => ans.toLowerCase().includes(normExpected));
+      return { live: matched, answers };
     } catch {
-      // Ignore background insert error
+      return { live: false, answers: [] };
     }
-
-    return defaultRecords;
   },
 
   /** Creates a new subdomain or DNS record */
   async createRecord(
     env: Env,
     domainNameInput: string,
-    input: CreateRecordInput
+    input: CreateRecordInput,
+    actor = 'admin'
   ): Promise<DomainRecordDto> {
     await this.ensureTables(env);
     const domainName = cleanDomainName(domainNameInput);
+    const currentRes = await this.listRecordsResponse(env, domainName, false);
 
-    let subdomain = (input.subdomain || '@').trim().toLowerCase();
-    if (subdomain !== '@') {
-      subdomain = subdomain.replace(/^\.+|\.+$/g, '');
-      if (!SUBDOMAIN_PATTERN.test(subdomain)) {
-        throw new HttpError(
-          400,
-          `Subdomain "${subdomain}" may only contain lowercase letters, numbers, and hyphens.`
-        );
-      }
-    }
-
-    const fullName = subdomain === '@' ? domainName : `${subdomain}.${domainName}`;
     const recordType = (input.type || 'A').toUpperCase() as DnsRecordType;
-    const content = input.content.trim();
-    if (!content) {
-      throw new HttpError(400, 'Content (target IP or hostname) is required.');
+    const proxied = ['A', 'AAAA', 'CNAME'].includes(recordType)
+      ? input.proxied !== undefined
+        ? Boolean(input.proxied)
+        : true
+      : false;
+    const ttl = proxied ? 1 : (input.ttl ?? 1);
+    const priority = ['MX', 'SRV', 'URI'].includes(recordType)
+      ? Number(input.priority ?? 10)
+      : undefined;
+
+    const validation = validateDnsRecord(
+      {
+        domainName,
+        subdomain: input.subdomain || '@',
+        type: recordType,
+        content: input.content || '',
+        priority,
+        ttl,
+        proxied,
+        comment: input.comment,
+      },
+      currentRes.records
+    );
+
+    if (!validation.valid) {
+      const firstErr = Object.values(validation.fieldErrors)[0] || 'Invalid DNS record.';
+      throw new HttpError(400, firstErr, {
+        code: 'VALIDATION_ERROR',
+        details: JSON.stringify(validation.fieldErrors),
+      });
     }
 
-    const ttl = input.ttl ?? 1;
-    const proxied = input.proxied !== undefined ? Boolean(input.proxied) : true;
-    const comment = input.comment?.trim() || null;
+    const subdomain = validation.normalizedSubdomain;
+    const fullName = validation.fullName;
+    const content = input.content.trim();
+    const comment = validation.sanitizedComment;
 
-    // Look up zoneId
     const zoneId = await this.resolveZoneId(env, domainName);
 
-    let cfRecordId: string | null = null;
+    let createdDto: DomainRecordDto;
+    const now = new Date().toISOString();
+
     if (zoneId) {
-      const cfRecord = await cfFetch<CfDnsRecord>(
+      const cfRecord = await cfFetch<CfDnsRecordRaw>(
         env,
         `/zones/${zoneId}/dns_records`,
         {
@@ -601,27 +705,48 @@ export const domainsService = {
             type: recordType,
             name: fullName,
             content,
-            priority: ['MX', 'SRV', 'URI'].includes(recordType) ? (input.priority ?? 10) : undefined,
-            ttl: proxied ? 1 : ttl,
-            proxied: ['A', 'AAAA', 'CNAME'].includes(recordType) ? proxied : false,
+            priority,
+            ttl,
+            proxied,
             comment: comment || undefined,
           }),
         }
       );
-      if (cfRecord?.id) {
-        cfRecordId = cfRecord.id;
-      }
+      createdDto = normalizeCfRecord(cfRecord, domainName, zoneId);
+    } else {
+      const newId = crypto.randomUUID();
+      createdDto = {
+        id: newId,
+        domainName,
+        zoneId: undefined,
+        subdomain,
+        name: fullName,
+        type: recordType,
+        content,
+        priority,
+        ttl,
+        proxied,
+        category: classifyDnsRecord({
+          name: fullName,
+          subdomain,
+          type: recordType,
+          content,
+        }),
+        locked: false,
+        lockReason: null,
+        comment,
+        cfRecordId: null,
+        createdAt: now,
+        updatedAt: now,
+      };
     }
-
-    const newId = cfRecordId || crypto.randomUUID();
-    const now = new Date().toISOString();
 
     await env.DB.prepare(
       `INSERT INTO domain_dns_records (id, domain_name, zone_id, subdomain, name, type, content, ttl, proxied, comment, cf_record_id, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
       .bind(
-        newId,
+        createdDto.id,
         domainName,
         zoneId,
         subdomain,
@@ -631,28 +756,30 @@ export const domainsService = {
         ttl,
         proxied ? 1 : 0,
         comment,
-        cfRecordId,
-        now,
-        now
+        createdDto.cfRecordId || null,
+        createdDto.createdAt || now,
+        createdDto.updatedAt || now
       )
       .run()
       .catch(() => undefined);
 
-    return {
-      id: newId,
-      domainName,
-      zoneId: zoneId || undefined,
-      subdomain,
-      name: fullName,
-      type: recordType,
-      content,
-      ttl,
-      proxied,
-      comment,
-      cfRecordId,
-      createdAt: now,
-      updatedAt: now,
-    };
+    // Update D1 cache immediately & log audit entry
+    await writeCachedZoneRecords(env, domainName, zoneId, [
+      ...currentRes.records,
+      createdDto,
+    ]);
+    await writeDnsAuditEntry(env, {
+      zoneName: domainName,
+      recordId: createdDto.id,
+      recordName: createdDto.name,
+      recordType: createdDto.type,
+      action: 'create',
+      before: null,
+      after: createdDto,
+      actor,
+    });
+
+    return createdDto;
   },
 
   /** Updates an existing DNS record / subdomain */
@@ -660,10 +787,19 @@ export const domainsService = {
     env: Env,
     domainNameInput: string,
     recordId: string,
-    input: UpdateRecordInput
+    input: UpdateRecordInput,
+    actor = 'admin'
   ): Promise<DomainRecordDto> {
     await this.ensureTables(env);
     const domainName = cleanDomainName(domainNameInput);
+    const currentRes = await this.listRecordsResponse(env, domainName, false);
+    const cachedExisting = currentRes.records.find(
+      (r) => r.id === recordId || r.cfRecordId === recordId
+    );
+
+    if (cachedExisting?.locked) {
+      throw new HttpError(403, cachedExisting.lockReason || 'Managed by Cloudflare. Read only.');
+    }
 
     const existing = await env.DB.prepare(
       'SELECT * FROM domain_dns_records WHERE (id = ? OR cf_record_id = ?) AND domain_name = ?'
@@ -671,38 +807,113 @@ export const domainsService = {
       .bind(recordId, recordId, domainName)
       .first<DomainDnsRecordRow>();
 
-    const recordType = (input.type || existing?.type || 'A').toUpperCase() as DnsRecordType;
-    let subdomain = input.subdomain !== undefined ? input.subdomain.trim().toLowerCase() : (existing?.subdomain || '@');
-    if (subdomain !== '@') {
-      subdomain = subdomain.replace(/^\.+|\.+$/g, '');
+    const recordType = (
+      input.type || cachedExisting?.type || existing?.type || 'A'
+    ).toUpperCase() as DnsRecordType;
+    const rawSubdomain =
+      input.subdomain !== undefined
+        ? input.subdomain
+        : cachedExisting?.subdomain || existing?.subdomain || '@';
+    const content =
+      input.content !== undefined
+        ? input.content.trim()
+        : cachedExisting?.content || existing?.content || '';
+    const proxied = ['A', 'AAAA', 'CNAME'].includes(recordType)
+      ? input.proxied !== undefined
+        ? Boolean(input.proxied)
+        : cachedExisting?.proxied ?? Boolean(existing?.proxied ?? 1)
+      : false;
+    const ttl = proxied
+      ? 1
+      : input.ttl !== undefined
+        ? input.ttl
+        : cachedExisting?.ttl ?? existing?.ttl ?? 1;
+    const priority = ['MX', 'SRV', 'URI'].includes(recordType)
+      ? input.priority !== undefined
+        ? Number(input.priority)
+        : cachedExisting?.priority ?? existing?.priority ?? 10
+      : undefined;
+    const commentInput =
+      input.comment !== undefined
+        ? input.comment
+        : cachedExisting?.comment ?? existing?.comment ?? null;
+
+    const validation = validateDnsRecord(
+      {
+        domainName,
+        subdomain: rawSubdomain,
+        type: recordType,
+        content,
+        priority,
+        ttl,
+        proxied,
+        comment: commentInput,
+        recordId,
+      },
+      currentRes.records
+    );
+
+    if (!validation.valid) {
+      const firstErr = Object.values(validation.fieldErrors)[0] || 'Invalid DNS record.';
+      throw new HttpError(400, firstErr, {
+        code: 'VALIDATION_ERROR',
+        details: JSON.stringify(validation.fieldErrors),
+      });
     }
-    const fullName = subdomain === '@' ? domainName : `${subdomain}.${domainName}`;
-    const content = input.content !== undefined ? input.content.trim() : (existing?.content || '');
-    const ttl = input.ttl !== undefined ? input.ttl : (existing?.ttl ?? 1);
-    const proxied = input.proxied !== undefined ? Boolean(input.proxied) : Boolean(existing?.proxied ?? 1);
-    const comment = input.comment !== undefined ? (input.comment?.trim() || null) : (existing?.comment ?? null);
+
+    const subdomain = validation.normalizedSubdomain;
+    const fullName = validation.fullName;
+    const comment = validation.sanitizedComment;
     const now = new Date().toISOString();
 
-    // Resolve Cloudflare zoneId and cfRecordId even if record was fetched directly from Cloudflare
-    const zoneId = existing?.zone_id || (await this.resolveZoneId(env, domainName));
-    const cfRecordId = existing?.cf_record_id || recordId;
+    const zoneId =
+      cachedExisting?.zoneId || existing?.zone_id || (await this.resolveZoneId(env, domainName));
+    const cfRecordId = cachedExisting?.cfRecordId || existing?.cf_record_id || recordId;
+
+    let updatedDto: DomainRecordDto;
     if (zoneId && cfRecordId) {
-      await cfFetch(env, `/zones/${zoneId}/dns_records/${cfRecordId}`, {
-        method: 'PATCH',
-        body: JSON.stringify({
-          type: recordType,
+      const cfRecord = await cfFetch<CfDnsRecordRaw>(
+        env,
+        `/zones/${zoneId}/dns_records/${cfRecordId}`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify({
+            type: recordType,
+            name: fullName,
+            content,
+            priority,
+            ttl,
+            proxied,
+            comment: comment || undefined,
+          }),
+        }
+      );
+      updatedDto = normalizeCfRecord(cfRecord, domainName, zoneId);
+    } else {
+      updatedDto = {
+        id: recordId,
+        domainName,
+        zoneId: zoneId || undefined,
+        subdomain,
+        name: fullName,
+        type: recordType,
+        content,
+        priority,
+        ttl,
+        proxied,
+        category: classifyDnsRecord({
           name: fullName,
+          subdomain,
+          type: recordType,
           content,
-          priority: ['MX', 'SRV', 'URI'].includes(recordType)
-            ? input.priority !== undefined
-              ? input.priority
-              : existing?.priority
-            : undefined,
-          ttl: proxied ? 1 : ttl,
-          proxied: ['A', 'AAAA', 'CNAME'].includes(recordType) ? proxied : false,
-          comment: comment || undefined,
         }),
-      });
+        locked: false,
+        lockReason: null,
+        comment,
+        cfRecordId,
+        createdAt: cachedExisting?.createdAt || existing?.created_at || now,
+        updatedAt: now,
+      };
     }
 
     await env.DB.prepare(
@@ -725,31 +936,44 @@ export const domainsService = {
       .run()
       .catch(() => undefined);
 
-    return {
-      id: recordId,
-      domainName,
-      zoneId: zoneId || undefined,
-      subdomain,
-      name: fullName,
-      type: recordType,
-      content,
-      ttl,
-      proxied,
-      comment,
-      cfRecordId,
-      createdAt: existing?.created_at || now,
-      updatedAt: now,
-    };
+    const nextList = currentRes.records.some((r) => r.id === recordId || r.cfRecordId === recordId)
+      ? currentRes.records.map((r) =>
+          r.id === recordId || r.cfRecordId === recordId ? updatedDto : r
+        )
+      : [...currentRes.records, updatedDto];
+    await writeCachedZoneRecords(env, domainName, zoneId, nextList);
+
+    await writeDnsAuditEntry(env, {
+      zoneName: domainName,
+      recordId: updatedDto.id,
+      recordName: updatedDto.name,
+      recordType: updatedDto.type,
+      action: 'update',
+      before: cachedExisting ?? null,
+      after: updatedDto,
+      actor,
+    });
+
+    return updatedDto;
   },
 
   /** Deletes a DNS record / subdomain */
   async deleteRecord(
     env: Env,
     domainNameInput: string,
-    recordId: string
+    recordId: string,
+    actor = 'admin'
   ): Promise<{ ok: boolean }> {
     await this.ensureTables(env);
     const domainName = cleanDomainName(domainNameInput);
+    const currentRes = await this.listRecordsResponse(env, domainName, false);
+    const cachedExisting = currentRes.records.find(
+      (r) => r.id === recordId || r.cfRecordId === recordId
+    );
+
+    if (cachedExisting?.locked) {
+      throw new HttpError(403, cachedExisting.lockReason || 'Managed by Cloudflare. Read only.');
+    }
 
     const existing = await env.DB.prepare(
       'SELECT zone_id, cf_record_id FROM domain_dns_records WHERE (id = ? OR cf_record_id = ?) AND domain_name = ?'
@@ -757,8 +981,9 @@ export const domainsService = {
       .bind(recordId, recordId, domainName)
       .first<{ zone_id: string | null; cf_record_id: string | null }>();
 
-    const zoneId = existing?.zone_id || (await this.resolveZoneId(env, domainName));
-    const cfRecordId = existing?.cf_record_id || recordId;
+    const zoneId =
+      cachedExisting?.zoneId || existing?.zone_id || (await this.resolveZoneId(env, domainName));
+    const cfRecordId = cachedExisting?.cfRecordId || existing?.cf_record_id || recordId;
 
     if (zoneId && cfRecordId) {
       try {
@@ -768,7 +993,6 @@ export const domainsService = {
           { method: 'DELETE' }
         );
       } catch (err) {
-        // Ignore 404 if record was only stored locally in D1 or already removed in Cloudflare
         if (!(err instanceof HttpError && err.status === 404)) {
           throw err;
         }
@@ -781,6 +1005,24 @@ export const domainsService = {
       .bind(recordId, cfRecordId, domainName)
       .run()
       .catch(() => undefined);
+
+    const nextList = currentRes.records.filter(
+      (r) => r.id !== recordId && r.cfRecordId !== recordId
+    );
+    await writeCachedZoneRecords(env, domainName, zoneId, nextList);
+
+    if (cachedExisting) {
+      await writeDnsAuditEntry(env, {
+        zoneName: domainName,
+        recordId: cachedExisting.id,
+        recordName: cachedExisting.name,
+        recordType: cachedExisting.type,
+        action: 'delete',
+        before: cachedExisting,
+        after: null,
+        actor,
+      });
+    }
 
     return { ok: true };
   },

@@ -101,7 +101,7 @@ export const MailInboxMessageViewer: React.FC<MailInboxMessageViewerProps> = ({
               <button
                 type="button"
                 onClick={() => setRenderMode('formatted')}
-                className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium leading-none cursor-pointer ${
+                className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium leading-none cursor-pointer ${
                   renderMode === 'formatted'
                     ? 'bg-accent text-accent-fg font-semibold'
                     : 'text-fg-secondary hover:text-fg-primary'
@@ -113,7 +113,7 @@ export const MailInboxMessageViewer: React.FC<MailInboxMessageViewerProps> = ({
               <button
                 type="button"
                 onClick={() => setRenderMode('text')}
-                className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium leading-none cursor-pointer ${
+                className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium leading-none cursor-pointer ${
                   renderMode === 'text'
                     ? 'bg-accent text-accent-fg font-semibold'
                     : 'text-fg-secondary hover:text-fg-primary'
@@ -125,7 +125,7 @@ export const MailInboxMessageViewer: React.FC<MailInboxMessageViewerProps> = ({
               <button
                 type="button"
                 onClick={() => setRenderMode('raw')}
-                className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium leading-none cursor-pointer ${
+                className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium leading-none cursor-pointer ${
                   renderMode === 'raw'
                     ? 'bg-accent text-accent-fg font-semibold'
                     : 'text-fg-secondary hover:text-fg-primary'
@@ -153,7 +153,7 @@ export const MailInboxMessageViewer: React.FC<MailInboxMessageViewerProps> = ({
             <span className="font-semibold text-fg-primary">{message.senderName}</span>{' '}
             <span className="font-mono text-fg-muted">&lt;{message.sender}&gt;</span>
           </div>
-          <span className="font-mono text-[11px] text-fg-muted shrink-0">
+          <span className="font-mono text-xs text-fg-muted shrink-0">
             {message.receivedDate} | {message.receivedTime}
           </span>
         </div>

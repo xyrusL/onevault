@@ -45,7 +45,7 @@ export const MailFolderDetailHeader: React.FC<MailFolderDetailHeaderProps> = ({
             <h2 className={`font-display text-sm font-semibold truncate leading-tight ${theme.domainTextClass}`}>
               {title}
             </h2>
-            <span className={`text-[11px] font-medium px-2 py-0.5 rounded-sm border ${theme.badgeClass}`}>
+            <span className={`text-xs font-medium px-2 py-0.5 rounded-sm border ${theme.badgeClass}`}>
               {folder.isRoot ? 'Root Domain' : 'Subdomain Folder'}
             </span>
           </div>

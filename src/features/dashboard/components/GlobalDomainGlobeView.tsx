@@ -839,7 +839,7 @@ export const GlobalDomainGlobeView: React.FC<GlobalDomainGlobeViewProps> = ({
               <h2 className="font-display text-sm sm:text-base font-bold tracking-tight text-white">
                 Global Edge Domain Command Center
               </h2>
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 text-[10px] font-mono font-semibold text-emerald-400">
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 text-xs font-mono font-semibold text-emerald-400">
                 <Broadcast size={11} weight="bold" className="animate-pulse" />
                 Live Edge: {globalEdge.viewerColo} ({globalEdge.viewerCity}, {globalEdge.viewerCountry}) · {globalEdge.httpProtocol}
               </span>
@@ -848,7 +848,7 @@ export const GlobalDomainGlobeView: React.FC<GlobalDomainGlobeViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setIsThreatModalOpen(true)}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 px-2.5 py-0.5 text-[10px] font-mono font-bold text-red-400 cursor-pointer transition-colors"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 px-2.5 py-0.5 text-xs font-mono font-bold text-red-400 cursor-pointer transition-colors"
                   >
                     <span className="h-1.5 w-1.5 rounded-full bg-red-500 animate-ping" />
                     LIVE ATTACK: {globalEdge.securityTelemetry.liveAttackCount} Active ({globalEdge.securityTelemetry.totalRequests7d.toLocaleString()} reqs)
@@ -857,20 +857,20 @@ export const GlobalDomainGlobeView: React.FC<GlobalDomainGlobeViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setIsThreatModalOpen(true)}
-                    className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-mono font-bold text-emerald-400 cursor-pointer transition-colors"
+                    className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 px-2 py-0.5 text-xs font-mono font-bold text-emerald-400 cursor-pointer transition-colors"
                   >
                     <ShieldCheck size={11} weight="bold" />
                     Cloudflare Live: Clean · 0 Active Attacks (7D: {globalEdge.securityTelemetry.totalThreats7d} Mitigated)
                   </button>
                 )
               ) : (
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 text-[10px] font-mono font-medium text-emerald-300">
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 text-xs font-mono font-medium text-emerald-300">
                   <ShieldCheck size={11} weight="bold" />
                   Free Tier Safe · 0 Extra Calls
                 </span>
               )}
             </div>
-            <p className="text-[11px] font-mono text-zinc-400 mt-0.5">
+            <p className="text-xs font-mono text-zinc-400 mt-0.5">
               Live Cloudflare Anycast Satellite Earth · Client-side WebGL (no polling overhead) · Drag to rotate or click any node
             </p>
           </div>
@@ -903,7 +903,7 @@ export const GlobalDomainGlobeView: React.FC<GlobalDomainGlobeViewProps> = ({
                 ? 'Domain Scope: All'
                 : 'Change Domain'}
             </span>
-            <span className="inline-flex items-center justify-center rounded-md bg-white/[0.07] border border-white/10 px-1.5 py-0.5 text-[10px] font-bold text-zinc-200 leading-none">
+            <span className="inline-flex items-center justify-center rounded-md bg-white/[0.07] border border-white/10 px-1.5 py-0.5 text-xs font-bold text-zinc-200 leading-none">
               {globalEdge.domains.length}
             </span>
           </button>
@@ -916,7 +916,7 @@ export const GlobalDomainGlobeView: React.FC<GlobalDomainGlobeViewProps> = ({
         <div className="xl:col-span-3 flex flex-col justify-between gap-3.5">
           {/* Card 1: Digital Segmented Signal Counter */}
           <div className="rounded-2xl bg-[#111114] border border-white/10 p-3.5 space-y-2.5">
-            <div className="flex items-center justify-between text-[11px] font-mono text-zinc-400">
+            <div className="flex items-center justify-between text-xs font-mono text-zinc-400">
               <span className="font-semibold tracking-wider uppercase text-zinc-300">
                 GLOBAL SIGNALS PROCESSED
               </span>
@@ -941,7 +941,7 @@ export const GlobalDomainGlobeView: React.FC<GlobalDomainGlobeViewProps> = ({
           <div className="flex-1 flex flex-col justify-between rounded-2xl bg-[#111114] border border-white/10 p-4 space-y-3 font-mono">
             <div className="space-y-3.5">
               <div className="flex items-center justify-between">
-                <div className="text-[11px] font-bold text-zinc-300 uppercase tracking-wider flex items-center gap-1.5">
+                <div className="text-xs font-bold text-zinc-300 uppercase tracking-wider flex items-center gap-1.5">
                   <ShieldCheck size={14} className="text-emerald-400" />
                   <span>EDGE TELEMETRY &amp; FIREWALL</span>
                 </div>
@@ -980,7 +980,7 @@ export const GlobalDomainGlobeView: React.FC<GlobalDomainGlobeViewProps> = ({
                     }}
                   />
                 </div>
-                <div className="text-[10px] text-zinc-500">
+                <div className="text-xs text-zinc-500">
                   {(globalEdge.securityTelemetry?.liveAttackCount || 0) > 0
                     ? 'Active Cloudflare firewall mitigation triggered'
                     : 'No active attacks detected on Cloudflare Edge'}
@@ -1002,7 +1002,7 @@ export const GlobalDomainGlobeView: React.FC<GlobalDomainGlobeViewProps> = ({
                     style={{ width: '65%' }}
                   />
                 </div>
-                <div className="text-[10px] text-zinc-500">
+                <div className="text-xs text-zinc-500">
                   {globalEdge.securityTelemetry?.hasLiveCloudflareData
                     ? `${globalEdge.securityTelemetry.totalRequests7d.toLocaleString()} HTTP requests inspected`
                     : `${stats.mail.forwardPercentage}% forwarded via Cloudflare Edge`}
@@ -1019,13 +1019,13 @@ export const GlobalDomainGlobeView: React.FC<GlobalDomainGlobeViewProps> = ({
                 <div className="h-1.5 w-full rounded-full bg-zinc-800 overflow-hidden">
                   <div className="h-full bg-emerald-400 rounded-full" style={{ width: '46%' }} />
                 </div>
-                <div className="text-[10px] text-zinc-500">
+                <div className="text-xs text-zinc-500">
                   100% SHA-256 &amp; AES-GCM verified
                 </div>
               </div>
             </div>
 
-            <div className="pt-2.5 border-t border-white/10 grid grid-cols-3 gap-2 text-[10px] text-zinc-300">
+            <div className="pt-2.5 border-t border-white/10 grid grid-cols-3 gap-2 text-xs text-zinc-300">
               <div>
                 <div className="text-zinc-500">Telemetry</div>
                 <div className="font-bold text-emerald-400">
@@ -1045,16 +1045,16 @@ export const GlobalDomainGlobeView: React.FC<GlobalDomainGlobeViewProps> = ({
 
           {/* Card 3: Regional Domain Signal Equalizer */}
           <div className="rounded-2xl bg-[#111114] border border-white/10 p-3.5 space-y-2.5 font-mono">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-300">
+            <div className="text-xs font-bold uppercase tracking-wider text-zinc-300">
               ACTIVE DOMAIN EQUALIZER
             </div>
             {globalEdge.domains.slice(0, 3).map((dom, idx) => (
               <div key={dom.domain} className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="text-[11px] font-bold text-zinc-100 truncate">
+                  <div className="text-xs font-bold text-zinc-100 truncate">
                     {dom.primaryColo} · {dom.domain.split('.')[0].toUpperCase()}
                   </div>
-                  <div className="text-[9px] text-zinc-500">{dom.mailboxes} mailboxes</div>
+                  <div className="text-xs text-zinc-500">{dom.mailboxes} mailboxes</div>
                 </div>
                 <div className="flex items-end gap-0.5 h-5 shrink-0">
                   {dom.sparkline.map((val, barIdx) => (
@@ -1102,7 +1102,7 @@ export const GlobalDomainGlobeView: React.FC<GlobalDomainGlobeViewProps> = ({
                 type="button"
                 onClick={handleFocusMyEdgePop}
                 title="Focus camera on your live detected Cloudflare Edge Point of Presence"
-                className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 px-2.5 py-1 text-[10px] font-semibold text-emerald-400 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 px-2.5 py-1 text-xs font-semibold text-emerald-400 transition-colors cursor-pointer"
               >
                 <Crosshair size={11} weight="bold" />
                 <span>My Edge POP</span>
@@ -1110,7 +1110,7 @@ export const GlobalDomainGlobeView: React.FC<GlobalDomainGlobeViewProps> = ({
               <button
                 type="button"
                 onClick={() => setShowArcs((prev) => !prev)}
-                className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[10px] font-semibold transition-colors cursor-pointer ${
+                className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
                   showArcs
                     ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-400'
                     : 'bg-zinc-900 border-white/10 text-zinc-400 hover:text-zinc-200'
@@ -1122,7 +1122,7 @@ export const GlobalDomainGlobeView: React.FC<GlobalDomainGlobeViewProps> = ({
               <button
                 type="button"
                 onClick={() => setIsAutoRotating((prev) => !prev)}
-                className="inline-flex items-center gap-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 px-2.5 py-1 text-[10px] font-semibold text-zinc-200 cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 px-2.5 py-1 text-xs font-semibold text-zinc-200 cursor-pointer"
               >
                 {isAutoRotating ? <Pause size={11} /> : <Play size={11} />}
                 <span>{isAutoRotating ? 'Pause Spin' : 'Auto Spin'}</span>
@@ -1186,7 +1186,7 @@ export const GlobalDomainGlobeView: React.FC<GlobalDomainGlobeViewProps> = ({
                         {selectedCountry.country} ({selectedCountry.code})
                       </span>
                     </div>
-                    <div className="text-[10px] text-zinc-400 mt-0.5 flex items-center gap-1.5">
+                    <div className="text-xs text-zinc-400 mt-0.5 flex items-center gap-1.5">
                       <MapPin size={11} className="text-emerald-400 shrink-0" />
                       <span className="truncate">
                         {selectedCountry.city} · POP {selectedCountry.colo}
@@ -1196,7 +1196,7 @@ export const GlobalDomainGlobeView: React.FC<GlobalDomainGlobeViewProps> = ({
 
                   <div className="flex items-center gap-1 shrink-0">
                     <span
-                      className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${
+                      className={`rounded px-1.5 py-0.5 text-xs font-bold uppercase ${
                         selectedCountry.status === 'threat'
                           ? 'bg-red-500/20 text-red-400 border border-red-500/40'
                           : selectedCountry.code === globalEdge.viewerCountry
@@ -1221,7 +1221,7 @@ export const GlobalDomainGlobeView: React.FC<GlobalDomainGlobeViewProps> = ({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2 py-2 text-[10px]">
+                <div className="grid grid-cols-3 gap-2 py-2 text-xs">
                   <div className="rounded-lg bg-white/[0.03] border border-white/5 p-1.5">
                     <div className="text-zinc-500">Requests</div>
                     <div className="font-bold text-white mt-0.5">
@@ -1246,7 +1246,7 @@ export const GlobalDomainGlobeView: React.FC<GlobalDomainGlobeViewProps> = ({
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between pt-1.5 border-t border-white/10 text-[10px] text-zinc-400">
+                <div className="flex items-center justify-between pt-1.5 border-t border-white/10 text-xs text-zinc-400">
                   <span>
                     {selectedCountry.lat.toFixed(2)}°, {selectedCountry.lng.toFixed(2)}° ·{' '}
                     {globalEdge.httpProtocol}
@@ -1307,7 +1307,7 @@ export const GlobalDomainGlobeView: React.FC<GlobalDomainGlobeViewProps> = ({
             </div>
 
             {/* Marker Status Legend Bar - Compact Guide */}
-            <div className="relative z-10 w-full flex items-center justify-center gap-3 pt-1.5 border-t border-white/5 text-[9px] font-mono text-zinc-400">
+            <div className="relative z-10 w-full flex items-center justify-center gap-3 pt-1.5 border-t border-white/5 text-xs font-mono text-zinc-400">
               <span className="inline-flex items-center gap-1 text-zinc-300">
                 <span className="h-1.5 w-1.5 rounded-full bg-cyan-400" />
                 Click Label
@@ -1366,15 +1366,15 @@ export const GlobalDomainGlobeView: React.FC<GlobalDomainGlobeViewProps> = ({
                         />
                       </svg>
                       <div className="absolute inset-0 flex flex-col items-center justify-center leading-none">
-                        <span className="text-[10px] font-bold text-white">
+                        <span className="text-xs font-bold text-white">
                           {cont.percentage}%
                         </span>
-                        <span className="text-[8px] text-emerald-400 mt-0.5">
+                        <span className="text-xs text-emerald-400 mt-0.5">
                           {cont.growth}
                         </span>
                       </div>
                     </div>
-                    <span className="text-[10px] text-zinc-400 mt-1 truncate max-w-full">
+                    <span className="text-xs text-zinc-400 mt-1 truncate max-w-full">
                       {cont.name}
                     </span>
                   </div>
@@ -1390,11 +1390,11 @@ export const GlobalDomainGlobeView: React.FC<GlobalDomainGlobeViewProps> = ({
           <div className="flex-1 flex flex-col justify-between rounded-2xl bg-[#111114] border border-white/10 p-4 space-y-3 font-mono">
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-zinc-300 uppercase tracking-wider flex items-center gap-1.5">
+                <span className="text-xs font-bold text-zinc-300 uppercase tracking-wider flex items-center gap-1.5">
                   <Compass size={14} className="text-emerald-400" />
                   GLOBAL COUNTRY INTERACTIONS
                 </span>
-                <span className="text-[10px] text-zinc-500">Click row to focus globe</span>
+                <span className="text-xs text-zinc-500">Click row to focus globe</span>
               </div>
 
               <div className="divide-y divide-white/5 max-h-48 overflow-y-auto pr-1">
@@ -1430,7 +1430,7 @@ export const GlobalDomainGlobeView: React.FC<GlobalDomainGlobeViewProps> = ({
                         <span className="font-bold text-white">
                           {scaledReqs.toLocaleString()}
                         </span>
-                        <span className="text-[10px] text-emerald-400 flex items-center w-11 justify-end">
+                        <span className="text-xs text-emerald-400 flex items-center w-11 justify-end">
                           +{c.growthPct}%
                           <ArrowUpRight size={10} weight="bold" />
                         </span>
@@ -1449,7 +1449,7 @@ export const GlobalDomainGlobeView: React.FC<GlobalDomainGlobeViewProps> = ({
                   onClick={() => handleSelectCountry(c)}
                   className="p-2.5 rounded-xl bg-[#0b0b0d] border border-white/5 cursor-pointer hover:border-white/20 transition-colors"
                 >
-                  <div className="text-[10px] text-zinc-400 truncate">{c.country}</div>
+                  <div className="text-xs text-zinc-400 truncate">{c.country}</div>
                   <div className="flex items-end gap-0.5 h-6 my-1">
                     {Array.from({ length: 10 }, (_, b) => {
                       const barH = 30 + ((b * 19 + idx * 11) % 70);
@@ -1474,31 +1474,31 @@ export const GlobalDomainGlobeView: React.FC<GlobalDomainGlobeViewProps> = ({
           <div className="rounded-2xl bg-[#111114] border border-white/10 p-3.5 font-mono">
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <div className="text-[10px] text-zinc-400">Edge Cache &amp; Routing Hit</div>
+                <div className="text-xs text-zinc-400">Edge Cache &amp; Routing Hit</div>
                 <div className="flex items-baseline gap-2 mt-0.5">
                   <span className="text-2xl font-black text-white">
                     {globalEdge.cacheHitRatio}%
                   </span>
-                  <span className="text-[10px] text-emerald-400 flex items-center">
+                  <span className="text-xs text-emerald-400 flex items-center">
                     +3.2% <ArrowUpRight size={10} />
                   </span>
                 </div>
-                <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-zinc-800/80 text-[9px] text-zinc-300">
+                <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-zinc-800/80 text-xs text-zinc-300">
                   SLA Target 99.0%
                 </span>
               </div>
 
               <div>
-                <div className="text-[10px] text-zinc-400">Global Anycast RTT</div>
+                <div className="text-xs text-zinc-400">Global Anycast RTT</div>
                 <div className="flex items-baseline gap-2 mt-0.5">
                   <span className="text-2xl font-black text-white">
                     {globalEdge.globalAvgLatencyMs}ms
                   </span>
-                  <span className="text-[10px] text-emerald-400 flex items-center">
+                  <span className="text-xs text-emerald-400 flex items-center">
                     -22% <ArrowDownRight size={10} />
                   </span>
                 </div>
-                <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-zinc-800/80 text-[9px] text-zinc-300">
+                <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-zinc-800/80 text-xs text-zinc-300">
                   Baseline 25.0ms
                 </span>
               </div>
@@ -1507,7 +1507,7 @@ export const GlobalDomainGlobeView: React.FC<GlobalDomainGlobeViewProps> = ({
 
           {/* Card 3 (Flush with Bottom of Left & Center Columns): 24H Global Interaction Velocity */}
           <div className="rounded-2xl bg-[#111114] border border-white/10 p-3.5 font-mono">
-            <div className="flex items-center justify-between text-[10px] text-zinc-300 mb-1">
+            <div className="flex items-center justify-between text-xs text-zinc-300 mb-1">
               <span className="font-bold">24H GLOBAL INTERACTION VELOCITY</span>
               <span className="text-emerald-400">● Live Stream</span>
             </div>
@@ -1527,7 +1527,7 @@ export const GlobalDomainGlobeView: React.FC<GlobalDomainGlobeViewProps> = ({
                       if (active && payload && payload.length) {
                         const pt = payload[0].payload as { hour: string; signals: number };
                         return (
-                          <div className="rounded bg-zinc-950 border border-white/15 px-2 py-1 text-[10px] text-zinc-200">
+                          <div className="rounded bg-zinc-950 border border-white/15 px-2 py-1 text-xs text-zinc-200">
                             {pt.hour} · <strong>{pt.signals} req/min</strong>
                           </div>
                         );
@@ -1624,11 +1624,11 @@ export const GlobalDomainGlobeView: React.FC<GlobalDomainGlobeViewProps> = ({
               <div className="min-w-0">
                 <div className="text-xs font-semibold text-fg-primary flex items-center gap-2">
                   <span>All Domains (Aggregate View)</span>
-                  <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-mono text-emerald-400">
+                  <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-xs font-mono text-emerald-400">
                     {globalEdge.domains.length} total
                   </span>
                 </div>
-                <div className="text-[11px] font-mono text-fg-secondary mt-0.5">
+                <div className="text-xs font-mono text-fg-secondary mt-0.5">
                   {stats.mail.totalAccounts} mailboxes · {globalEdge.totalGlobalSignals.toLocaleString()} edge signals
                 </div>
               </div>
@@ -1665,14 +1665,14 @@ export const GlobalDomainGlobeView: React.FC<GlobalDomainGlobeViewProps> = ({
                         <span className="font-mono text-xs font-bold text-fg-primary truncate">
                           @{dom.domain}
                         </span>
-                        <span className="inline-flex items-center rounded bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-emerald-400 shrink-0">
+                        <span className="inline-flex items-center rounded bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-0.5 text-xs font-mono font-semibold text-emerald-400 shrink-0">
                           {dom.primaryColo}
                         </span>
-                        <span className="text-[10px] font-mono text-fg-muted shrink-0">
+                        <span className="text-xs font-mono text-fg-muted shrink-0">
                           {dom.uptimePct}% SLA
                         </span>
                       </div>
-                      <div className="text-[11px] font-mono text-fg-secondary mt-1 flex items-center gap-3">
+                      <div className="text-xs font-mono text-fg-secondary mt-1 flex items-center gap-3">
                         <span>{dom.mailboxes} mailboxes</span>
                         <span>·</span>
                         <span>{dom.signals.toLocaleString()} signals</span>
@@ -1711,7 +1711,7 @@ export const GlobalDomainGlobeView: React.FC<GlobalDomainGlobeViewProps> = ({
         maxWidthClass="max-w-2xl"
         footer={
           <div className="flex items-center justify-between w-full">
-            <span className="text-[11px] font-mono text-fg-muted">
+            <span className="text-xs font-mono text-fg-muted">
               Source: Cloudflare GraphQL API · Real Threat Telemetry
             </span>
             <button
@@ -1814,7 +1814,7 @@ export const GlobalDomainGlobeView: React.FC<GlobalDomainGlobeViewProps> = ({
                       <div className="flex items-center justify-between gap-2 flex-wrap">
                         <div className="flex items-center gap-2">
                           <span
-                            className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-black uppercase ${
+                            className={`inline-flex items-center rounded px-1.5 py-0.5 text-xs font-black uppercase ${
                               isBlock
                                 ? 'bg-red-500/20 text-red-400 border border-red-500/30'
                                 : isChallenge
@@ -1826,24 +1826,24 @@ export const GlobalDomainGlobeView: React.FC<GlobalDomainGlobeViewProps> = ({
                           </span>
                           <span className="font-bold text-fg-primary">{evt.clientIP}</span>
                           {evt.clientAsn && (
-                            <span className="text-[10px] text-fg-muted">
+                            <span className="text-xs text-fg-muted">
                               AS{evt.clientAsn}
                             </span>
                           )}
                         </div>
-                        <span className="text-[10px] text-fg-muted">
+                        <span className="text-xs text-fg-muted">
                           {new Date(evt.datetime).toLocaleString()}
                         </span>
                       </div>
 
-                      <div className="flex items-center justify-between text-[11px] text-fg-secondary">
+                      <div className="flex items-center justify-between text-xs text-fg-secondary">
                         <div className="flex items-center gap-2">
-                          <span className="rounded bg-white/5 border border-white/10 px-1 text-[10px] font-bold text-fg-primary">
+                          <span className="rounded bg-white/5 border border-white/10 px-1 text-xs font-bold text-fg-primary">
                             {evt.clientCountryName}
                           </span>
                           <span className="text-fg-primary font-semibold">{evt.host}</span>
                         </div>
-                        <span className="text-[10px] text-fg-muted truncate max-w-[200px]" title={evt.ruleId}>
+                        <span className="text-xs text-fg-muted truncate max-w-[200px]" title={evt.ruleId}>
                           {evt.ruleId === 'bot_fight_mode'
                             ? 'Bot Fight Mode'
                             : evt.ruleId === 'link_maze'
@@ -1870,7 +1870,7 @@ export const GlobalDomainGlobeView: React.FC<GlobalDomainGlobeViewProps> = ({
         bodyClassName="p-4 sm:p-5 overflow-y-auto"
         footer={
           <div className="flex flex-wrap items-center justify-between gap-3 w-full font-mono text-xs">
-            <div className="flex items-center gap-4 text-[11px] text-fg-secondary">
+            <div className="flex items-center gap-4 text-xs text-fg-secondary">
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-full bg-cyan-400 ring-2 ring-cyan-500/35" />
                 Normal Request Label
@@ -1925,7 +1925,7 @@ export const GlobalDomainGlobeView: React.FC<GlobalDomainGlobeViewProps> = ({
                 type="button"
                 onClick={handleFocusMyEdgePop}
                 title="Focus camera on your live detected Cloudflare Edge POP"
-                className="inline-flex items-center gap-1 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 px-2.5 py-1.5 text-[10px] font-semibold text-emerald-400 transition-colors cursor-pointer shadow-lg"
+                className="inline-flex items-center gap-1 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 px-2.5 py-1.5 text-xs font-semibold text-emerald-400 transition-colors cursor-pointer shadow-lg"
               >
                 <Crosshair size={12} weight="bold" />
                 <span>My Edge POP</span>
@@ -1934,7 +1934,7 @@ export const GlobalDomainGlobeView: React.FC<GlobalDomainGlobeViewProps> = ({
               <button
                 type="button"
                 onClick={() => setShowArcs((prev) => !prev)}
-                className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[10px] font-semibold transition-colors cursor-pointer shadow-lg ${
+                className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer shadow-lg ${
                   showArcs
                     ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-400'
                     : 'bg-[#111116]/90 border-white/15 text-zinc-400 hover:text-zinc-200'
@@ -1947,7 +1947,7 @@ export const GlobalDomainGlobeView: React.FC<GlobalDomainGlobeViewProps> = ({
               <button
                 type="button"
                 onClick={() => setIsAutoRotating((prev) => !prev)}
-                className="inline-flex items-center gap-1 rounded-xl bg-[#111116]/90 hover:bg-white/10 border border-white/15 px-2.5 py-1.5 text-[10px] font-semibold text-zinc-200 cursor-pointer shadow-lg"
+                className="inline-flex items-center gap-1 rounded-xl bg-[#111116]/90 hover:bg-white/10 border border-white/15 px-2.5 py-1.5 text-xs font-semibold text-zinc-200 cursor-pointer shadow-lg"
               >
                 {isAutoRotating ? <Pause size={12} /> : <Play size={12} />}
                 <span>{isAutoRotating ? 'Pause Spin' : 'Auto Spin'}</span>
@@ -2022,7 +2022,7 @@ export const GlobalDomainGlobeView: React.FC<GlobalDomainGlobeViewProps> = ({
             </div>
 
             {/* Bottom Instruction Bar inside Full Globe */}
-            <div className="relative z-10 flex items-center justify-between pt-2 border-t border-white/10 text-[11px] text-zinc-400">
+            <div className="relative z-10 flex items-center justify-between pt-2 border-t border-white/10 text-xs text-zinc-400">
               <span>
                 Drag to rotate 360° · Use <strong className="text-white">− / +</strong> buttons or scroll wheel to zoom
               </span>
@@ -2064,7 +2064,7 @@ export const GlobalDomainGlobeView: React.FC<GlobalDomainGlobeViewProps> = ({
                   </div>
 
                   <span
-                    className={`rounded-lg px-2 py-1 text-[10px] font-bold uppercase shrink-0 ${
+                    className={`rounded-lg px-2 py-1 text-xs font-bold uppercase shrink-0 ${
                       selectedCountry.status === 'threat'
                         ? 'bg-red-500/20 text-red-400 border border-red-500/40'
                         : selectedCountry.code === globalEdge.viewerCountry
@@ -2083,17 +2083,17 @@ export const GlobalDomainGlobeView: React.FC<GlobalDomainGlobeViewProps> = ({
                 {/* Important Telemetry Metrics Grid (6 Cards) */}
                 <div className="grid grid-cols-2 gap-2.5 text-xs">
                   <div className="rounded-xl bg-[#0b0b0e] border border-white/10 p-2.5">
-                    <div className="text-[10px] text-zinc-500 uppercase">Edge Requests</div>
+                    <div className="text-xs text-zinc-500 uppercase">Edge Requests</div>
                     <div className="text-sm font-black text-white mt-0.5">
                       {Math.round(selectedCountry.requests * domainScale).toLocaleString()}
                     </div>
-                    <div className="text-[10px] text-emerald-400 mt-0.5">
+                    <div className="text-xs text-emerald-400 mt-0.5">
                       +{selectedCountry.growthPct}% velocity
                     </div>
                   </div>
 
                   <div className="rounded-xl bg-[#0b0b0e] border border-white/10 p-2.5">
-                    <div className="text-[10px] text-zinc-500 uppercase">Global Traffic Share</div>
+                    <div className="text-xs text-zinc-500 uppercase">Global Traffic Share</div>
                     <div className="text-sm font-black text-emerald-400 mt-0.5">
                       {Math.max(
                         1,
@@ -2101,34 +2101,34 @@ export const GlobalDomainGlobeView: React.FC<GlobalDomainGlobeViewProps> = ({
                       )}
                       %
                     </div>
-                    <div className="text-[10px] text-zinc-400 mt-0.5">
+                    <div className="text-xs text-zinc-400 mt-0.5">
                       of {displayedTotalSignals.toLocaleString()} signals
                     </div>
                   </div>
 
                   <div className="rounded-xl bg-[#0b0b0e] border border-white/10 p-2.5">
-                    <div className="text-[10px] text-zinc-500 uppercase">Anycast RTT Latency</div>
+                    <div className="text-xs text-zinc-500 uppercase">Anycast RTT Latency</div>
                     <div className="text-sm font-black text-cyan-300 mt-0.5">
                       {selectedCountry.latencyMs} ms
                     </div>
-                    <div className="text-[10px] text-zinc-400 mt-0.5">
+                    <div className="text-xs text-zinc-400 mt-0.5">
                       Global avg: {globalEdge.globalAvgLatencyMs} ms
                     </div>
                   </div>
 
                   <div className="rounded-xl bg-[#0b0b0e] border border-white/10 p-2.5">
-                    <div className="text-[10px] text-zinc-500 uppercase">Transport &amp; TLS</div>
+                    <div className="text-xs text-zinc-500 uppercase">Transport &amp; TLS</div>
                     <div className="text-sm font-black text-amber-400 mt-0.5">
                       {globalEdge.httpProtocol}
                     </div>
-                    <div className="text-[10px] text-zinc-400 mt-0.5">
+                    <div className="text-xs text-zinc-400 mt-0.5">
                       {globalEdge.tlsVersion} · {globalEdge.cacheHitRatio}% Cache
                     </div>
                   </div>
 
                   <div className="col-span-2 rounded-xl bg-[#0b0b0e] border border-white/10 p-2.5 flex items-center justify-between">
                     <div>
-                      <div className="text-[10px] text-zinc-500 uppercase">
+                      <div className="text-xs text-zinc-500 uppercase">
                         Geo Coordinates &amp; Routing
                       </div>
                       <div className="text-xs font-bold text-zinc-200 mt-0.5">
@@ -2136,7 +2136,7 @@ export const GlobalDomainGlobeView: React.FC<GlobalDomainGlobeViewProps> = ({
                         {selectedCountry.lng.toFixed(4)}°
                       </div>
                     </div>
-                    <span className="rounded-md bg-white/[0.06] border border-white/10 px-2 py-1 text-[10px] font-bold text-emerald-400">
+                    <span className="rounded-md bg-white/[0.06] border border-white/10 px-2 py-1 text-xs font-bold text-emerald-400">
                       IATA: {selectedCountry.colo}
                     </span>
                   </div>
@@ -2145,7 +2145,7 @@ export const GlobalDomainGlobeView: React.FC<GlobalDomainGlobeViewProps> = ({
                 {/* Security / Firewall Events for Selected Country */}
                 <div className="rounded-xl bg-[#0b0b0e] border border-white/10 p-3 space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-300 flex items-center gap-1.5">
+                    <span className="text-xs font-bold uppercase tracking-wider text-zinc-300 flex items-center gap-1.5">
                       <ShieldCheck
                         size={13}
                         className={
@@ -2161,7 +2161,7 @@ export const GlobalDomainGlobeView: React.FC<GlobalDomainGlobeViewProps> = ({
                       <button
                         type="button"
                         onClick={() => setIsThreatModalOpen(true)}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-red-500/15 border border-red-500/30 text-red-400 hover:bg-red-500/25 text-[10px] font-mono font-semibold transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-red-500/15 border border-red-500/30 text-red-400 hover:bg-red-500/25 text-xs font-mono font-semibold transition-colors cursor-pointer"
                       >
                         <span>View Events</span>
                       </button>
@@ -2173,7 +2173,7 @@ export const GlobalDomainGlobeView: React.FC<GlobalDomainGlobeViewProps> = ({
                       {selectedCountryFirewallEvents.slice(0, 3).map((evt) => (
                         <div
                           key={evt.id}
-                          className="rounded-lg bg-red-500/10 border border-red-500/25 px-2.5 py-1.5 text-[10px] flex items-center justify-between gap-2"
+                          className="rounded-lg bg-red-500/10 border border-red-500/25 px-2.5 py-1.5 text-xs flex items-center justify-between gap-2"
                         >
                           <div className="truncate">
                             <span className="font-bold text-red-300 uppercase mr-1.5">
@@ -2191,7 +2191,7 @@ export const GlobalDomainGlobeView: React.FC<GlobalDomainGlobeViewProps> = ({
                       ))}
                     </div>
                   ) : (
-                    <div className="text-[11px] text-emerald-400/90 flex items-center gap-1.5">
+                    <div className="text-xs text-emerald-400/90 flex items-center gap-1.5">
                       <CheckCircle size={13} weight="fill" />
                       <span>
                         0 active firewall threats from {selectedCountry.country}. Traffic verified clean.
@@ -2204,7 +2204,7 @@ export const GlobalDomainGlobeView: React.FC<GlobalDomainGlobeViewProps> = ({
 
             {/* Interactive Directory of All Active Country Labels on the Globe */}
             <div className="pt-3 border-t border-white/10 space-y-2">
-              <div className="flex items-center justify-between text-[10px] text-zinc-400 uppercase tracking-wider font-bold">
+              <div className="flex items-center justify-between text-xs text-zinc-400 uppercase tracking-wider font-bold">
                 <span>All Active Globe Labels ({globalEdge.countries.length})</span>
                 <span>Click to Focus</span>
               </div>
@@ -2238,11 +2238,11 @@ export const GlobalDomainGlobeView: React.FC<GlobalDomainGlobeViewProps> = ({
                         <span className="font-bold truncate">
                           {c.code} · {c.colo}
                         </span>
-                        <span className="text-[10px] text-zinc-400 truncate">
+                        <span className="text-xs text-zinc-400 truncate">
                           {c.country}
                         </span>
                       </div>
-                      <div className="flex items-center gap-2 shrink-0 text-[10px]">
+                      <div className="flex items-center gap-2 shrink-0 text-xs">
                         <span className="text-zinc-300 font-semibold">
                           {Math.round(c.requests * domainScale).toLocaleString()}
                         </span>

@@ -236,7 +236,7 @@ export const NoteFullViewToolbar: React.FC<NoteFullViewToolbarProps> = ({
           className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface border border-default hover:bg-black/10 dark:hover:bg-white/10 hover:text-accent font-medium text-fg-primary transition-all active:scale-95 cursor-pointer shadow-2xs"
         >
           <PlayCircle size={14} weight="bold" className="text-red-500" />
-          <span className="font-mono text-[11px] font-semibold">+ Embed URL</span>
+          <span className="font-mono text-xs font-semibold">+ Embed URL</span>
         </button>
 
         {/* Insert Interactive Graph / Chart Button */}
@@ -247,7 +247,7 @@ export const NoteFullViewToolbar: React.FC<NoteFullViewToolbarProps> = ({
           className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface border border-default hover:bg-black/10 dark:hover:bg-white/10 hover:text-accent font-medium text-fg-primary transition-all active:scale-95 cursor-pointer shadow-2xs"
         >
           <ChartPieSlice size={14} weight="bold" className="text-blue-500" />
-          <span className="font-mono text-[11px] font-semibold">+ Insert Graph</span>
+          <span className="font-mono text-xs font-semibold">+ Insert Graph</span>
         </button>
       </div>
 
@@ -306,7 +306,7 @@ export const NoteFullViewToolbar: React.FC<NoteFullViewToolbarProps> = ({
           }`}
         >
           <PushPin size={12} weight={isPinned ? 'fill' : 'bold'} className={isPinned ? 'rotate-45' : ''} />
-          <span className="text-[11px] hidden sm:inline">{isPinned ? 'Pinned' : 'Pin'}</span>
+          <span className="text-xs hidden sm:inline">{isPinned ? 'Pinned' : 'Pin'}</span>
         </button>
       </div>
     </div>

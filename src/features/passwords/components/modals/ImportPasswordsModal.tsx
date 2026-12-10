@@ -224,7 +224,7 @@ export const ImportPasswordsModal: React.FC<ImportPasswordsModalProps> = ({
         {errorMsg && <ModalAlert tone="error">{errorMsg}</ModalAlert>}
 
         <div className="flex flex-col gap-1">
-          <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-fg-muted">
+          <span className="font-mono text-xs font-semibold uppercase tracking-wider text-fg-muted">
             Source Format
           </span>
           <CustomSelect
@@ -259,7 +259,7 @@ export const ImportPasswordsModal: React.FC<ImportPasswordsModalProps> = ({
               ? selectedFile.name
               : 'Drop CSV, JSON, or .ovault file here, or click to browse'}
           </span>
-          <span className="font-mono text-[11px] text-fg-muted">
+          <span className="font-mono text-xs text-fg-muted">
             Automatically detects format &amp; parses locally
           </span>
           <input
@@ -273,7 +273,7 @@ export const ImportPasswordsModal: React.FC<ImportPasswordsModalProps> = ({
 
         {isOvault && (
           <label className="flex flex-col gap-1">
-            <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-fg-muted">
+            <span className="font-mono text-xs font-semibold uppercase tracking-wider text-fg-muted">
               Archive Master Password
             </span>
             <input
@@ -289,7 +289,7 @@ export const ImportPasswordsModal: React.FC<ImportPasswordsModalProps> = ({
         <ModalSection className="flex items-center justify-between gap-2 py-2">
           <div className="flex items-center gap-2 min-w-0">
             <CheckCircle size={15} weight="fill" className="text-primary shrink-0" />
-            <span className="font-mono text-[11px] text-fg-primary truncate">
+            <span className="font-mono text-xs text-fg-primary truncate">
               {parsedItems
                 ? `${parsedItems.length} credentials ready to import`
                 : isOvault && selectedFile
@@ -297,20 +297,20 @@ export const ImportPasswordsModal: React.FC<ImportPasswordsModalProps> = ({
                   : 'Schema ready: name, url, username, password, note'}
             </span>
           </div>
-          <span className="font-mono text-[10px] font-semibold text-primary shrink-0">
+          <span className="font-mono text-xs font-semibold text-primary shrink-0">
             {detectedLabel ?? 'Auto-detect'}
           </span>
         </ModalSection>
 
         <div className="flex items-center justify-between gap-2">
-          <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-fg-muted">
+          <span className="font-mono text-xs font-semibold uppercase tracking-wider text-fg-muted">
             Duplicates
           </span>
           <div className="inline-flex rounded-md border border-default bg-surface-lowest p-0.5">
             <button
               type="button"
               onClick={() => setDuplicateMode('skip')}
-              className={`px-2.5 py-1 rounded-sm font-mono text-[11px] font-medium cursor-pointer ${
+              className={`px-2.5 py-1 rounded-sm font-mono text-xs font-medium cursor-pointer ${
                 duplicateMode === 'skip'
                   ? 'bg-fg-primary text-canvas'
                   : 'text-fg-secondary hover:text-fg-primary'
@@ -321,7 +321,7 @@ export const ImportPasswordsModal: React.FC<ImportPasswordsModalProps> = ({
             <button
               type="button"
               onClick={() => setDuplicateMode('overwrite')}
-              className={`px-2.5 py-1 rounded-sm font-mono text-[11px] font-medium cursor-pointer ${
+              className={`px-2.5 py-1 rounded-sm font-mono text-xs font-medium cursor-pointer ${
                 duplicateMode === 'overwrite'
                   ? 'bg-fg-primary text-canvas'
                   : 'text-fg-secondary hover:text-fg-primary'

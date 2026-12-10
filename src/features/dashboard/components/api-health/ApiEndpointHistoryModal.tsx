@@ -392,7 +392,7 @@ export const ApiEndpointHistoryModal: React.FC<ApiEndpointHistoryModalProps> = (
       maxWidthClass="max-w-2xl"
       footer={
         <div className="flex items-center justify-between w-full flex-wrap gap-2">
-          <div className="flex items-center gap-2 text-[11px] font-mono text-fg-muted tabular-nums">
+          <div className="flex items-center gap-2 text-xs font-mono text-fg-muted tabular-nums">
             <span>Records:</span>
             <span className="font-semibold text-fg-primary">
               {filteredRecords.length} of {endpointRecords.length}
@@ -463,7 +463,7 @@ export const ApiEndpointHistoryModal: React.FC<ApiEndpointHistoryModalProps> = (
           </ModalWell>
 
           {/* Active Window Indicator */}
-          <div className="text-[11px] font-mono text-zinc-400 hidden sm:flex items-center gap-1.5">
+          <div className="text-xs font-mono text-zinc-400 hidden sm:flex items-center gap-1.5">
             <span>Range:</span>
             <span className="font-bold text-white bg-white/5 border border-white/10 px-2 py-0.5 rounded-md">
               {timeFilter === '1h'
@@ -549,13 +549,13 @@ export const ApiEndpointHistoryModal: React.FC<ApiEndpointHistoryModalProps> = (
           <div className="space-y-3">
             {/* Interactive Area Chart */}
             <div className="h-60 w-full rounded-2xl bg-[#09090c] border border-white/10 p-3 relative shadow-inner">
-              <div className="flex items-center justify-between text-[11px] font-mono text-zinc-400 mb-2 px-1">
+              <div className="flex items-center justify-between text-xs font-mono text-zinc-400 mb-2 px-1">
                 <div className="flex items-center gap-2">
                   <span className="font-bold text-white flex items-center gap-1.5">
                     <ChartLineUp size={13} className="text-emerald-400" />
                     <span>Latency &amp; Outage Telemetry Curve</span>
                   </span>
-                  <span className="text-[10px] text-zinc-500">
+                  <span className="text-xs text-zinc-500">
                     ({timeFilter === '1h'
                       ? '1 Hour · 10m intervals'
                       : timeFilter === '24h'
@@ -565,7 +565,7 @@ export const ApiEndpointHistoryModal: React.FC<ApiEndpointHistoryModalProps> = (
                       : 'Year 2026 · Monthly breakdown'})
                   </span>
                 </div>
-                <div className="flex items-center gap-3 text-[10px]">
+                <div className="flex items-center gap-3 text-xs">
                   <span className="inline-flex items-center gap-1 text-emerald-400">
                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                     Healthy Ping
@@ -611,7 +611,7 @@ export const ApiEndpointHistoryModal: React.FC<ApiEndpointHistoryModalProps> = (
                         const data = payload[0].payload as TelemetryGraphPoint;
                         return (
                           <div className="rounded-xl border border-white/15 bg-[#0f0f13]/95 p-3 text-xs shadow-xl backdrop-blur-md font-mono space-y-1.5 z-50">
-                            <div className="flex items-center justify-between gap-3 text-[11px] text-zinc-400 border-b border-white/10 pb-1">
+                            <div className="flex items-center justify-between gap-3 text-xs text-zinc-400 border-b border-white/10 pb-1">
                               <span className="font-bold text-white">{data.time}</span>
                               <span className="font-bold" style={{ color: endpoint.color || '#38bdf8' }}>
                                 {data.latency}ms latency
@@ -694,22 +694,22 @@ export const ApiEndpointHistoryModal: React.FC<ApiEndpointHistoryModalProps> = (
             {/* Secondary KPI Bar for Graph Window */}
             <div className="grid grid-cols-3 gap-2 text-xs font-mono">
               <div className="p-2.5 rounded-xl bg-elevated/40 border border-subtle">
-                <div className="text-[10px] text-fg-muted uppercase">Peak Window Spike</div>
+                <div className="text-xs text-fg-muted uppercase">Peak Window Spike</div>
                 <div className="font-bold text-sm text-red-400 mt-0.5">{peakLatencySpike}ms</div>
               </div>
               <div className="p-2.5 rounded-xl bg-elevated/40 border border-subtle">
-                <div className="text-[10px] text-fg-muted uppercase">Avg Window Latency</div>
+                <div className="text-xs text-fg-muted uppercase">Avg Window Latency</div>
                 <div className="font-bold text-sm text-fg-primary mt-0.5">{avgWindowLatency}ms</div>
               </div>
               <div className="p-2.5 rounded-xl bg-elevated/40 border border-subtle">
-                <div className="text-[10px] text-fg-muted uppercase">Matched Records</div>
+                <div className="text-xs text-fg-muted uppercase">Matched Records</div>
                 <div className="font-bold text-sm text-amber-400 mt-0.5">{filteredRecords.length} records</div>
               </div>
             </div>
 
             {/* Switch to Records List Button Strip */}
             <div className="flex items-center justify-between gap-3 rounded-xl bg-elevated/25 border border-subtle p-2.5 text-xs font-mono">
-              <span className="text-zinc-400 text-[11px] min-w-0">
+              <span className="text-zinc-400 text-xs min-w-0">
                 Showing {graphData.length} telemetry points. Want to inspect the incident root-causes and resolutions?
               </span>
               <button
@@ -761,7 +761,7 @@ export const ApiEndpointHistoryModal: React.FC<ApiEndpointHistoryModalProps> = (
                       setSeverityFilter('all');
                       setTimeFilter('all');
                     }}
-                    className="text-accent underline cursor-pointer text-[11px]"
+                    className="text-accent underline cursor-pointer text-xs"
                   >
                     Reset All Filters
                   </button>
@@ -786,7 +786,7 @@ export const ApiEndpointHistoryModal: React.FC<ApiEndpointHistoryModalProps> = (
                       <div className="flex items-center justify-between gap-2 flex-wrap">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span
-                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold border ${
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-mono font-semibold border ${
                               isOutage
                                 ? 'bg-red-500/20 text-red-300 border-red-500/40'
                                 : isWarning
@@ -812,7 +812,7 @@ export const ApiEndpointHistoryModal: React.FC<ApiEndpointHistoryModalProps> = (
                             </span>
                           </span>
 
-                          <span className="font-mono text-[11px] font-bold" style={{ color: endpoint.color || '#3b82f6' }}>
+                          <span className="font-mono text-xs font-bold" style={{ color: endpoint.color || '#3b82f6' }}>
                             {rec.latencyMs}ms {isOutage || isWarning ? 'spike' : 'ping'}
                           </span>
                         </div>
@@ -840,17 +840,17 @@ export const ApiEndpointHistoryModal: React.FC<ApiEndpointHistoryModalProps> = (
                         <h4 className="font-bold text-fg-primary text-xs leading-tight">
                           {rec.title}
                         </h4>
-                        <p className="text-[11px] text-zinc-300 font-sans mt-0.5 leading-relaxed">
+                        <p className="text-xs text-zinc-300 font-sans mt-0.5 leading-relaxed">
                           {rec.description}
                         </p>
                       </div>
 
                       {/* Root Cause & Resolution Structured Diagnostic Section */}
                       {(rec.reason || rec.resolution) && (
-                        <div className="pt-2 border-t border-subtle/60 space-y-1.5 text-[11px] font-sans">
+                        <div className="pt-2 border-t border-subtle/60 space-y-1.5 text-xs font-sans">
                           {rec.reason && (
                             <div className="flex items-start gap-1.5">
-                              <span className="font-mono text-[10px] font-bold text-amber-400 shrink-0 bg-amber-500/10 border border-amber-500/25 px-1.5 py-0.5 rounded">
+                              <span className="font-mono text-xs font-bold text-amber-400 shrink-0 bg-amber-500/10 border border-amber-500/25 px-1.5 py-0.5 rounded">
                                 Root Cause
                               </span>
                               <span className="text-zinc-300 leading-snug">{rec.reason}</span>
@@ -858,7 +858,7 @@ export const ApiEndpointHistoryModal: React.FC<ApiEndpointHistoryModalProps> = (
                           )}
                           {rec.resolution && (
                             <div className="flex items-start gap-1.5">
-                              <span className="font-mono text-[10px] font-bold text-emerald-400 shrink-0 bg-emerald-500/10 border border-emerald-500/25 px-1.5 py-0.5 rounded">
+                              <span className="font-mono text-xs font-bold text-emerald-400 shrink-0 bg-emerald-500/10 border border-emerald-500/25 px-1.5 py-0.5 rounded">
                                 Resolution
                               </span>
                               <span className="text-emerald-300 font-medium leading-snug">{rec.resolution}</span>

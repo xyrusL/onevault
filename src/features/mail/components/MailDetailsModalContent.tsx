@@ -152,7 +152,7 @@ export const MailDetailsModalContent: React.FC<MailDetailsModalContentProps> = (
               <button
                 type="button"
                 onClick={() => onOpenActivity(account)}
-                className="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-400 hover:text-sky-300 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-sky-400 hover:text-sky-300 transition-colors cursor-pointer"
               >
                 <Pulse size={11} weight="bold" />
                 <span>View Activity ({summary.activityItems.length})</span>
@@ -195,7 +195,7 @@ export const MailDetailsModalContent: React.FC<MailDetailsModalContentProps> = (
       <div className="space-y-1.5">
         <div className="flex items-center gap-1.5 text-xs font-medium text-fg-secondary">
           <label htmlFor="mail-details-note">Note</label>
-          <span className="text-fg-muted font-normal text-[11px]">(Optional)</span>
+          <span className="text-fg-muted font-normal text-xs">(Optional)</span>
         </div>
 
         <div className="relative flex items-center">
@@ -234,7 +234,7 @@ export const MailDetailsModalContent: React.FC<MailDetailsModalContentProps> = (
         maxWidthClass="max-w-2xl"
         footer={
           <div className="flex items-center justify-between w-full">
-            <span className="text-[11px] font-mono text-fg-muted">
+            <span className="text-xs font-mono text-fg-muted">
               {note.length} characters{note.trim() ? ` · ${note.trim().split(/\s+/).length} words` : ''}
             </span>
             <button

@@ -1,803 +1,525 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  ArrowsDownUp,
   CaretDown,
-  Check,
+  CheckCircle,
   CloudCheck,
   Database,
+  DotsThree,
   FolderPlus,
-  FolderSimple,
-  Funnel,
-  Gear,
-  ListBullets,
+  GearSix,
   MagnifyingGlass,
   Plus,
-  Pulse,
+  Sparkle,
+  Tag,
   X,
 } from '@phosphor-icons/react';
+import { CustomSelect, type SelectOption } from '../../../shared/components/forms';
 import { useServiceBadgeStyle } from '../context/ServiceBadgeStyleContext';
-import {
-  DEFAULT_MAIL_FILTERS,
-  MailActivityFilter,
-  MailFilterState,
-  MailSortOrder,
+import type {
+  MailActivityTypeFilter,
   MailStatusFilter,
+  MailTimeRangeFilter,
   MailViewMode,
   ServiceBadgeStyle,
 } from '../types/mail.types';
+import { UNLABELED_SERVICE_KEY } from '../utils/mail-service-rules.utils';
+import {
+  ServiceMultiSelect,
+  type ServiceCountOption,
+} from './ServiceMultiSelect';
+
+export interface MailStatCardCounts {
+  totalAliases: number;
+  inbound7d: number;
+  dormant: number;
+  unlabeled: number;
+  deliveredLabel: string;
+}
 
 interface MailHeaderProps {
   viewMode: MailViewMode;
   onViewModeChange: (mode: MailViewMode) => void;
+  stats: MailStatCardCounts;
   searchQuery: string;
-  onSearchChange: (value: string) => void;
-  onCreateClick: () => void;
-  onCreateSubdomainClick: () => void;
-  totalEmailsCount: number;
-  totalFoldersCount: number;
-  totalActivityCount: number;
-  unreadActivityCount: number;
-  sortOrder?: MailSortOrder;
-  onSortOrderChange?: (order: MailSortOrder) => void;
-  filters?: MailFilterState;
-  onFilterChange?: (filters: MailFilterState) => void;
-  availableDomains?: string[];
-  availableServices?: string[];
+  onSearchChange: (q: string) => void;
+  selectedServices: string[];
+  onSelectedServicesChange: (services: string[]) => void;
+  serviceOptions: ServiceCountOption[];
+  typeFilter: MailActivityTypeFilter;
+  onTypeFilterChange: (t: MailActivityTypeFilter) => void;
+  timeRange: MailTimeRangeFilter;
+  onTimeRangeChange: (r: MailTimeRangeFilter) => void;
+  statusFilter: MailStatusFilter;
+  onStatusFilterChange: (s: MailStatusFilter) => void;
+  hasActiveFilters: boolean;
+  onClearFilters: () => void;
+  onNewAlias: () => void;
+  onNewSubdomain: () => void;
+  onReviewDormant: () => void;
 }
 
-const BADGE_STYLE_OPTIONS: Array<{ value: ServiceBadgeStyle; label: string }> = [
-  { value: 'icon', label: 'Icon Only' },
-  { value: 'both', label: 'Icon & Name' },
-  { value: 'name', label: 'Name Only' },
+const TYPE_OPTIONS: SelectOption[] = [
+  { value: 'all', label: 'All types' },
+  { value: 'login-code', label: 'Login codes' },
+  { value: 'security-alert', label: 'Security alerts' },
+  { value: 'order', label: 'Orders' },
+  { value: 'marketing', label: 'Marketing' },
 ];
 
-const SORT_OPTIONS: Array<{ value: MailSortOrder; label: string }> = [
-  { value: 'newest', label: 'Newest First' },
-  { value: 'oldest', label: 'Oldest First' },
-  { value: 'email-asc', label: 'Email (A → Z)' },
-  { value: 'email-desc', label: 'Email (Z → A)' },
+const TYPE_QUICK_CHIPS: Array<{ id: MailActivityTypeFilter; label: string }> = [
+  { id: 'all', label: 'All' },
+  { id: 'login-code', label: 'Login codes' },
+  { id: 'security-alert', label: 'Security alerts' },
+  { id: 'order', label: 'Orders' },
+  { id: 'marketing', label: 'Marketing' },
+];
+
+const RANGE_OPTIONS: SelectOption[] = [
+  { value: 'all', label: 'All time' },
+  { value: '24h', label: 'Last 24h' },
+  { value: '7d', label: 'Last 7d' },
+  { value: '30d', label: 'Last 30d' },
 ];
 
 export const MailHeader: React.FC<MailHeaderProps> = ({
   viewMode,
   onViewModeChange,
+  stats,
   searchQuery,
   onSearchChange,
-  onCreateClick,
-  onCreateSubdomainClick,
-  totalEmailsCount,
-  totalFoldersCount,
-  totalActivityCount,
-  unreadActivityCount,
-  sortOrder = 'newest',
-  onSortOrderChange,
-  filters = DEFAULT_MAIL_FILTERS,
-  onFilterChange,
-  availableDomains = [],
-  availableServices = [],
+  selectedServices,
+  onSelectedServicesChange,
+  serviceOptions,
+  typeFilter,
+  onTypeFilterChange,
+  timeRange,
+  onTimeRangeChange,
+  statusFilter,
+  onStatusFilterChange,
+  hasActiveFilters,
+  onClearFilters,
+  onNewAlias,
+  onNewSubdomain,
+  onReviewDormant,
 }) => {
   const { badgeStyle, setBadgeStyle } = useServiceBadgeStyle();
-  const [isBadgeMenuOpen, setIsBadgeMenuOpen] = useState(false);
-  const badgeMenuRef = useRef<HTMLDivElement>(null);
-
-  const [isFilterMenuOpen, setIsFilterMenuOpen] = useState(false);
-  const filterMenuRef = useRef<HTMLDivElement>(null);
-  const [openSubDropdown, setOpenSubDropdown] = useState<'sort' | 'domain' | 'service' | null>(null);
-  const [serviceSearchQuery, setServiceSearchQuery] = useState('');
-
-  const isFilterActive =
-    filters.status !== 'all' ||
-    filters.activity !== 'all' ||
-    (filters.domains && filters.domains.length > 0) ||
-    (filters.services && filters.services.length > 0);
-
-  const toggleDomain = (dom: string) => {
-    const current = filters.domains || [];
-    const lower = dom.toLowerCase();
-    const exists = current.some((d) => d.toLowerCase() === lower);
-    const updated = exists
-      ? current.filter((d) => d.toLowerCase() !== lower)
-      : [...current, dom];
-    onFilterChange?.({ ...filters, domains: updated });
-  };
-
-  const domainLabel =
-    !filters.domains || filters.domains.length === 0
-      ? 'All Domains'
-      : filters.domains.length === 1
-        ? `@${filters.domains[0]}`
-        : `${filters.domains.length} Domains`;
-
-  const toggleService = (svc: string) => {
-    const current = filters.services || [];
-    const lower = svc.toLowerCase();
-    const exists = current.some((s) => s.toLowerCase() === lower);
-    const updated = exists
-      ? current.filter((s) => s.toLowerCase() !== lower)
-      : [...current, svc];
-    onFilterChange?.({ ...filters, services: updated });
-  };
-
-  const serviceLabel =
-    !filters.services || filters.services.length === 0
-      ? 'All Services'
-      : filters.services.length === 1
-        ? filters.services[0]
-        : `${filters.services.length} Services`;
-
-  const filteredServices = availableServices.filter((svc) =>
-    svc.toLowerCase().includes(serviceSearchQuery.toLowerCase().trim())
-  );
-
-  const hasUnreadActivity = unreadActivityCount > 0;
+  const [isStatusOpen, setIsStatusOpen] = useState(false);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const statusRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!isBadgeMenuOpen && !isFilterMenuOpen) return;
-    const handleClickOutside = (e: MouseEvent) => {
+    if (!isStatusOpen && !isMenuOpen) return;
+    const onOutside = (e: MouseEvent) => {
       const target = e.target as Node;
-      if (badgeMenuRef.current && !badgeMenuRef.current.contains(target)) {
-        setIsBadgeMenuOpen(false);
+      if (statusRef.current && !statusRef.current.contains(target)) {
+        setIsStatusOpen(false);
       }
-      if (filterMenuRef.current && !filterMenuRef.current.contains(target)) {
-        setIsFilterMenuOpen(false);
+      if (menuRef.current && !menuRef.current.contains(target)) {
+        setIsMenuOpen(false);
       }
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [isBadgeMenuOpen, isFilterMenuOpen]);
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsStatusOpen(false);
+        setIsMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onOutside);
+    document.addEventListener('keydown', onEsc);
+    return () => {
+      document.removeEventListener('mousedown', onOutside);
+      document.removeEventListener('keydown', onEsc);
+    };
+  }, [isStatusOpen, isMenuOpen]);
+
+  const showUnlabeled = stats.unlabeled > 0;
+  const isUnlabeledSelected =
+    selectedServices.length === 1 && selectedServices[0] === UNLABELED_SERVICE_KEY;
 
   return (
-    <header className="flex flex-col gap-3">
-      {/* Top Row: Page Title + Live Badge + Status Pills and Primary Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <header className="space-y-2.5">
+      {/* 1. Top Row */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
         <div className="min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="font-display text-lg sm:text-xl font-bold tracking-tight text-fg-primary leading-tight">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h1 className="font-display text-xl font-semibold tracking-tight text-fg-primary">
               Mail
             </h1>
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 px-2 py-0.5 text-[10px] font-semibold">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              Routing Active
-            </span>
+
+            <div ref={statusRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setIsStatusOpen((p) => !p)}
+                aria-expanded={isStatusOpen}
+                className="inline-flex items-center gap-1.5 rounded-sm border bg-on-primary/60 border-primary/30 text-primary px-2 py-0.5 text-xs font-semibold cursor-pointer"
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+                <span>Healthy</span>
+                <CaretDown size={11} weight="bold" />
+              </button>
+
+              {isStatusOpen && (
+                <div className="ov-dropdown-menu absolute left-0 mt-1.5 z-50 w-64 rounded-lg bg-surface-low border border-default p-3 shadow-card space-y-2">
+                  <div className="font-sans text-xs font-semibold text-fg-primary border-b border-subtle pb-1.5">
+                    Mail Infrastructure
+                  </div>
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="inline-flex items-center gap-1.5 text-fg-secondary">
+                      <CloudCheck size={14} weight="duotone" className="text-primary" />
+                      <span>Cloudflare Relay</span>
+                    </span>
+                    <span className="font-mono font-semibold text-primary">Active</span>
+                  </div>
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="inline-flex items-center gap-1.5 text-fg-secondary">
+                      <Database size={14} weight="duotone" className="text-primary" />
+                      <span>D1 Storage</span>
+                    </span>
+                    <span className="font-mono font-semibold text-primary">Connected</span>
+                  </div>
+                  <div className="flex items-center justify-between text-xs pt-1 border-t border-subtle">
+                    <span className="inline-flex items-center gap-1.5 text-fg-secondary">
+                      <CheckCircle size={14} weight="duotone" className="text-primary" />
+                      <span>Delivery Health</span>
+                    </span>
+                    <span className="font-mono font-semibold text-primary">
+                      {stats.deliveredLabel}
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
-          <p className="mt-0.5 text-xs text-fg-secondary">
-            Primary encrypted mailbox management, domain folders, and live alias routing.
-          </p>
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap shrink-0">
-          {/* Cloudflare Email Routing status pill (Desktop) */}
-          <div className="hidden lg:inline-flex items-center gap-1.5 rounded-md border border-default bg-surface-low px-2.5 py-1.5 font-mono text-[11px] text-fg-secondary shrink-0">
-            <CloudCheck size={14} weight="duotone" className="text-secondary shrink-0" />
-            <span>
-              Relay: <strong className="text-fg-primary font-semibold">Cloudflare</strong>
-            </span>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div
+            role="tablist"
+            aria-label="Mail view mode"
+            className="inline-flex items-center gap-0.5 rounded-md border border-default bg-surface-lowest p-0.5"
+          >
+            {(
+              [
+                { id: 'folders', label: 'Folders' },
+                { id: 'aliases', label: 'All aliases' },
+                { id: 'activity', label: 'Activity' },
+              ] as const
+            ).map((tab) => {
+              const active = viewMode === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => onViewModeChange(tab.id)}
+                  className={`px-2.5 py-1 rounded-sm text-xs font-semibold transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-fg-primary text-canvas'
+                      : 'text-fg-secondary hover:text-fg-primary hover:bg-surface-high'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
           </div>
 
-          {/* D1 Inbox Storage pill (Desktop) */}
-          <div className="hidden xl:inline-flex items-center gap-1.5 rounded-md border border-default bg-surface-low px-2.5 py-1.5 font-mono text-[11px] text-fg-secondary shrink-0">
-            <Database size={14} weight="duotone" className="text-primary shrink-0" />
-            <span>
-              Inbox: <strong className="text-primary font-semibold">D1 Connected</strong>
-            </span>
-          </div>
+          <button
+            type="button"
+            onClick={onNewAlias}
+            className="inline-flex items-center gap-1.5 rounded-md bg-primary hover:bg-primary-container text-on-primary px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer"
+          >
+            <Plus size={13} weight="bold" />
+            <span>New email</span>
+          </button>
 
-          <div className="grid grid-cols-2 gap-2 w-full sm:w-auto sm:flex sm:items-center shrink-0">
-            {/* New Subdomain Action */}
+          <div ref={menuRef} className="relative">
             <button
               type="button"
-              onClick={onCreateSubdomainClick}
-              title="Create a dedicated subdomain for email routing"
-              className="inline-flex justify-center items-center gap-1.5 rounded-md border border-default bg-surface-container hover:bg-surface-high px-2.5 py-2 sm:py-1.5 text-xs font-semibold text-fg-secondary hover:text-fg-primary transition-colors duration-100 cursor-pointer"
+              onClick={() => setIsMenuOpen((p) => !p)}
+              aria-expanded={isMenuOpen}
+              aria-label="More mail actions"
+              className="inline-flex items-center justify-center rounded-md border border-default bg-surface-low hover:bg-surface-high p-1.5 text-fg-secondary hover:text-fg-primary cursor-pointer"
             >
-              <FolderPlus size={14} weight="duotone" className="text-secondary" />
-              <span className="leading-none">New Subdomain</span>
+              <DotsThree size={16} weight="bold" />
             </button>
 
-            {/* New Email Action */}
-            <button
-              type="button"
-              onClick={onCreateClick}
-              className="group inline-flex justify-center items-center gap-1.5 rounded-md bg-primary hover:bg-primary-container text-on-primary px-3 py-2 sm:py-1.5 text-xs font-semibold transition-colors duration-100 cursor-pointer"
-            >
-              <Plus
-                size={14}
-                weight="bold"
-                className="transition-transform duration-200 group-hover:rotate-90"
-              />
-              <span className="leading-none">New Email</span>
-            </button>
+            {isMenuOpen && (
+              <div
+                role="menu"
+                className="ov-dropdown-menu absolute right-0 mt-1.5 z-50 w-52 rounded-lg bg-surface-low border border-default p-1.5 shadow-card space-y-1"
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setIsMenuOpen(false);
+                    onNewSubdomain();
+                  }}
+                  className="flex w-full items-center gap-2 rounded-sm px-2.5 py-1.5 text-xs font-medium text-fg-secondary hover:bg-surface-container hover:text-fg-primary cursor-pointer"
+                >
+                  <FolderPlus size={14} weight="duotone" className="text-secondary" />
+                  <span>New subdomain</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setIsMenuOpen(false);
+                    onReviewDormant();
+                  }}
+                  className="flex w-full items-center gap-2 rounded-sm px-2.5 py-1.5 text-xs font-medium text-fg-secondary hover:bg-surface-container hover:text-fg-primary cursor-pointer"
+                >
+                  <Sparkle size={14} weight="duotone" className="text-tertiary" />
+                  <span>Review dormant ({stats.dormant})</span>
+                </button>
+
+                <div className="border-t border-subtle pt-1.5 mt-1 px-2 py-1 space-y-1">
+                  <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase text-fg-muted">
+                    <GearSix size={11} />
+                    <span>Service Chips</span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-1">
+                    {(['both', 'icon', 'name'] as ServiceBadgeStyle[]).map((s) => (
+                      <button
+                        key={s}
+                        type="button"
+                        onClick={() => setBadgeStyle(s)}
+                        className={`px-1.5 py-0.5 rounded text-[10px] font-mono capitalize cursor-pointer ${
+                          badgeStyle === s
+                            ? 'bg-fg-primary text-canvas font-semibold'
+                            : 'bg-surface-lowest text-fg-secondary hover:text-fg-primary'
+                        }`}
+                      >
+                        {s}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
 
-      {/* Control Toolbar: View Switcher (All Addresses | Folders | Activity) and Search Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 pt-0.5">
-        {/* View Mode Toggle: All Addresses vs Folders vs Activity */}
-        <div className="inline-flex items-center gap-1 p-1 rounded-md bg-surface-lowest border border-default w-full sm:w-auto shrink-0 overflow-x-auto flex-nowrap scrollbar-none">
-          {/* All Addresses Tab */}
+      {/* 2. Stat Strip (Hidden on Activity tab to maximize vertical space) */}
+      {viewMode !== 'activity' && (
+        <div
+          className={`grid grid-cols-2 gap-2 ${
+            showUnlabeled ? 'sm:grid-cols-4' : 'sm:grid-cols-3'
+          }`}
+        >
           <button
             type="button"
-            onClick={() => onViewModeChange('all')}
-            className={`flex-1 sm:flex-initial inline-flex justify-center items-center gap-1.5 px-3 py-1.5 rounded-sm text-xs font-semibold transition-colors duration-100 cursor-pointer shrink-0 whitespace-nowrap ${
-              viewMode === 'all'
-                ? 'bg-on-secondary text-secondary border border-secondary/50'
-                : 'text-fg-secondary hover:text-fg-primary hover:bg-surface-high border border-transparent'
+            onClick={() => {
+              onViewModeChange('aliases');
+              onStatusFilterChange('all');
+            }}
+            className={`rounded-lg border p-2.5 text-left transition-colors cursor-pointer ${
+              statusFilter === 'all' && viewMode === 'aliases'
+                ? 'border-primary/40 bg-surface-container'
+                : 'border-default bg-surface-low hover:bg-surface-container'
             }`}
           >
-            <ListBullets
-              size={14}
-              weight="bold"
-              className={viewMode === 'all' ? 'text-secondary' : 'text-secondary/75'}
-            />
-            <span className="whitespace-nowrap">All Addresses</span>
-            <span
-              className={`text-[10px] px-1.5 py-0.2 rounded-sm font-mono tabular-nums ${
-                viewMode === 'all'
-                  ? 'bg-secondary/20 text-secondary'
-                  : 'bg-surface-container text-fg-secondary'
-              }`}
-            >
-              {totalEmailsCount}
-            </span>
+            <div className="font-sans text-[11px] font-semibold text-fg-secondary">Aliases</div>
+            <div className="font-mono text-base font-semibold text-fg-primary tabular-nums mt-0.5">
+              {stats.totalAliases}
+            </div>
           </button>
 
-          {/* Folders Tab */}
           <button
             type="button"
-            onClick={() => onViewModeChange('folders')}
-            className={`flex-1 sm:flex-initial inline-flex justify-center items-center gap-1.5 px-3 py-1.5 rounded-sm text-xs font-semibold transition-colors duration-100 cursor-pointer shrink-0 whitespace-nowrap ${
-              viewMode === 'folders'
-                ? 'bg-on-tertiary text-tertiary border border-tertiary/50'
-                : 'text-fg-secondary hover:text-fg-primary hover:bg-surface-high border border-transparent'
-            }`}
+            onClick={() => {
+              onViewModeChange('activity');
+              onTimeRangeChange('7d');
+            }}
+            className="rounded-lg border border-default bg-surface-low hover:bg-surface-container p-2.5 text-left transition-colors cursor-pointer"
           >
-            <FolderSimple
-              size={14}
-              weight="duotone"
-              className={viewMode === 'folders' ? 'text-tertiary' : 'text-tertiary/75'}
-            />
-            <span className="whitespace-nowrap">Folders</span>
-            <span
-              className={`text-[10px] px-1.5 py-0.2 rounded-sm font-mono tabular-nums ${
-                viewMode === 'folders'
-                  ? 'bg-tertiary/20 text-tertiary'
-                  : 'bg-surface-container text-fg-secondary'
-              }`}
-            >
-              {totalFoldersCount}
-            </span>
+            <div className="font-sans text-[11px] font-semibold text-fg-secondary">Inbound 7d</div>
+            <div className="font-mono text-base font-semibold text-secondary tabular-nums mt-0.5">
+              {stats.inbound7d}
+            </div>
           </button>
 
-          {/* Activity Tab */}
-          <button
-            type="button"
-            onClick={() => onViewModeChange('activity')}
-            className={`flex-1 sm:flex-initial inline-flex justify-center items-center gap-1.5 px-3 py-1.5 rounded-sm text-xs font-semibold transition-colors duration-100 cursor-pointer shrink-0 whitespace-nowrap ${
-              hasUnreadActivity
-                ? viewMode === 'activity'
-                  ? 'bg-on-primary text-primary border border-primary'
-                  : 'bg-on-primary/60 text-primary border border-primary/40 hover:bg-on-primary'
-                : viewMode === 'activity'
-                  ? 'bg-fg-primary text-canvas border border-transparent'
-                  : 'text-fg-secondary hover:text-fg-primary hover:bg-surface-high border border-transparent'
+          <div
+            className={`rounded-lg border p-2.5 flex items-center justify-between gap-2 transition-colors ${
+              statusFilter === 'dormant'
+                ? 'border-tertiary/50 bg-on-tertiary/20'
+                : 'border-default bg-surface-low hover:bg-surface-container'
             }`}
           >
-            {hasUnreadActivity ? (
-              <span className="relative flex h-2 w-2 shrink-0">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-primary" />
-              </span>
-            ) : (
-              <Pulse size={14} weight="bold" />
+            <button
+              type="button"
+              onClick={onReviewDormant}
+              className="text-left flex-1 cursor-pointer"
+            >
+              <div className="font-sans text-[11px] font-semibold text-fg-secondary">Dormant</div>
+              <div
+                className={`font-mono text-base font-semibold tabular-nums mt-0.5 ${
+                  stats.dormant > 0 ? 'text-tertiary' : 'text-fg-primary'
+                }`}
+              >
+                {stats.dormant}
+              </div>
+            </button>
+            {stats.dormant > 0 && (
+              <button
+                type="button"
+                onClick={onReviewDormant}
+                className="text-[11px] font-semibold text-tertiary hover:underline shrink-0 cursor-pointer"
+              >
+                Review dormant
+              </button>
             )}
-            <span className="whitespace-nowrap">Activity</span>
-            <span
-              className={`text-[10px] px-1.5 py-0.2 rounded-sm font-mono tabular-nums ${
-                hasUnreadActivity
-                  ? 'bg-primary/20 text-primary font-semibold'
-                  : viewMode === 'activity'
-                  ? 'bg-canvas/20 text-canvas'
-                  : 'bg-surface-container text-fg-secondary'
+          </div>
+
+          {showUnlabeled && (
+            <button
+              type="button"
+              onClick={() => {
+                onViewModeChange('aliases');
+                onSelectedServicesChange(
+                  isUnlabeledSelected ? [] : [UNLABELED_SERVICE_KEY]
+                );
+              }}
+              className={`rounded-lg border p-2.5 text-left transition-colors cursor-pointer ${
+                isUnlabeledSelected
+                  ? 'border-tertiary/50 bg-on-tertiary/20'
+                  : 'border-default bg-surface-low hover:bg-surface-container'
               }`}
             >
-              {hasUnreadActivity ? unreadActivityCount : totalActivityCount}
-            </span>
-          </button>
+              <div className="flex items-center justify-between font-sans text-[11px] font-semibold text-fg-secondary">
+                <span>Unlabeled</span>
+                <Tag size={12} weight="duotone" className="text-tertiary" />
+              </div>
+              <div className="font-mono text-base font-semibold text-tertiary tabular-nums mt-0.5">
+                {stats.unlabeled}
+              </div>
+            </button>
+          )}
         </div>
+      )}
 
-        {/* Right side controls: Search Email Input with embedded Filter Popover + Service Badge Style Gear */}
-        <div className="flex items-center gap-1.5 w-full sm:w-auto">
-          {/* Search Email Input with embedded Filter icon and dropdown */}
-          <div className="relative flex items-center flex-1 sm:w-80" ref={filterMenuRef}>
-            <span className="pointer-events-none absolute left-3 inline-flex items-center justify-center text-sky-400/80">
-              <MagnifyingGlass size={14} weight="bold" />
-            </span>
+      {/* 3. Merged Single-Row Filter Bar */}
+      <div className="space-y-1.5">
+        <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-default bg-surface-low p-2">
+          <div className="relative flex-1 min-w-[160px]">
+            <MagnifyingGlass
+              size={14}
+              className="text-fg-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+            />
             <input
-              type="text"
+              type="search"
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder={
                 viewMode === 'activity'
-                  ? 'Search sender, subject, alias...'
-                  : 'Search email | note...'
+                  ? 'Search senders, subjects, or aliases...'
+                  : 'Search aliases, domains, or services...'
               }
-              aria-label="Search email addresses"
-              className="w-full rounded-lg bg-surface hover:bg-elevated focus:bg-surface-solid pl-8 pr-16 py-1.5 text-xs text-fg-primary placeholder:text-fg-placeholder border border-default focus:border-sky-500/50 focus:outline-none transition-colors"
+              aria-label="Search mail"
+              className="w-full pl-8 pr-7 py-1.5 rounded-md bg-surface-lowest border border-default text-xs text-fg-primary placeholder:text-fg-placeholder focus:border-focus focus:outline-none"
             />
-            {/* Embedded buttons inside right side of search bar */}
-            <div className="absolute right-1.5 flex items-center gap-1">
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => onSearchChange('')}
-                  title="Clear search"
-                  className="inline-flex h-5 w-5 items-center justify-center rounded text-fg-muted hover:text-fg-primary cursor-pointer"
-                >
-                  <X size={12} weight="bold" />
-                </button>
-              )}
-
-              {/* Filter & Sort Button inside search bar */}
+            {searchQuery && (
               <button
                 type="button"
-                onClick={() => setIsFilterMenuOpen(!isFilterMenuOpen)}
-                title={`Filters & Sort${isFilterActive ? ' (Active)' : ''}`}
-                aria-label="Filter and sort accounts"
-                aria-expanded={isFilterMenuOpen}
-                className={`relative inline-flex h-6 w-6 items-center justify-center rounded-md transition-all cursor-pointer ${
-                  isFilterMenuOpen || isFilterActive
-                    ? 'bg-sky-500/20 text-sky-400 border border-sky-500/40 shadow-xs'
-                    : 'text-fg-muted hover:text-fg-primary hover:bg-elevated'
-                }`}
+                onClick={() => onSearchChange('')}
+                aria-label="Clear search"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-fg-muted hover:text-fg-primary cursor-pointer"
               >
-                <Funnel size={13} weight={isFilterActive ? 'fill' : 'bold'} />
-                {isFilterActive && (
-                  <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-sky-400 ring-2 ring-surface" />
-                )}
+                <X size={12} weight="bold" />
               </button>
-            </div>
-
-            {/* Filter & Sort Compact Square Popover */}
-            {isFilterMenuOpen && (
-              <div className="absolute right-0 top-full mt-1.5 w-[330px] sm:w-[350px] rounded-2xl border border-default bg-surface-solid/98 backdrop-blur-md p-3 shadow-2xl z-50 flex flex-col gap-2.5 animate-in fade-in zoom-in-95 duration-100">
-                {/* Header */}
-                <div className="flex items-center justify-between pb-1.5 border-b border-default">
-                  <div className="flex items-center gap-1.5">
-                    <Funnel size={13} weight="bold" className="text-sky-400" />
-                    <span className="text-xs font-semibold text-fg-primary">
-                      Filters & Sort
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {(isFilterActive || (sortOrder && sortOrder !== 'newest')) && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onFilterChange?.(DEFAULT_MAIL_FILTERS);
-                          onSortOrderChange?.('newest');
-                          setOpenSubDropdown(null);
-                        }}
-                        className="text-[11px] font-medium text-sky-400 hover:text-sky-300 transition-colors cursor-pointer mr-0.5"
-                      >
-                        Reset all
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsFilterMenuOpen(false);
-                        setOpenSubDropdown(null);
-                      }}
-                      title="Close filters"
-                      aria-label="Close filters"
-                      className="inline-flex h-5 w-5 items-center justify-center rounded text-fg-muted hover:text-fg-primary hover:bg-elevated transition-colors cursor-pointer"
-                    >
-                      <X size={13} weight="bold" />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Row 1: Sort By + Routing Status (2 Columns) */}
-                <div className="grid grid-cols-2 gap-2">
-                  {/* Sort By Dropdown */}
-                  <div className="relative flex flex-col gap-1">
-                    <span className="flex items-center gap-1 text-[10px] font-semibold tracking-wider uppercase text-fg-muted">
-                      <ArrowsDownUp size={11} weight="bold" />
-                      <span>Sort By</span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setOpenSubDropdown(openSubDropdown === 'sort' ? null : 'sort')
-                      }
-                      className="w-full h-8 flex items-center justify-between px-2.5 rounded-lg border border-default bg-surface hover:bg-elevated text-xs font-medium text-fg-primary transition-colors cursor-pointer"
-                    >
-                      <span className="truncate">
-                        {SORT_OPTIONS.find((o) => o.value === sortOrder)?.label || 'Newest'}
-                      </span>
-                      <CaretDown
-                        size={11}
-                        className={`text-fg-muted shrink-0 transition-transform ${
-                          openSubDropdown === 'sort' ? 'rotate-180' : ''
-                        }`}
-                      />
-                    </button>
-
-                    {openSubDropdown === 'sort' && (
-                      <div className="absolute top-full left-0 mt-1 w-full rounded-xl border border-default bg-surface-solid p-1 shadow-xl z-50 animate-in fade-in zoom-in-95 duration-100">
-                        {SORT_OPTIONS.map((opt) => {
-                          const isSelected = sortOrder === opt.value;
-                          return (
-                            <button
-                              key={opt.value}
-                              type="button"
-                              onClick={() => {
-                                onSortOrderChange?.(opt.value);
-                                setOpenSubDropdown(null);
-                              }}
-                              className={`w-full flex items-center justify-between px-2 py-1 rounded-md text-xs font-medium transition-colors text-left cursor-pointer ${
-                                isSelected
-                                  ? 'bg-sky-500/15 text-sky-300 font-semibold'
-                                  : 'text-fg-secondary hover:text-fg-primary hover:bg-elevated'
-                              }`}
-                            >
-                              <span className="truncate">{opt.label}</span>
-                              {isSelected && (
-                                <Check size={11} weight="bold" className="text-sky-400 shrink-0" />
-                              )}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Routing Status Segmented */}
-                  <div className="flex flex-col gap-1">
-                    <span className="text-[10px] font-semibold tracking-wider uppercase text-fg-muted">
-                      Routing Status
-                    </span>
-                    <div className="grid grid-cols-3 gap-0.5 p-0.5 rounded-lg bg-surface border border-default h-8 items-center">
-                      {[
-                        { value: 'all', label: 'All' },
-                        { value: 'forwarding', label: 'Fwd' },
-                        { value: 'vault', label: 'Vault' },
-                      ].map((opt) => {
-                        const isSelected = filters.status === opt.value;
-                        return (
-                          <button
-                            key={opt.value}
-                            type="button"
-                            onClick={() => {
-                              onFilterChange?.({
-                                ...filters,
-                                status: opt.value as MailStatusFilter,
-                              });
-                              setOpenSubDropdown(null);
-                            }}
-                            className={`h-full text-[10px] font-medium rounded flex items-center justify-center transition-all cursor-pointer ${
-                              isSelected
-                                ? 'bg-elevated text-sky-400 shadow-xs font-semibold'
-                                : 'text-fg-secondary hover:text-fg-primary'
-                            }`}
-                          >
-                            {opt.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Row 2: Activity Messages + Domains Dropdown (2 Columns) */}
-                <div className="grid grid-cols-2 gap-2">
-                  {/* Activity Messages Segmented */}
-                  <div className="flex flex-col gap-1">
-                    <span className="text-[10px] font-semibold tracking-wider uppercase text-fg-muted">
-                      Activity
-                    </span>
-                    <div className="grid grid-cols-3 gap-0.5 p-0.5 rounded-lg bg-surface border border-default h-8 items-center">
-                      {[
-                        { value: 'all', label: 'All' },
-                        { value: 'with-activity', label: 'Active' },
-                        { value: 'no-activity', label: 'Empty' },
-                      ].map((opt) => {
-                        const isSelected = filters.activity === opt.value;
-                        return (
-                          <button
-                            key={opt.value}
-                            type="button"
-                            onClick={() => {
-                              onFilterChange?.({
-                                ...filters,
-                                activity: opt.value as MailActivityFilter,
-                              });
-                              setOpenSubDropdown(null);
-                            }}
-                            className={`h-full text-[10px] font-medium rounded flex items-center justify-center transition-all cursor-pointer ${
-                              isSelected
-                                ? 'bg-elevated text-sky-400 shadow-xs font-semibold'
-                                : 'text-fg-secondary hover:text-fg-primary'
-                            }`}
-                          >
-                            {opt.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Domain Dropdown (Multi-Select) */}
-                  <div className="relative flex flex-col gap-1">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-semibold tracking-wider uppercase text-fg-muted">
-                        Domain
-                      </span>
-                      {filters.domains && filters.domains.length > 0 && (
-                        <span className="text-[9px] font-mono text-sky-400 font-semibold">
-                          {filters.domains.length}
-                        </span>
-                      )}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setOpenSubDropdown(openSubDropdown === 'domain' ? null : 'domain')
-                      }
-                      className={`w-full h-8 flex items-center justify-between px-2.5 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
-                        filters.domains && filters.domains.length > 0
-                          ? 'border-sky-500/40 bg-sky-500/10 text-sky-300'
-                          : 'border-default bg-surface hover:bg-elevated text-fg-primary'
-                      }`}
-                    >
-                      <span className="truncate">{domainLabel}</span>
-                      <CaretDown
-                        size={11}
-                        className={`text-fg-muted shrink-0 transition-transform ${
-                          openSubDropdown === 'domain' ? 'rotate-180' : ''
-                        }`}
-                      />
-                    </button>
-
-                    {openSubDropdown === 'domain' && (
-                      <div className="absolute top-full right-0 mt-1 w-52 rounded-xl border border-default bg-surface-solid p-1.5 shadow-2xl z-50 flex flex-col gap-1 max-h-48 overflow-y-auto animate-in fade-in zoom-in-95 duration-100">
-                        <div className="flex items-center justify-between px-1.5 py-0.5 text-[10px] font-semibold border-b border-default text-fg-muted">
-                          <span>Select Domains</span>
-                          <div className="flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => onFilterChange?.({ ...filters, domains: [] })}
-                              className="text-sky-400 hover:text-sky-300 cursor-pointer"
-                            >
-                              All
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setOpenSubDropdown(null)}
-                              className="p-0.5 text-fg-muted hover:text-fg-primary hover:bg-elevated rounded cursor-pointer transition-colors"
-                              title="Close domains list"
-                            >
-                              <X size={11} weight="bold" />
-                            </button>
-                          </div>
-                        </div>
-                        {availableDomains.map((dom) => {
-                          const isChecked = filters.domains?.some(
-                            (d) => d.toLowerCase() === dom.toLowerCase()
-                          );
-                          return (
-                            <button
-                              key={dom}
-                              type="button"
-                              onClick={() => toggleDomain(dom)}
-                              className={`w-full flex items-center gap-2 px-1.5 py-1 rounded-md text-xs transition-colors text-left cursor-pointer ${
-                                isChecked
-                                  ? 'bg-sky-500/15 text-sky-300 font-medium'
-                                  : 'text-fg-secondary hover:text-fg-primary hover:bg-elevated'
-                              }`}
-                            >
-                              <div
-                                className={`h-3.5 w-3.5 rounded border flex items-center justify-center shrink-0 ${
-                                  isChecked
-                                    ? 'bg-sky-500 border-sky-400 text-white'
-                                    : 'border-default bg-surface'
-                                }`}
-                              >
-                                {isChecked && <Check size={10} weight="bold" />}
-                              </div>
-                              <span className="truncate">@{dom}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* Row 3: Detected Services Dropdown (Multi-Select + Searchable) */}
-                <div className="relative flex flex-col gap-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-semibold tracking-wider uppercase text-fg-muted">
-                      Detected Services
-                    </span>
-                    {filters.services && filters.services.length > 0 && (
-                      <span className="text-[9px] font-mono text-sky-400 font-semibold">
-                        {filters.services.length} selected
-                      </span>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setOpenSubDropdown(openSubDropdown === 'service' ? null : 'service')
-                    }
-                    className={`w-full h-8 flex items-center justify-between px-2.5 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
-                      filters.services && filters.services.length > 0
-                        ? 'border-sky-500/40 bg-sky-500/10 text-sky-300'
-                        : 'border-default bg-surface hover:bg-elevated text-fg-primary'
-                    }`}
-                  >
-                    <span className="truncate">{serviceLabel}</span>
-                    <CaretDown
-                      size={11}
-                      className={`text-fg-muted shrink-0 transition-transform ${
-                        openSubDropdown === 'service' ? 'rotate-180' : ''
-                      }`}
-                    />
-                  </button>
-
-                  {openSubDropdown === 'service' && (
-                    <div className="absolute bottom-full left-0 mb-1 w-full rounded-xl border border-default bg-surface-solid p-1.5 shadow-2xl z-50 flex flex-col gap-1.5 animate-in fade-in zoom-in-95 duration-100">
-                      {/* Header with Close X */}
-                      <div className="flex items-center justify-between px-1.5 py-0.5 text-[10px] font-semibold border-b border-default text-fg-muted">
-                        <span>Select Services</span>
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => onFilterChange?.({ ...filters, services: [] })}
-                            className="text-sky-400 hover:text-sky-300 cursor-pointer"
-                          >
-                            All
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setOpenSubDropdown(null)}
-                            className="p-0.5 text-fg-muted hover:text-fg-primary hover:bg-elevated rounded cursor-pointer transition-colors"
-                            title="Close services list"
-                          >
-                            <X size={11} weight="bold" />
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Searchable input for services */}
-                      <div className="relative flex items-center px-0.5">
-                        <MagnifyingGlass
-                          size={12}
-                          className="absolute left-2.5 text-fg-muted pointer-events-none"
-                        />
-                        <input
-                          type="text"
-                          value={serviceSearchQuery}
-                          onChange={(e) => setServiceSearchQuery(e.target.value)}
-                          placeholder="Search services..."
-                          className="w-full h-7 pl-6.5 pr-6 text-xs bg-surface border border-default rounded-md text-fg-primary placeholder:text-fg-muted/60 focus:outline-none focus:border-sky-500/50"
-                          autoFocus
-                        />
-                        {serviceSearchQuery && (
-                          <button
-                            type="button"
-                            onClick={() => setServiceSearchQuery('')}
-                            className="absolute right-2 p-0.5 text-fg-muted hover:text-fg-primary cursor-pointer"
-                            title="Clear search"
-                          >
-                            <X size={10} weight="bold" />
-                          </button>
-                        )}
-                      </div>
-
-                      {/* Filtered Services List */}
-                      <div className="flex flex-col gap-1 max-h-36 overflow-y-auto px-0.5">
-                        {availableServices.length === 0 ? (
-                          <div className="px-2 py-1.5 text-xs text-fg-muted">
-                            No service tags detected yet
-                          </div>
-                        ) : filteredServices.length === 0 ? (
-                          <div className="px-2 py-2 text-center text-[11px] text-fg-muted">
-                            No services match &ldquo;{serviceSearchQuery}&rdquo;
-                          </div>
-                        ) : (
-                          filteredServices.map((svc) => {
-                            const isChecked = filters.services?.some(
-                              (s) => s.toLowerCase() === svc.toLowerCase()
-                            );
-                            return (
-                              <button
-                                key={svc}
-                                type="button"
-                                onClick={() => toggleService(svc)}
-                                className={`w-full flex items-center gap-2 px-1.5 py-1 rounded-md text-xs transition-colors text-left cursor-pointer ${
-                                  isChecked
-                                    ? 'bg-sky-500/15 text-sky-300 font-medium'
-                                    : 'text-fg-secondary hover:text-fg-primary hover:bg-elevated'
-                                }`}
-                              >
-                                <div
-                                  className={`h-3.5 w-3.5 rounded border flex items-center justify-center shrink-0 ${
-                                    isChecked
-                                      ? 'bg-sky-500 border-sky-400 text-white'
-                                      : 'border-default bg-surface'
-                                  }`}
-                                >
-                                  {isChecked && <Check size={10} weight="bold" />}
-                                </div>
-                                <span className="truncate">{svc}</span>
-                              </button>
-                            );
-                          })
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
             )}
           </div>
 
-          {/* Service Tag Badge Display Setting (Gear Popover) */}
-          <div className="relative shrink-0" ref={badgeMenuRef}>
-            <button
-              type="button"
-              onClick={() => setIsBadgeMenuOpen(!isBadgeMenuOpen)}
-              title="Service badge display settings"
-              aria-label="Service badge display settings"
-              aria-expanded={isBadgeMenuOpen}
-              className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition-all cursor-pointer ${
-                isBadgeMenuOpen
-                  ? 'bg-elevated border-sky-500/50 text-sky-400 shadow-xs'
-                  : 'bg-surface hover:bg-elevated border-default text-fg-secondary hover:text-fg-primary'
-              }`}
-            >
-              <Gear
-                size={15}
-                weight={isBadgeMenuOpen ? 'fill' : 'bold'}
-                className={`transition-transform duration-150 ${isBadgeMenuOpen ? 'rotate-45 text-sky-400' : ''}`}
-              />
-            </button>
+          <ServiceMultiSelect
+            selected={selectedServices}
+            options={serviceOptions}
+            unlabeledCount={stats.unlabeled}
+            onChange={onSelectedServicesChange}
+          />
 
-            {isBadgeMenuOpen && (
-              <div className="absolute right-0 mt-1.5 w-44 rounded-xl border border-default bg-surface-solid/95 backdrop-blur-md p-1.5 shadow-xl z-50 animate-in fade-in zoom-in-95 duration-100">
-                <div className="px-2 py-1 text-[10px] font-semibold tracking-wider uppercase text-fg-muted">
-                  Service Badges
-                </div>
-                {BADGE_STYLE_OPTIONS.map((opt) => {
-                  const isSelected = badgeStyle === opt.value;
+          {viewMode === 'activity' && (
+            <>
+              <div className="min-w-[115px]">
+                <CustomSelect
+                  value={typeFilter}
+                  onChange={(v) => onTypeFilterChange(v as MailActivityTypeFilter)}
+                  options={TYPE_OPTIONS}
+                  placeholder="Type"
+                />
+              </div>
+
+              <div className="min-w-[105px]">
+                <CustomSelect
+                  value={timeRange}
+                  onChange={(v) => onTimeRangeChange(v as MailTimeRangeFilter)}
+                  options={RANGE_OPTIONS}
+                  placeholder="Range"
+                />
+              </div>
+
+              <div className="hidden xl:inline-flex items-center gap-1 pl-1 border-l border-subtle">
+                {TYPE_QUICK_CHIPS.map((c) => {
+                  const active = typeFilter === c.id;
                   return (
                     <button
-                      key={opt.value}
+                      key={c.id}
                       type="button"
-                      onClick={() => {
-                        setBadgeStyle(opt.value);
-                        setIsBadgeMenuOpen(false);
-                      }}
-                      className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors text-left cursor-pointer ${
-                        isSelected
-                          ? 'bg-sky-500/10 text-sky-400 font-semibold'
-                          : 'text-fg-secondary hover:text-fg-primary hover:bg-elevated'
+                      onClick={() => onTypeFilterChange(c.id)}
+                      className={`px-2 py-1 rounded text-[11px] font-semibold cursor-pointer ${
+                        active
+                          ? 'bg-fg-primary text-canvas'
+                          : 'text-fg-secondary hover:text-fg-primary hover:bg-surface-container'
                       }`}
                     >
-                      <span>{opt.label}</span>
-                      {isSelected && (
-                        <Check size={13} weight="bold" className="text-sky-400 shrink-0" />
-                      )}
+                      {c.label}
                     </button>
                   );
                 })}
               </div>
-            )}
-          </div>
+            </>
+          )}
+
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={onClearFilters}
+              className="inline-flex items-center justify-center gap-1 rounded-md border border-default bg-surface-lowest hover:bg-surface-high px-2.5 py-1.5 text-xs font-semibold text-fg-secondary hover:text-fg-primary cursor-pointer"
+            >
+              <X size={11} weight="bold" />
+              <span>Reset</span>
+            </button>
+          )}
         </div>
+
+        {/* Removable Selected Service Chips */}
+        {selectedServices.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 px-0.5">
+            {selectedServices.map((svc) => (
+              <span
+                key={svc}
+                className="inline-flex items-center gap-1 rounded-md border border-primary/35 bg-on-primary/30 px-2 py-0.5 font-mono text-[11px] text-fg-primary"
+              >
+                <span>
+                  {svc === UNLABELED_SERVICE_KEY ? 'Unlabeled' : svc}
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onSelectedServicesChange(selectedServices.filter((s) => s !== svc))
+                  }
+                  aria-label={`Remove ${svc} filter`}
+                  className="text-fg-muted hover:text-fg-primary cursor-pointer"
+                >
+                  <X size={10} weight="bold" />
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
       </div>
     </header>
   );

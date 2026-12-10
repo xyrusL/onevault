@@ -33,15 +33,15 @@ export const ThreatGuardBanner: React.FC<ThreatGuardBannerProps> = ({
 
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex items-center gap-1 rounded-full bg-cyan-500/20 border border-cyan-500/40 px-2 py-0.5 text-[10px] font-mono font-bold uppercase tracking-wider text-cyan-300">
+              <span className="inline-flex items-center gap-1 rounded-full bg-cyan-500/20 border border-cyan-500/40 px-2 py-0.5 text-xs font-mono font-bold uppercase tracking-wider text-cyan-300">
                 <Pulse size={11} weight="bold" className="animate-pulse" />
                 Adaptive Threat Guard (IPS)
               </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-mono font-semibold text-emerald-400">
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-xs font-mono font-semibold text-emerald-400">
                 <CheckCircle size={11} weight="fill" />
                 {verificationSuite.falsePositiveRatePct.toFixed(2)}% False Positives ({verificationSuite.legitimateTestsPassed}/{verificationSuite.legitimateTestsTotal} Safe User Tests Passed)
               </span>
-              <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 text-[10px] font-mono text-amber-300">
+              <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 text-xs font-mono text-amber-300">
                 {telemetry.pageScansIntercepted} Route Scans Quarantined · {telemetry.penetrationAttemptsBlocked} Exploits Blocked
               </span>
             </div>

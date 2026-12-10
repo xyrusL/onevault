@@ -98,12 +98,12 @@ export const ThreatIncidentModal: React.FC<ThreatIncidentModalProps> = ({
       <div className="space-y-3 text-xs">
         <ModalWell className="flex items-center justify-between gap-2 font-mono">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="inline-flex h-6 w-8 shrink-0 items-center justify-center rounded-sm border border-[var(--modal-border)] bg-[var(--modal-section-bg)] text-[11px] font-semibold text-fg-primary">
+            <span className="inline-flex h-6 w-8 shrink-0 items-center justify-center rounded-sm border border-[var(--modal-border)] bg-[var(--modal-section-bg)] text-xs font-semibold text-fg-primary">
               {incident.countryCode}
             </span>
             <div className="min-w-0">
               <div className="text-xs font-semibold text-fg-primary">{incident.actorIp}</div>
-              <div className="text-[10px] text-fg-muted truncate max-w-[240px]">
+              <div className="text-xs text-fg-muted truncate max-w-[240px]">
                 {incident.countryName} · {incident.asnOrg}
               </div>
             </div>
@@ -111,26 +111,26 @@ export const ThreatIncidentModal: React.FC<ThreatIncidentModalProps> = ({
 
           <div className="flex flex-col items-end gap-1 shrink-0">
             <ModalBadge tone={actionTone}>{actionLabel}</ModalBadge>
-            <span className="text-[10px] text-fg-muted tabular-nums">
+            <span className="text-xs text-fg-muted tabular-nums">
               Risk: <strong className="text-fg-primary">{incident.riskScore}</strong>
             </span>
           </div>
         </ModalWell>
 
         <ModalSection className="space-y-2 font-mono">
-          <div className="flex items-center justify-between text-[10px] uppercase tracking-wider text-fg-muted">
+          <div className="flex items-center justify-between text-xs uppercase tracking-wider text-fg-muted">
             <span>Reason</span>
             <span className="text-error tabular-nums">{incident.requestCount} requests</span>
           </div>
           <ModalAlert tone="error">{incident.detectionVector}</ModalAlert>
-          <div className="text-[11px] text-fg-secondary">
+          <div className="text-xs text-fg-secondary">
             <span className="text-fg-muted">Client: </span>
             {incident.userAgentSummary}
           </div>
         </ModalSection>
 
         <ModalSection className="space-y-1.5 font-mono">
-          <div className="text-[10px] uppercase tracking-wider text-fg-muted">
+          <div className="text-xs uppercase tracking-wider text-fg-muted">
             Paths
           </div>
           <div className="flex flex-wrap gap-1.5">

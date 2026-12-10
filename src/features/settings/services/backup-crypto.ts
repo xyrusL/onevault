@@ -1,4 +1,12 @@
-import type { ValidationDiagnostics, VaultExportData } from '../types/settings.types';
+import { parseCsvRows } from '../../passwords/utils/password-import-export.utils';
+import { extractHostname } from '../../passwords/utils/password-strength.utils';
+import type {
+  CollectionDiff,
+  ImportDiffSummary,
+  ImportPresetId,
+  ValidationDiagnostics,
+  VaultExportData,
+} from '../types/settings.types';
 
 function bufferToHex(buffer: ArrayBuffer | Uint8Array): string {
   const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
@@ -464,6 +472,9 @@ export function parseCsvToVault(csvText: string): VaultValidationResult {
     twofactortokens: 'twoFactorTokens',
     two_factor: 'twoFactorTokens',
     two_factor_tokens: 'twoFactorTokens',
+    passwordcredentials: 'passwordCredentials',
+    password_credentials: 'passwordCredentials',
+    passwords: 'passwordCredentials',
     mailaccounts: 'mailAccounts',
     mail_accounts: 'mailAccounts',
     mailsubdomains: 'mailSubdomains',
@@ -521,4 +532,291 @@ export function parseCsvToVault(csvText: string): VaultValidationResult {
     exportedAt: new Date().toISOString(),
     collections,
   });
+}
+
+export function scorePassphraseStrength(passphrase: string): {
+  score: 0 | 1 | 2 | 3 | 4;
+  label: string;
+} {
+  const value = passphrase || '';
+  if (!value) return { score: 0, label: 'Required' };
+  let points = 0;
+  if (value.length >= 8) points++;
+  if (value.length >= 12) points++;
+  if (/[a-z]/.test(value) && /[A-Z]/.test(value)) points++;
+  if (/[0-9]/.test(value) && /[^a-zA-Z0-9]/.test(value)) points++;
+
+  const score = Math.max(1, Math.min(4, points)) as 1 | 2 | 3 | 4;
+  const labels: Record<1 | 2 | 3 | 4, string> = {
+    1: 'Weak',
+    2: 'Fair',
+    3: 'Good',
+    4: 'Strong',
+  };
+  return { score, label: labels[score] };
+}
+
+/**
+ * Test-opens a generated backup string in-memory to verify it decrypts and parses cleanly.
+ */
+export async function verifyBackupArchive(
+  rawText: string,
+  passphrase?: string
+): Promise<{ recordCount: number; collectionCounts: Record<string, number> }> {
+  const result = await decryptVault(rawText, passphrase);
+  return {
+    recordCount: result.diagnostics.totalRecords,
+    collectionCounts: result.diagnostics.collectionCounts,
+  };
+}
+
+/**
+ * Checks whether raw text looks like an external password manager export
+ * (Chrome, Bitwarden JSON/CSV, 1Password CSV, LastPass CSV).
+ */
+export function detectExternalPreset(rawText: string): ImportPresetId | null {
+  const trimmed = rawText.trim();
+  if (!trimmed) return null;
+
+  if (trimmed.startsWith('{')) {
+    try {
+      const json = JSON.parse(trimmed);
+      if (Array.isArray(json?.items) && !json.collections && !json.encrypted) {
+        return 'bitwarden';
+      }
+    } catch {
+      // ignore
+    }
+    return null;
+  }
+
+  if (trimmed.includes('=== ONEVAULT_')) return null;
+
+  const rows = parseCsvRows(trimmed);
+  if (rows.length < 2) return null;
+  const headers = new Set(rows[0].map((h) => h.trim().toLowerCase()));
+
+  if (headers.has('login_password') || headers.has('login_uri')) {
+    return 'bitwarden';
+  }
+  if (headers.has('grouping') && headers.has('extra') && headers.has('fav')) {
+    return 'lastpass';
+  }
+  if (headers.has('title') && headers.has('website') && headers.has('password')) {
+    return '1password';
+  }
+  if (
+    headers.has('password') &&
+    (headers.has('url') || headers.has('website') || headers.has('name') || headers.has('title'))
+  ) {
+    return 'chrome';
+  }
+  return null;
+}
+
+/**
+ * Parses Chrome, Bitwarden, 1Password, or LastPass exports into a OneVault VaultValidationResult.
+ */
+export function parsePresetToVault(
+  rawText: string,
+  preset: ImportPresetId
+): VaultValidationResult {
+  const trimmed = rawText.trim();
+  const nowIso = new Date().toISOString();
+  const passwordRows: Array<Record<string, any>> = [];
+
+  if (trimmed.startsWith('{')) {
+    const json = JSON.parse(trimmed) as {
+      items?: Array<{
+        id?: string;
+        name?: string;
+        notes?: string;
+        favorite?: boolean;
+        login?: {
+          username?: string;
+          password?: string;
+          uris?: Array<{ uri?: string }>;
+        };
+      }>;
+    };
+
+    const items = Array.isArray(json?.items) ? json.items : [];
+    for (const item of items) {
+      const password = item?.login?.password ?? '';
+      if (!password) continue;
+      const websiteUrl = item.login?.uris?.[0]?.uri ?? '';
+      const username = item.login?.username ?? '';
+      const siteName =
+        (item.name || '').trim() || extractHostname(websiteUrl) || username || 'Imported Login';
+
+      passwordRows.push({
+        id: item.id || `imp_${crypto.randomUUID()}`,
+        site_name: siteName,
+        website_url: websiteUrl,
+        username,
+        password,
+        notes: (item.notes || '').trim(),
+        linked_two_factor_id: null,
+        is_favorite: item.favorite ? 1 : 0,
+        created_at: nowIso,
+        updated_at: nowIso,
+      });
+    }
+  } else {
+    const rows = parseCsvRows(trimmed);
+    if (rows.length < 2) {
+      throw new Error('CSV file must include a header row and at least one credential.');
+    }
+
+    const headers = rows[0].map((h) => h.trim().toLowerCase());
+    const findIdx = (candidates: string[]) => {
+      for (const c of candidates) {
+        const idx = headers.indexOf(c);
+        if (idx !== -1) return idx;
+      }
+      return -1;
+    };
+
+    const nameIdx = findIdx(['name', 'title', 'account', 'service', 'grouping']);
+    const urlIdx = findIdx(['url', 'website', 'web site', 'login_uri', 'origin', 'hostname']);
+    const userIdx = findIdx([
+      'username',
+      'user name',
+      'login name',
+      'login_username',
+      'email',
+      'user',
+    ]);
+    const passIdx = findIdx(['password', 'login_password', 'pass']);
+    const noteIdx = findIdx(['note', 'notes', 'extra', 'comments']);
+    const favIdx = findIdx(['fav', 'favorite']);
+
+    if (passIdx === -1) {
+      throw new Error(`Could not find a password column for ${preset} CSV.`);
+    }
+
+    for (let i = 1; i < rows.length; i++) {
+      const cells = rows[i];
+      const password = (cells[passIdx] ?? '').trim();
+      if (!password) continue;
+
+      const websiteUrl = urlIdx !== -1 ? (cells[urlIdx] ?? '').trim() : '';
+      const username = userIdx !== -1 ? (cells[userIdx] ?? '').trim() : '';
+      const rawName = nameIdx !== -1 ? (cells[nameIdx] ?? '').trim() : '';
+      const siteName =
+        rawName || extractHostname(websiteUrl) || username || `Imported Login ${i}`;
+      const notes = noteIdx !== -1 ? (cells[noteIdx] ?? '').trim() : '';
+      const favRaw = favIdx !== -1 ? (cells[favIdx] ?? '').trim().toLowerCase() : '';
+      const isFavorite = favRaw === '1' || favRaw === 'true' || favRaw === 'yes' ? 1 : 0;
+
+      passwordRows.push({
+        id: `imp_${crypto.randomUUID()}`,
+        site_name: siteName,
+        website_url: websiteUrl,
+        username,
+        password,
+        notes,
+        linked_two_factor_id: null,
+        is_favorite: isFavorite,
+        created_at: nowIso,
+        updated_at: nowIso,
+      });
+    }
+  }
+
+  if (passwordRows.length === 0) {
+    throw new Error('No valid login credentials found in the imported file.');
+  }
+
+  return validateVaultStructure({
+    version: 2,
+    app: 'OneVault',
+    exportedAt: nowIso,
+    collections: {
+      passwordCredentials: passwordRows,
+    },
+  });
+}
+
+/**
+ * Compares incoming vault collections against the live vault export to compute
+ * new, newer, and unchanged record counts per collection before importing.
+ */
+export function computeImportDiff(
+  incoming: VaultExportData,
+  currentVault: VaultExportData | null
+): ImportDiffSummary {
+  const diffs: CollectionDiff[] = [];
+  let totalNew = 0;
+  let totalNewer = 0;
+  let totalSame = 0;
+
+  const existingCollections = currentVault?.collections || {};
+
+  for (const [key, rows] of Object.entries(incoming.collections || {})) {
+    if (!Array.isArray(rows) || rows.length === 0) continue;
+
+    const existingRows = Array.isArray(existingCollections[key])
+      ? existingCollections[key]
+      : [];
+
+    const existingById = new Map<string, any>();
+    const existingByComposite = new Map<string, any>();
+
+    for (const row of existingRows) {
+      if (!row || typeof row !== 'object') continue;
+      if (row.id) existingById.set(String(row.id), row);
+      if (key === 'passwordCredentials') {
+        const comp = `${String(row.site_name || '').trim().toLowerCase()}|${String(row.username || '').trim().toLowerCase()}|${String(row.website_url || '').trim().toLowerCase()}`;
+        existingByComposite.set(comp, row);
+      }
+    }
+
+    let newCount = 0;
+    let newerCount = 0;
+    let sameCount = 0;
+
+    for (const row of rows) {
+      if (!row || typeof row !== 'object') continue;
+      let existing = row.id ? existingById.get(String(row.id)) : undefined;
+
+      if (!existing && key === 'passwordCredentials') {
+        const comp = `${String(row.site_name || '').trim().toLowerCase()}|${String(row.username || '').trim().toLowerCase()}|${String(row.website_url || '').trim().toLowerCase()}`;
+        existing = existingByComposite.get(comp);
+      }
+
+      if (!existing) {
+        newCount++;
+      } else {
+        const incTs = Date.parse(String(row.updated_at || row.created_at || '')) || 0;
+        const curTs = Date.parse(String(existing.updated_at || existing.created_at || '')) || 0;
+        if (incTs > curTs && curTs > 0) {
+          newerCount++;
+        } else {
+          sameCount++;
+        }
+      }
+    }
+
+    diffs.push({
+      key,
+      existingCount: existingRows.length,
+      incomingCount: rows.length,
+      newCount,
+      newerCount,
+      sameCount,
+    });
+
+    totalNew += newCount;
+    totalNewer += newerCount;
+    totalSame += sameCount;
+  }
+
+  return {
+    collections: diffs,
+    totalNew,
+    totalNewer,
+    totalSame,
+    totalChanges: totalNew + totalNewer,
+  };
 }

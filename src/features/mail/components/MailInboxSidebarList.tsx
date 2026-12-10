@@ -85,7 +85,7 @@ export const MailInboxSidebarList: React.FC<MailInboxSidebarListProps> = ({
                       {msg.senderName}
                     </span>
                   </div>
-                  <span className="font-mono text-[10px] text-fg-muted shrink-0 leading-none">
+                  <span className="font-mono text-xs text-fg-muted shrink-0 leading-none">
                     {msg.receivedTime}
                   </span>
                 </div>
@@ -100,7 +100,7 @@ export const MailInboxSidebarList: React.FC<MailInboxSidebarListProps> = ({
                   {msg.subject}
                 </p>
 
-                <p className="mt-1 text-[11px] text-fg-muted truncate leading-tight">
+                <p className="mt-1 text-xs text-fg-muted truncate leading-tight">
                   {msg.snippet}
                 </p>
               </button>

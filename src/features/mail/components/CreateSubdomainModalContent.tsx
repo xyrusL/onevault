@@ -1,21 +1,17 @@
 import React, { useMemo, useState } from 'react';
-import {
-  At,
-  CheckCircle,
-  FolderPlus,
-  Info,
-  LockSimple,
-  WarningCircle,
-} from '@phosphor-icons/react';
-import { CustomSelect, SelectOption } from '../../../shared/components/forms';
-import { CreateSubdomainPayload, MailDomain } from '../types/mail.types';
-import { SubdomainIcon } from './SubdomainIcon';
+import { CheckCircle, WarningCircle } from '@phosphor-icons/react';
+import { CustomSelect, type SelectOption } from '../../../shared/components/forms';
+import type { CreateSubdomainPayload, MailDomain } from '../types/mail.types';
+import { getDomainAccent } from '../utils/mail-intelligence.utils';
 
 interface CreateSubdomainModalContentProps {
   domains: MailDomain[];
   initialRootDomain?: string;
   onCancel: () => void;
-  onCreate: (payload: CreateSubdomainPayload) => Promise<void>;
+  onCreate: (
+    payload: CreateSubdomainPayload,
+    addFirstEmailAfter?: boolean
+  ) => Promise<void>;
 }
 
 export const CreateSubdomainModalContent: React.FC<CreateSubdomainModalContentProps> = ({
@@ -49,28 +45,21 @@ export const CreateSubdomainModalContent: React.FC<CreateSubdomainModalContentPr
   }, [initialRootDomain, rootDomains]);
 
   const [rootDomain, setRootDomain] = useState(() => matchedRoot);
-
-  const [isLocked, setIsLocked] = useState(() =>
-    Boolean(
-      initialRootDomain &&
-        rootDomains.some(
-          (d) =>
-            d.name.toLowerCase() === initialRootDomain.trim().toLowerCase() ||
-            initialRootDomain.trim().toLowerCase().endsWith(`.${d.name.toLowerCase()}`)
-        )
-    )
-  );
-
   const [subdomainPrefix, setSubdomainPrefix] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const rootDomainOptions = useMemo<SelectOption[]>(
     () =>
-      rootDomains.map((d) => ({
-        value: d.name,
-        label: `@${d.name}`,
-      })),
+      rootDomains.map((d) => {
+        const accent = getDomainAccent(d.name);
+        return {
+          value: d.name,
+          label: d.name,
+          icon: <span className={`w-2 h-2 rounded-full ${accent.dot}`} />,
+          badge: 'Root',
+        };
+      }),
     [rootDomains]
   );
 
@@ -79,157 +68,114 @@ export const CreateSubdomainModalContent: React.FC<CreateSubdomainModalContentPr
     .toLowerCase()
     .replace(/[^a-z0-9-]/g, '');
 
-  const effectiveFullDomain = cleanPrefix
-    ? `${cleanPrefix}.${rootDomain}`
-    : rootDomain;
+  const fullSubdomain = cleanPrefix && rootDomain ? `${cleanPrefix}.${rootDomain}` : '';
+  const subAccent = fullSubdomain ? getDomainAccent(fullSubdomain) : null;
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (addFirstEmailAfter: boolean) => {
     if (!cleanPrefix || !rootDomain) return;
-
     setErrorMessage(null);
     setIsSubmitting(true);
     try {
-      await onCreate({
-        rootDomain,
-        subdomain: cleanPrefix,
-      });
+      await onCreate({ rootDomain, subdomain: cleanPrefix }, addFirstEmailAfter);
     } catch (err) {
       setErrorMessage(
         err instanceof Error ? err.message : 'Unable to create subdomain.'
       );
+    } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        void handleSubmit(false);
+      }}
+      className="space-y-3.5"
+    >
+      <div className="space-y-1.5">
+        <label className="block font-sans text-xs font-semibold text-fg-primary">
+          Parent domain
+        </label>
+        <CustomSelect
+          value={rootDomain}
+          onChange={setRootDomain}
+          options={rootDomainOptions}
+        />
+      </div>
+
+      <div className="space-y-1.5">
+        <label className="block font-sans text-xs font-semibold text-fg-primary">
+          Subdomain name
+        </label>
+        <div className="flex items-center gap-1.5">
+          <input
+            type="text"
+            value={subdomainPrefix}
+            onChange={(e) => setSubdomainPrefix(e.target.value)}
+            placeholder="spotify"
+            autoFocus
+            className="flex-1 min-w-0 rounded-md border border-default bg-surface-lowest px-3 py-2 font-mono text-xs text-fg-primary placeholder:text-fg-placeholder focus:border-focus focus:outline-none"
+          />
+          <span className="font-mono text-xs text-fg-muted shrink-0">
+            .{rootDomain}
+          </span>
+        </div>
+      </div>
+
+      {fullSubdomain && subAccent && (
+        <div className="rounded-md border border-default bg-surface-lowest p-3 space-y-1.5 font-mono text-[11px]">
+          <div className="flex items-center justify-between gap-2">
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-sm border px-2 py-0.5 font-medium ${subAccent.pill}`}
+            >
+              <span className={`w-1.5 h-1.5 rounded-full ${subAccent.dot}`} />
+              <span>{fullSubdomain}</span>
+            </span>
+            <span className="inline-flex items-center gap-1 text-primary font-semibold">
+              <CheckCircle size={13} weight="fill" />
+              <span>Subdomain</span>
+            </span>
+          </div>
+          <div className="text-fg-muted">
+            Cloudflare DNS MX &amp; SPF TXT records will be provisioned automatically for *@{fullSubdomain}.
+          </div>
+        </div>
+      )}
+
       {errorMessage && (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-lg bg-elevated border border-default px-3 py-2 text-xs font-medium text-danger"
+          className="flex items-center gap-1.5 rounded-md border border-error/40 bg-error-container/50 px-3 py-2 text-xs text-error"
         >
-          <WarningCircle size={15} weight="fill" className="mt-px shrink-0" />
+          <WarningCircle size={14} weight="fill" />
           <span>{errorMessage}</span>
         </div>
       )}
 
-      {/* Live Preview Banner */}
-      <div className="rounded-lg bg-elevated border border-default p-3 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <SubdomainIcon name={cleanPrefix || 'preview'} size={18} className="h-8 w-8" />
-          <div className="min-w-0">
-            <span className="text-[11px] uppercase tracking-wider text-fg-muted font-semibold block leading-none mb-1">
-              Subdomain Folder Preview
-            </span>
-            <span className="font-mono text-xs font-semibold text-fg-primary truncate block leading-none">
-              @{effectiveFullDomain || 'your-subdomain.domain'}
-            </span>
-          </div>
-        </div>
-        <span className="shrink-0 text-xs text-accent font-medium bg-accent/10 border border-accent/20 px-2 py-0.5 rounded-full">
-          Email Routing
-        </span>
-      </div>
-
-      {/* Root Domain Selection */}
-      <div className="space-y-1.5">
-        <div className="flex items-center justify-between">
-          <label className="block text-xs font-medium text-fg-secondary">
-            Base Domain
-          </label>
-          {isLocked && (
-            <button
-              type="button"
-              onClick={() => setIsLocked(false)}
-              className="text-[11px] text-accent hover:underline cursor-pointer"
-            >
-              Change base domain
-            </button>
-          )}
-        </div>
-        {isLocked ? (
-          <div className="flex items-center justify-between rounded-lg bg-elevated/70 border border-default px-3 py-2 text-sm text-fg-primary font-mono select-none">
-            <div className="flex items-center gap-2 truncate">
-              <At size={14} weight="bold" className="text-accent shrink-0" />
-              <span className="truncate">@{rootDomain}</span>
-            </div>
-            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-fg-muted tracking-wider px-2 py-0.5 rounded bg-surface border border-subtle shrink-0">
-              <LockSimple size={11} weight="bold" className="text-accent" />
-              Locked to @{rootDomain}
-            </span>
-          </div>
-        ) : (
-          <CustomSelect
-            value={rootDomain}
-            options={rootDomainOptions}
-            onChange={setRootDomain}
-            icon={<At size={14} weight="bold" />}
-          />
-        )}
-      </div>
-
-      {/* Subdomain Input */}
-      <div className="space-y-1.5">
-        <label
-          htmlFor="subdomain-prefix"
-          className="block text-xs font-medium text-fg-secondary"
-        >
-          Subdomain Prefix
-        </label>
-        <div className="relative flex items-center">
-          <span className="pointer-events-none absolute left-3 inline-flex items-center justify-center text-fg-muted">
-            <FolderPlus size={14} weight="duotone" />
-          </span>
-          <input
-            id="subdomain-prefix"
-            type="text"
-            required
-            autoFocus
-            value={subdomainPrefix}
-            onChange={(e) => setSubdomainPrefix(e.target.value)}
-            placeholder="e.g. spotify, billing, accounts"
-            className="w-full rounded-md bg-input hover:bg-input-hover focus:bg-surface-solid pl-8 pr-3 py-2 text-sm text-fg-primary placeholder:text-fg-placeholder border border-default focus:border-focus focus:outline-none"
-          />
-        </div>
-        <p className="text-[11px] text-fg-muted">
-          Only lowercase letters, numbers, and hyphens (e.g. <span className="font-mono text-fg-secondary">spotify</span> will create <span className="font-mono text-fg-secondary">@{cleanPrefix || 'spotify'}.{rootDomain}</span>).
-        </p>
-      </div>
-
-      {/* Cloudflare Routing Explanation Card */}
-      <div className="rounded-lg bg-surface border border-default p-3 space-y-1.5 text-xs text-fg-secondary">
-        <div className="flex items-center gap-1.5 text-fg-primary font-medium">
-          <Info size={14} weight="bold" className="text-accent" />
-          <span>How Email Routing on Subdomains Works</span>
-        </div>
-        <p className="text-[11px] text-fg-muted leading-relaxed">
-          Cloudflare Email Routing rules will match any addresses sent to{' '}
-          <strong className="text-fg-primary font-mono">@{effectiveFullDomain}</strong>.
-          DNS MX records (<span className="font-mono">route1.mx.cloudflare.net</span>) and SPF are automatically provisioned in your Cloudflare zone so mail servers deliver incoming emails directly to OneVault.
-        </p>
-        <div className="flex items-center gap-1.5 text-[11px] text-success pt-0.5">
-          <CheckCircle size={13} weight="fill" className="shrink-0" />
-          <span>Organizes dedicated mailboxes in their own folder.</span>
-        </div>
-      </div>
-
-      {/* Actions */}
-      <div className="flex items-center justify-end gap-2 pt-2.5 border-t border-subtle">
+      <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-subtle">
         <button
           type="button"
           onClick={onCancel}
-          disabled={isSubmitting}
-          className="inline-flex items-center justify-center rounded-md border border-default bg-elevated px-3 py-1.5 text-xs font-medium text-fg-secondary hover:text-fg-primary disabled:opacity-60 cursor-pointer"
+          className="rounded-md border border-default bg-surface-lowest hover:bg-surface-high px-3 py-1.5 text-xs font-semibold text-fg-secondary cursor-pointer"
         >
           Cancel
         </button>
         <button
           type="submit"
-          disabled={isSubmitting || !cleanPrefix || !rootDomain}
-          className="inline-flex items-center justify-center rounded-md bg-accent hover:bg-accent-hover text-accent-fg px-3.5 py-1.5 text-xs font-semibold shadow-xs disabled:opacity-60 cursor-pointer"
+          disabled={!cleanPrefix || !rootDomain || isSubmitting}
+          className="rounded-md border border-default bg-surface-container hover:bg-surface-high px-3 py-1.5 text-xs font-semibold text-fg-primary cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
         >
-          {isSubmitting ? 'Creating Subdomain...' : 'Create Subdomain'}
+          {isSubmitting ? 'Creating...' : 'Create'}
+        </button>
+        <button
+          type="button"
+          disabled={!cleanPrefix || !rootDomain || isSubmitting}
+          onClick={() => void handleSubmit(true)}
+          className="rounded-md bg-primary hover:bg-primary-container text-on-primary px-3 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+        >
+          Create &amp; add first email
         </button>
       </div>
     </form>

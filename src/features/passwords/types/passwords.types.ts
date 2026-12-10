@@ -1,5 +1,9 @@
 export type PasswordTabId = 'all' | '2fa' | 'reused' | 'fav';
 
+export type PasswordSortField = 'siteName' | 'username' | 'health' | 'updatedAt';
+
+export type SortDirection = 'asc' | 'desc';
+
 export type PasswordStrengthLevel = 'strong' | 'reused' | 'weak';
 
 export type ImportSourceFormat =

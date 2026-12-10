@@ -155,7 +155,7 @@ export const GeneratePasswordModal: React.FC<GeneratePasswordModalProps> = ({
           <button
             type="button"
             onClick={() => handleModeChange('random')}
-            className={`py-1.5 rounded-sm font-mono text-[11px] font-semibold transition-colors cursor-pointer ${
+            className={`py-1.5 rounded-sm font-mono text-xs font-semibold transition-colors cursor-pointer ${
               mode === 'random'
                 ? 'bg-fg-primary text-canvas'
                 : 'text-fg-secondary hover:text-fg-primary'
@@ -166,7 +166,7 @@ export const GeneratePasswordModal: React.FC<GeneratePasswordModalProps> = ({
           <button
             type="button"
             onClick={() => handleModeChange('passphrase')}
-            className={`py-1.5 rounded-sm font-mono text-[11px] font-semibold transition-colors cursor-pointer ${
+            className={`py-1.5 rounded-sm font-mono text-xs font-semibold transition-colors cursor-pointer ${
               mode === 'passphrase'
                 ? 'bg-fg-primary text-canvas'
                 : 'text-fg-secondary hover:text-fg-primary'
@@ -194,11 +194,11 @@ export const GeneratePasswordModal: React.FC<GeneratePasswordModalProps> = ({
           <>
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <span className="font-mono text-[11px] text-fg-secondary">
+                <span className="font-mono text-xs text-fg-secondary">
                   Length:{' '}
                   <strong className="text-fg-primary">{randomOptions.length}</strong>
                 </span>
-                <span className="font-mono text-[11px] text-primary">
+                <span className="font-mono text-xs text-primary">
                   {entropyBits}-bit entropy ·{' '}
                   {entropyBits >= 80 ? 'Strong' : 'Good'}
                 </span>
@@ -263,13 +263,13 @@ export const GeneratePasswordModal: React.FC<GeneratePasswordModalProps> = ({
           <>
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <span className="font-mono text-[11px] text-fg-secondary">
+                <span className="font-mono text-xs text-fg-secondary">
                   Words:{' '}
                   <strong className="text-fg-primary">
                     {passphraseOptions.wordCount}
                   </strong>
                 </span>
-                <span className="font-mono text-[11px] text-primary">
+                <span className="font-mono text-xs text-primary">
                   {entropyBits}-bit entropy ·{' '}
                   {entropyBits >= 35 ? 'Strong' : 'Good'}
                 </span>
@@ -288,7 +288,7 @@ export const GeneratePasswordModal: React.FC<GeneratePasswordModalProps> = ({
             </div>
 
             <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-[11px] text-fg-secondary">
+              <span className="font-mono text-xs text-fg-secondary">
                 Separator
               </span>
               <div className="inline-flex rounded-md border border-default bg-surface-lowest p-0.5">
@@ -299,7 +299,7 @@ export const GeneratePasswordModal: React.FC<GeneratePasswordModalProps> = ({
                     onClick={() =>
                       updatePassphraseOptions({ separator: sep.value })
                     }
-                    className={`px-2.5 py-1 rounded-sm font-mono text-[11px] font-semibold cursor-pointer ${
+                    className={`px-2.5 py-1 rounded-sm font-mono text-xs font-semibold cursor-pointer ${
                       passphraseOptions.separator === sep.value
                         ? 'bg-fg-primary text-canvas'
                         : 'text-fg-secondary hover:text-fg-primary'

@@ -13,42 +13,53 @@ interface PasswordsTwoFactorPanelProps {
   credentials: PasswordCredential[];
   tokenById: Map<string, TwoFactorTokenItem>;
   strengthById: Map<string, PasswordStrengthInfo>;
+  availableTokenCount: number;
   nowMs: number;
+  onBrowseAll: () => void;
+  onCopyPassword: (password: string, siteName: string) => void;
+  onCopyText: (text: string, label: string) => void;
 }
 
 export const PasswordsTwoFactorPanel: React.FC<PasswordsTwoFactorPanelProps> = ({
   credentials,
   tokenById,
   strengthById,
+  availableTokenCount,
   nowMs,
+  onBrowseAll,
+  onCopyPassword,
+  onCopyText,
 }) => {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
-  const handleCopy = async (key: string, text: string) => {
-    if (!text) return;
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopiedKey(key);
-      window.setTimeout(() => {
-        setCopiedKey((curr) => (curr === key ? null : curr));
-      }, 1500);
-    } catch {
-      // Ignore clipboard errors
-    }
+  const markCopied = (key: string) => {
+    setCopiedKey(key);
+    window.setTimeout(() => {
+      setCopiedKey((curr) => (curr === key ? null : curr));
+    }, 1500);
   };
 
   if (credentials.length === 0) {
     return (
-      <div className="p-8 flex flex-col items-center justify-center text-center gap-2">
-        <div className="w-10 h-10 rounded-md bg-surface-container border border-default flex items-center justify-center text-secondary">
-          <Key size={20} weight="duotone" />
+      <div className="p-10 flex flex-col items-center justify-center text-center gap-2.5">
+        <div className="w-11 h-11 rounded-md bg-surface-container border border-default flex items-center justify-center text-secondary">
+          <Key size={22} weight="duotone" />
         </div>
-        <p className="font-display text-sm font-semibold text-fg-primary">
+        <p className="font-sans text-sm font-semibold text-fg-primary">
           No 2FA-linked credentials yet
         </p>
         <p className="text-xs text-fg-secondary max-w-sm">
-          Edit any credential and link an authenticator from OneVault 2FA to view live 30s TOTP codes side-by-side.
+          {availableTokenCount > 0
+            ? `You have ${availableTokenCount} authenticator ${availableTokenCount === 1 ? 'token' : 'tokens'} in OneVault 2FA. Edit a credential to link one and view live 30s TOTP codes side-by-side.`
+            : 'Edit any credential and link an authenticator from OneVault 2FA to view live 30s TOTP codes side-by-side.'}
         </p>
+        <button
+          type="button"
+          onClick={onBrowseAll}
+          className="mt-1 inline-flex items-center gap-1.5 rounded-md border border-default bg-surface-container hover:bg-surface-high text-fg-primary px-3 py-1.5 text-xs font-semibold cursor-pointer"
+        >
+          Browse All Logins
+        </button>
       </div>
     );
   }
@@ -56,13 +67,13 @@ export const PasswordsTwoFactorPanel: React.FC<PasswordsTwoFactorPanelProps> = (
   return (
     <div className="flex-1 min-h-0 p-3 sm:p-4 flex flex-col gap-2.5 sm:gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
-        <span className="text-[11px] sm:text-xs text-fg-secondary">
+        <span className="text-xs text-fg-secondary">
           Credentials paired with live 30s TOTP authenticators from OneVault 2FA.
         </span>
-        <span className="font-mono text-[10px] sm:text-[11px] text-secondary">RFC 6238 Synced</span>
+        <span className="font-mono text-xs text-secondary">RFC 6238 Synced</span>
       </div>
 
-      <div className="flex-1 min-h-[260px] max-h-[calc(100dvh-330px)] sm:max-h-[540px] overflow-y-auto overscroll-contain pr-1 grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain pr-1 grid grid-cols-1 md:grid-cols-2 gap-3 content-start">
         {credentials.map((cred) => {
           const token = cred.linkedTwoFactorId
             ? tokenById.get(cred.linkedTwoFactorId)
@@ -85,16 +96,16 @@ export const PasswordsTwoFactorPanel: React.FC<PasswordsTwoFactorPanelProps> = (
                     websiteUrl={cred.websiteUrl}
                   />
                   <div className="min-w-0">
-                    <h3 className="font-display text-sm font-semibold text-fg-primary truncate">
+                    <h3 className="font-sans text-sm font-semibold text-fg-primary truncate">
                       {cred.siteName}
                     </h3>
-                    <span className="font-mono text-[11px] text-fg-muted truncate block">
+                    <span className="font-mono text-xs text-fg-secondary truncate block">
                       {[cred.username, host].filter(Boolean).join(' · ') || token.label}
                     </span>
                   </div>
                 </div>
                 {strength && (
-                  <span className="rounded-sm bg-on-primary text-primary px-2 py-0.5 font-mono text-[10px] font-semibold shrink-0">
+                  <span className="rounded-sm bg-on-primary text-primary px-2 py-0.5 font-mono text-xs font-semibold shrink-0">
                     {strength.label}
                   </span>
                 )}
@@ -105,7 +116,10 @@ export const PasswordsTwoFactorPanel: React.FC<PasswordsTwoFactorPanelProps> = (
                   <span className="font-mono text-xs text-fg-primary">••••••••</span>
                   <button
                     type="button"
-                    onClick={() => void handleCopy(`2fa-pwd-${cred.id}`, cred.password)}
+                    onClick={() => {
+                      onCopyPassword(cred.password, cred.siteName);
+                      markCopied(`2fa-pwd-${cred.id}`);
+                    }}
                     aria-label="Copy password"
                     className="text-fg-muted hover:text-primary cursor-pointer"
                   >
@@ -119,13 +133,16 @@ export const PasswordsTwoFactorPanel: React.FC<PasswordsTwoFactorPanelProps> = (
 
                 <button
                   type="button"
-                  onClick={() => void handleCopy(`2fa-totp-${cred.id}`, live.rawCode)}
+                  onClick={() => {
+                    onCopyText(live.rawCode, '2FA code copied');
+                    markCopied(`2fa-totp-${cred.id}`);
+                  }}
                   className="bg-surface-lowest border border-default hover:border-secondary/60 rounded-md px-2.5 py-2 flex items-center justify-between gap-2 cursor-pointer transition-colors"
                 >
                   <span className="font-mono text-xs font-semibold text-secondary tabular-nums">
                     {copiedKey === `2fa-totp-${cred.id}` ? 'Copied!' : live.formattedCode}
                   </span>
-                  <span className="font-mono text-[11px] text-primary tabular-nums">
+                  <span className="font-mono text-xs text-primary tabular-nums">
                     {live.remainingSeconds}s
                   </span>
                 </button>

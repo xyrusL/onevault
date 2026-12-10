@@ -12,7 +12,7 @@ export interface ThemeConfig {
 
 export const DEFAULT_THEME_CONFIG: ThemeConfig = {
   mode: 'dark',
-  scale: 'compact',
+  scale: 'default',
 };
 
 export const THEME_STORAGE_KEY = 'onevault-theme-config';

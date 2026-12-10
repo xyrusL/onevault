@@ -41,7 +41,7 @@ export const AdminPortalRouter: React.FC<AdminPortalRouterProps> = ({
       case 'dashboard':
         return <DashboardView onNavigate={handleSelectSection} />;
       case 'mail':
-        return <MailView />;
+        return <MailView onNavigate={handleSelectSection} />;
       case 'domains':
       case 'tmail':
         return <DomainsView />;
@@ -52,7 +52,7 @@ export const AdminPortalRouter: React.FC<AdminPortalRouterProps> = ({
       case 'notes':
         return <NotesView />;
       case 'settings':
-        return <SettingsView />;
+        return <SettingsView onNavigate={handleSelectSection} />;
     }
   };
 
@@ -63,7 +63,7 @@ export const AdminPortalRouter: React.FC<AdminPortalRouterProps> = ({
       userEmail={userEmail}
       onSignOut={onSignOut}
     >
-      <div key={activeSection} className="animate-portal-view flex-1 flex flex-col">
+      <div key={activeSection} className="animate-portal-view flex-1 min-h-0 h-full flex flex-col">
         {renderActiveFeature()}
       </div>
     </PortalLayout>

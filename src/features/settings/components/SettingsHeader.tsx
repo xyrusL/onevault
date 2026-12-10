@@ -1,60 +1,69 @@
 import React from 'react';
-import { ShieldCheck, Database, GearSix } from '@phosphor-icons/react';
-import type { SettingsTabId } from '../types/settings.types';
+import { CloudArrowDown, GearSix, UserCircle } from '@phosphor-icons/react';
+import type { SettingsSectionId } from '../types/settings.types';
+
+interface SettingsTabItem {
+  id: SettingsSectionId;
+  label: string;
+  icon: React.ReactNode;
+}
+
+const SETTINGS_TABS: SettingsTabItem[] = [
+  { id: 'account', label: 'Account', icon: <UserCircle size={13} weight="duotone" /> },
+  { id: 'data-backup', label: 'Data & Backup', icon: <CloudArrowDown size={13} weight="duotone" /> },
+];
 
 interface SettingsHeaderProps {
-  activeTab: SettingsTabId;
-  onTabChange: (tab: SettingsTabId) => void;
+  activeSection: SettingsSectionId;
+  onSelectSection: (section: SettingsSectionId) => void;
 }
 
 export const SettingsHeader: React.FC<SettingsHeaderProps> = ({
-  activeTab,
-  onTabChange,
+  activeSection,
+  onSelectSection,
 }) => {
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-default pb-3">
-      <div className="flex items-center gap-2.5">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-on-primary border border-primary/40 text-primary">
-          <GearSix size={20} weight="duotone" />
+    <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-default pb-2.5">
+      <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-on-primary border border-primary/40 text-primary">
+          <GearSix size={17} weight="duotone" />
         </div>
-        <div>
-          <h1 className="font-display text-lg sm:text-xl font-semibold tracking-tight text-fg-primary">
+        <div className="min-w-0">
+          <h1 className="font-display text-base font-semibold tracking-tight text-fg-primary leading-tight">
             Settings
           </h1>
-          <p className="font-mono text-xs text-fg-secondary">
-            Account credentials, security verification, and vault backup &amp; migration.
+          <p className="font-mono text-[11px] text-fg-secondary truncate">
+            Account, security, preferences, and backups.
           </p>
         </div>
       </div>
 
-      {/* Tab Switcher Pills */}
-      <div className="grid grid-cols-2 sm:inline-flex sm:w-auto items-center p-1 rounded-md bg-surface-lowest border border-default shrink-0">
-        <button
-          type="button"
-          onClick={() => onTabChange('account')}
-          className={`flex items-center justify-center gap-2 px-3 sm:px-3.5 py-1.5 text-xs font-semibold rounded-sm transition-colors duration-100 cursor-pointer ${
-            activeTab === 'account'
-              ? 'bg-fg-primary text-canvas'
-              : 'text-fg-secondary hover:text-fg-primary hover:bg-surface-high'
-          }`}
-        >
-          <ShieldCheck size={15} weight={activeTab === 'account' ? 'fill' : 'regular'} />
-          <span className="truncate">Account &amp; Security</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onTabChange('backup-import')}
-          className={`flex items-center justify-center gap-2 px-3 sm:px-3.5 py-1.5 text-xs font-semibold rounded-sm transition-colors duration-100 cursor-pointer ${
-            activeTab === 'backup-import'
-              ? 'bg-fg-primary text-canvas'
-              : 'text-fg-secondary hover:text-fg-primary hover:bg-surface-high'
-          }`}
-        >
-          <Database size={15} weight={activeTab === 'backup-import' ? 'fill' : 'regular'} />
-          <span className="truncate">Backup &amp; Import</span>
-        </button>
+      <div
+        role="tablist"
+        aria-label="Settings sections"
+        className="inline-flex items-center gap-1 bg-surface-lowest border border-default rounded-md p-1 self-start sm:self-auto shrink-0"
+      >
+        {SETTINGS_TABS.map((tab) => {
+          const isActive = activeSection === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => onSelectSection(tab.id)}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm font-sans text-xs whitespace-nowrap transition-colors duration-100 cursor-pointer shrink-0 ${
+                isActive
+                  ? 'bg-fg-primary text-canvas font-semibold'
+                  : 'text-fg-secondary font-medium hover:text-fg-primary hover:bg-surface-high'
+              }`}
+            >
+              <span className="shrink-0">{tab.icon}</span>
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
       </div>
-    </div>
+    </header>
   );
 };

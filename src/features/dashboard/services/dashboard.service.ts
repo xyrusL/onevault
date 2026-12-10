@@ -1,8 +1,12 @@
 import { apiRequest } from '../../../shared/services/api-client.service';
 import type {
+  CloudflareFirewallEventDetail,
+  CustomDateRange,
   DashboardStats,
+  DashboardTimeRange,
   DdosDefenseTelemetry,
   ImmuneSystemTelemetry,
+  MapGeoTelemetry,
 } from '../types/dashboard.types';
 
 const LEGACY_DASHBOARD_CACHE_KEY_V1 = 'onevault.dashboard.cache.v1';
@@ -29,11 +33,13 @@ let memoryStats: DashboardStats | null = (() => {
 })();
 
 let lastFetchedAt = 0;
+let lastFetchedRange = 'live';
 const CLIENT_CACHE_TTL_MS = 45000; // 45 seconds TTL to protect Cloudflare Free Tier (100k req/day)
 
-function persistCache(stats: DashboardStats) {
+function persistCache(stats: DashboardStats, range = lastFetchedRange) {
   memoryStats = stats;
   lastFetchedAt = Date.now();
+  lastFetchedRange = range;
   try {
     localStorage.setItem(DASHBOARD_CACHE_KEY, JSON.stringify(stats));
   } catch {
@@ -46,21 +52,24 @@ export const dashboardService = {
     return memoryStats;
   },
 
-  async getStats(forceRefresh = false): Promise<DashboardStats> {
+  async getStats(forceRefresh = false, range = 'live'): Promise<DashboardStats> {
     const isFresh =
       !forceRefresh &&
       memoryStats !== null &&
       memoryStats.credentials !== undefined &&
       memoryStats.ddosDefense !== undefined &&
       memoryStats.immuneSystem !== undefined &&
+      lastFetchedRange === range &&
       Date.now() - lastFetchedAt < CLIENT_CACHE_TTL_MS;
 
     if (isFresh && memoryStats) {
       return memoryStats;
     }
 
-    const data = await apiRequest<DashboardStats>('/dashboard/stats');
-    persistCache(data);
+    const data = await apiRequest<DashboardStats>(
+      `/dashboard/stats?range=${encodeURIComponent(range)}`
+    );
+    persistCache(data, range);
     return data;
   },
 
@@ -154,6 +163,32 @@ export const dashboardService = {
       persistCache({ ...memoryStats, ddosDefense: res.ddosDefense });
     }
     return res.ddosDefense;
+  },
+
+  /** Fetch single Cloudflare firewall event detail + 24h related activity */
+  async getFirewallEventDetail(
+    eventId: string
+  ): Promise<CloudflareFirewallEventDetail> {
+    return apiRequest<CloudflareFirewallEventDetail>(
+      `/dashboard/security/firewall-events/${encodeURIComponent(eventId)}`
+    );
+  },
+
+  /** Fetch real geo-aggregated telemetry for Dashboard > Map tab */
+  async getMapGeoTelemetry(
+    range: DashboardTimeRange,
+    custom?: CustomDateRange
+  ): Promise<MapGeoTelemetry> {
+    const params = new URLSearchParams({ range });
+    if (range === 'custom' && custom?.start && custom?.end) {
+      const from = new Date(`${custom.start}T00:00:00`).getTime();
+      const to = new Date(`${custom.end}T23:59:59`).getTime();
+      if (Number.isFinite(from) && Number.isFinite(to) && to > from) {
+        params.set('from', String(from));
+        params.set('to', String(to));
+      }
+    }
+    return apiRequest<MapGeoTelemetry>(`/dashboard/map/geo?${params.toString()}`);
   },
 };
 

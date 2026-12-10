@@ -297,7 +297,7 @@ export const NotesView: React.FC = () => {
   });
 
   return (
-    <section className="flex-1 flex flex-col gap-6">
+    <section className="flex-1 flex flex-col gap-2.5">
       {/* Top Header matching mockup */}
       <NotesHeader
         searchQuery={searchQuery}
@@ -343,7 +343,7 @@ export const NotesView: React.FC = () => {
         </div>
 
         {/* Scrollable / Responsive Folder Cards Row */}
-        <div className="flex items-center gap-3.5 overflow-x-auto py-3 px-1 scrollbar-none">
+        <div className="flex items-center gap-3.5 overflow-x-auto py-1.5 px-0.5 scrollbar-none">
           {filteredFolders.map((folder) => (
             <NoteFolderCard
               key={folder.id}
@@ -421,7 +421,7 @@ export const NotesView: React.FC = () => {
               >
                 <CaretLeft size={12} weight="bold" />
               </button>
-              <span className="text-[11px] font-semibold text-fg-secondary">
+              <span className="text-xs font-semibold text-fg-secondary">
                 {currentMonthDisplay}
               </span>
               <button

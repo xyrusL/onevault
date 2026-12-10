@@ -47,14 +47,14 @@ export const DashboardMetricCards: React.FC<DashboardMetricCardsProps> = ({
               <span className="font-display text-2xl font-semibold text-fg-primary tabular-nums">
                 {mail.totalAccounts}
               </span>
-              <span className="font-mono text-[10px] text-fg-secondary">mailboxes</span>
+              <span className="font-mono text-xs text-fg-secondary">mailboxes</span>
             </div>
             <div className="text-xs font-medium text-fg-secondary truncate">
               Mail Accounts
             </div>
           </div>
 
-          <div className="mt-2 pt-1.5 border-t border-default flex items-center justify-between gap-1 font-mono text-[10px] tabular-nums">
+          <div className="mt-2 pt-1.5 border-t border-default flex items-center justify-between gap-1 font-mono text-xs tabular-nums">
             <span className="text-secondary truncate">{mail.forwardedAccounts} Fwd</span>
             <span className="text-primary shrink-0">{mail.directInboxAccounts} Direct</span>
           </div>
@@ -77,14 +77,14 @@ export const DashboardMetricCards: React.FC<DashboardMetricCardsProps> = ({
               <span className="font-display text-2xl font-semibold text-fg-primary tabular-nums">
                 {mail.totalReceivedMessages}
               </span>
-              <span className="font-mono text-[10px] text-fg-secondary">in D1</span>
+              <span className="font-mono text-xs text-fg-secondary">in D1</span>
             </div>
             <div className="text-xs font-medium text-fg-secondary truncate">
               Received Inbound
             </div>
           </div>
 
-          <div className="mt-2 pt-1.5 border-t border-default flex items-center justify-between gap-1 font-mono text-[10px] tabular-nums">
+          <div className="mt-2 pt-1.5 border-t border-default flex items-center justify-between gap-1 font-mono text-xs tabular-nums">
             {mail.unreadMessages > 0 ? (
               <span className="text-tertiary truncate">{mail.unreadMessages} Unread</span>
             ) : (
@@ -111,14 +111,14 @@ export const DashboardMetricCards: React.FC<DashboardMetricCardsProps> = ({
               <span className="font-display text-2xl font-semibold text-fg-primary tabular-nums">
                 {credentials.totalItems}
               </span>
-              <span className="font-mono text-[10px] text-fg-secondary">credentials</span>
+              <span className="font-mono text-xs text-fg-secondary">credentials</span>
             </div>
             <div className="text-xs font-medium text-fg-secondary truncate">
               Credentials &amp; 2FA
             </div>
           </div>
 
-          <div className="mt-2 pt-1.5 border-t border-default flex items-center justify-between gap-1 font-mono text-[10px] tabular-nums">
+          <div className="mt-2 pt-1.5 border-t border-default flex items-center justify-between gap-1 font-mono text-xs tabular-nums">
             <span className="text-secondary truncate">{credentials.totalPasswords} Pass</span>
             <span className="text-fg-secondary shrink-0">{credentials.totalTokens} 2FA</span>
           </div>
@@ -141,14 +141,14 @@ export const DashboardMetricCards: React.FC<DashboardMetricCardsProps> = ({
               <span className="font-display text-2xl font-semibold text-fg-primary tabular-nums">
                 {notes.totalNotes}
               </span>
-              <span className="font-mono text-[10px] text-fg-secondary">documents</span>
+              <span className="font-mono text-xs text-fg-secondary">documents</span>
             </div>
             <div className="text-xs font-medium text-fg-secondary truncate">
               Encrypted Notes
             </div>
           </div>
 
-          <div className="mt-2 pt-1.5 border-t border-default flex items-center justify-between gap-1 font-mono text-[10px] tabular-nums">
+          <div className="mt-2 pt-1.5 border-t border-default flex items-center justify-between gap-1 font-mono text-xs tabular-nums">
             <span className="text-tertiary truncate">{notes.totalFolders} Folders</span>
             <span className="text-fg-secondary shrink-0">AES-256</span>
           </div>
@@ -168,7 +168,7 @@ export const DashboardMetricCards: React.FC<DashboardMetricCardsProps> = ({
             <span className="w-8 h-8 rounded-md bg-surface-container border border-default flex items-center justify-center text-secondary">
               <EnvelopeSimple size={16} weight="duotone" />
             </span>
-            <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-secondary group-hover:text-fg-primary transition-colors duration-100">
+            <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-secondary group-hover:text-fg-primary transition-colors duration-100">
               Manage Mail
               <ArrowUpRight size={12} weight="bold" />
             </span>
@@ -184,7 +184,7 @@ export const DashboardMetricCards: React.FC<DashboardMetricCardsProps> = ({
             <h2 className="text-sm text-fg-secondary">Mail Accounts</h2>
           </div>
 
-          <footer className="flex items-center justify-between border-t border-default pt-2.5 gap-2 font-mono text-[11px] tabular-nums">
+          <footer className="flex items-center justify-between border-t border-default pt-2.5 gap-2 font-mono text-xs tabular-nums">
             <span className="inline-flex items-center gap-1 text-secondary">
               <ArrowsSplit size={11} />
               {mail.forwardedAccounts} Forwarded ({mail.forwardPercentage}%)
@@ -204,7 +204,7 @@ export const DashboardMetricCards: React.FC<DashboardMetricCardsProps> = ({
             <span className="w-8 h-8 rounded-md bg-surface-container border border-default flex items-center justify-center text-primary">
               <Tray size={16} weight="duotone" />
             </span>
-            <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-primary group-hover:text-fg-primary transition-colors duration-100">
+            <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-primary group-hover:text-fg-primary transition-colors duration-100">
               Vault Inbox
               <ArrowUpRight size={12} weight="bold" />
             </span>
@@ -220,7 +220,7 @@ export const DashboardMetricCards: React.FC<DashboardMetricCardsProps> = ({
             <h2 className="text-sm text-fg-secondary">Received Inbound Emails</h2>
           </div>
 
-          <footer className="flex items-center justify-between border-t border-default pt-2.5 gap-2 font-mono text-[11px] tabular-nums">
+          <footer className="flex items-center justify-between border-t border-default pt-2.5 gap-2 font-mono text-xs tabular-nums">
             {mail.unreadMessages > 0 ? (
               <span className="inline-flex items-center gap-1 text-tertiary">
                 <span className="h-1.5 w-1.5 rounded-full bg-tertiary animate-pulse" />
@@ -244,7 +244,7 @@ export const DashboardMetricCards: React.FC<DashboardMetricCardsProps> = ({
             <span className="w-8 h-8 rounded-md bg-surface-container border border-default flex items-center justify-center text-secondary">
               <Key size={16} weight="duotone" />
             </span>
-            <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-secondary group-hover:text-fg-primary transition-colors duration-100">
+            <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-secondary group-hover:text-fg-primary transition-colors duration-100">
               Open Vault
               <ArrowUpRight size={12} weight="bold" />
             </span>
@@ -260,7 +260,7 @@ export const DashboardMetricCards: React.FC<DashboardMetricCardsProps> = ({
             <h2 className="text-sm text-fg-secondary">Credentials &amp; 2FA</h2>
           </div>
 
-          <footer className="flex items-center justify-between border-t border-default pt-2.5 gap-2 font-mono text-[11px] tabular-nums">
+          <footer className="flex items-center justify-between border-t border-default pt-2.5 gap-2 font-mono text-xs tabular-nums">
             <span className="inline-flex items-center gap-1 text-secondary">
               <ShieldCheck size={11} />
               {credentials.totalPasswords} {credentials.totalPasswords === 1 ? 'Password' : 'Passwords'}
@@ -280,7 +280,7 @@ export const DashboardMetricCards: React.FC<DashboardMetricCardsProps> = ({
             <span className="w-8 h-8 rounded-md bg-surface-container border border-default flex items-center justify-center text-tertiary">
               <NotePencil size={16} weight="duotone" />
             </span>
-            <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-tertiary group-hover:text-fg-primary transition-colors duration-100">
+            <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-tertiary group-hover:text-fg-primary transition-colors duration-100">
               Open Notes
               <ArrowUpRight size={12} weight="bold" />
             </span>
@@ -296,7 +296,7 @@ export const DashboardMetricCards: React.FC<DashboardMetricCardsProps> = ({
             <h2 className="text-sm text-fg-secondary">Encrypted Notes</h2>
           </div>
 
-          <footer className="flex items-center justify-between border-t border-default pt-2.5 gap-2 font-mono text-[11px] tabular-nums">
+          <footer className="flex items-center justify-between border-t border-default pt-2.5 gap-2 font-mono text-xs tabular-nums">
             <span className="inline-flex items-center gap-1 text-tertiary">
               <FolderSimple size={11} />
               {notes.totalFolders} Folders

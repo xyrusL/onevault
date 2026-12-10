@@ -68,7 +68,7 @@ export const MailNotePadModalContent: React.FC<MailNotePadModalContentProps> = (
       </div>
 
       <div className="flex items-center justify-between pt-2 border-t border-subtle">
-        <span className="text-[11px] font-mono text-fg-muted">
+        <span className="text-xs font-mono text-fg-muted">
           {note.length} characters{note.trim() ? ` · ${note.trim().split(/\s+/).length} words` : ''}
         </span>
         <div className="flex items-center gap-2">

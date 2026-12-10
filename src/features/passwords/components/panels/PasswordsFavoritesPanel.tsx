@@ -10,6 +10,8 @@ interface PasswordsFavoritesPanelProps {
   tokenById: Map<string, TwoFactorTokenItem>;
   onToggleFavorite: (credential: PasswordCredential) => void;
   onEdit: (credential: PasswordCredential) => void;
+  onBrowseAll: () => void;
+  onCopyPassword: (password: string, siteName: string) => void;
 }
 
 export const PasswordsFavoritesPanel: React.FC<PasswordsFavoritesPanelProps> = ({
@@ -17,40 +19,45 @@ export const PasswordsFavoritesPanel: React.FC<PasswordsFavoritesPanelProps> = (
   tokenById,
   onToggleFavorite,
   onEdit,
+  onBrowseAll,
+  onCopyPassword,
 }) => {
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  const handleCopy = async (id: string, password: string) => {
-    try {
-      await navigator.clipboard.writeText(password);
-      setCopiedId(id);
-      window.setTimeout(() => {
-        setCopiedId((curr) => (curr === id ? null : curr));
-      }, 1500);
-    } catch {
-      // Ignore clipboard errors
-    }
+  const handleCopy = (id: string, password: string, siteName: string) => {
+    onCopyPassword(password, siteName);
+    setCopiedId(id);
+    window.setTimeout(() => {
+      setCopiedId((curr) => (curr === id ? null : curr));
+    }, 1500);
   };
 
   if (credentials.length === 0) {
     return (
-      <div className="p-8 flex flex-col items-center justify-center text-center gap-2">
-        <div className="w-10 h-10 rounded-md bg-surface-container border border-default flex items-center justify-center text-tertiary">
-          <Star size={20} weight="duotone" />
+      <div className="p-10 flex flex-col items-center justify-center text-center gap-2.5">
+        <div className="w-11 h-11 rounded-md bg-surface-container border border-default flex items-center justify-center text-tertiary">
+          <Star size={22} weight="duotone" />
         </div>
-        <p className="font-display text-sm font-semibold text-fg-primary">
-          No favorite credentials
+        <p className="font-sans text-sm font-semibold text-fg-primary">
+          No favorite credentials yet
         </p>
         <p className="text-xs text-fg-secondary max-w-sm">
-          Click the star icon on any credential in All Logins to pin it here for quick access.
+          Pin your most-used logins with the star icon in All Logins for instant one-click access.
         </p>
+        <button
+          type="button"
+          onClick={onBrowseAll}
+          className="mt-1 inline-flex items-center gap-1.5 rounded-md border border-default bg-surface-container hover:bg-surface-high text-fg-primary px-3 py-1.5 text-xs font-semibold cursor-pointer"
+        >
+          Browse All Logins
+        </button>
       </div>
     );
   }
 
   return (
     <div className="flex-1 min-h-0 p-3 sm:p-4 flex flex-col">
-      <div className="flex-1 min-h-[260px] max-h-[calc(100dvh-300px)] sm:max-h-[540px] overflow-y-auto overscroll-contain pr-1 grid grid-cols-1 md:grid-cols-3 gap-3 content-start">
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain pr-1 grid grid-cols-1 md:grid-cols-3 gap-3 content-start">
         {credentials.map((cred) => {
           const has2FA = Boolean(
             cred.linkedTwoFactorId && tokenById.has(cred.linkedTwoFactorId)
@@ -69,10 +76,10 @@ export const PasswordsFavoritesPanel: React.FC<PasswordsFavoritesPanelProps> = (
                     websiteUrl={cred.websiteUrl}
                   />
                   <div className="min-w-0">
-                    <h3 className="font-display text-sm font-semibold text-fg-primary truncate">
+                    <h3 className="font-sans text-sm font-semibold text-fg-primary truncate">
                       {cred.siteName}
                     </h3>
-                    <span className="font-mono text-[11px] text-fg-muted truncate block">
+                    <span className="font-mono text-xs text-fg-secondary truncate block">
                       {[cred.username || host || 'No username', has2FA ? '2FA Linked' : '']
                         .filter(Boolean)
                         .join(' · ')}
@@ -92,8 +99,8 @@ export const PasswordsFavoritesPanel: React.FC<PasswordsFavoritesPanelProps> = (
               <div className="flex items-center justify-between gap-2 pt-2 border-t border-default/60">
                 <button
                   type="button"
-                  onClick={() => void handleCopy(cred.id, cred.password)}
-                  className="inline-flex items-center gap-1 font-mono text-[11px] text-fg-secondary hover:text-primary cursor-pointer"
+                  onClick={() => handleCopy(cred.id, cred.password, cred.siteName)}
+                  className="inline-flex items-center gap-1 font-mono text-xs text-fg-secondary hover:text-primary cursor-pointer"
                 >
                   {copiedId === cred.id ? (
                     <>
@@ -110,7 +117,7 @@ export const PasswordsFavoritesPanel: React.FC<PasswordsFavoritesPanelProps> = (
                 <button
                   type="button"
                   onClick={() => onEdit(cred)}
-                  className="inline-flex items-center gap-1 font-mono text-[11px] text-fg-muted hover:text-fg-primary cursor-pointer"
+                  className="inline-flex items-center gap-1 font-mono text-xs text-fg-muted hover:text-fg-primary cursor-pointer"
                 >
                   <PencilSimple size={12} />
                   <span>Edit</span>

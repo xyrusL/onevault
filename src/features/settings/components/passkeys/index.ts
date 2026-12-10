@@ -1,4 +1,5 @@
-export { GeneratePasskeyModal } from './GeneratePasskeyModal';
-export { PasskeyCardItem } from './PasskeyCardItem';
-export { PasskeysSection } from './PasskeysSection';
-export { RevokePasskeyModal } from './RevokePasskeyModal';
+export * from './PasskeysSection';
+export * from './PasskeyCardItem';
+export * from './AddPasskeyModal';
+export * from './RenamePasskeyModal';
+export * from './RevokePasskeyModal';

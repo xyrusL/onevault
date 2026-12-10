@@ -18,7 +18,7 @@ export const NoteNewCard: React.FC<NoteNewCardProps> = ({ onClick }) => {
       <span className="text-xs font-semibold text-fg-secondary group-hover:text-fg-primary transition-colors">
         New Note
       </span>
-      <span className="text-[11px] text-fg-muted mt-0.5">
+      <span className="text-xs text-fg-muted mt-0.5">
         Click to create
       </span>
     </button>

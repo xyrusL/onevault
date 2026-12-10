@@ -115,7 +115,7 @@ export const ApiPeriodFilterModal: React.FC<ApiPeriodFilterModalProps> = ({
       <div className="space-y-4 text-xs">
         {/* Mode Selector */}
         <div className="space-y-1.5">
-          <label className="text-[11px] font-mono font-semibold text-fg-secondary uppercase tracking-wider">
+          <label className="text-xs font-mono font-semibold text-fg-secondary uppercase tracking-wider">
             Mode
           </label>
           <div className="grid grid-cols-2 gap-2">
@@ -161,7 +161,7 @@ export const ApiPeriodFilterModal: React.FC<ApiPeriodFilterModalProps> = ({
         {tempMode === 'archive' ? (
           <ModalSection className="space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-mono font-semibold text-fg-primary">
+              <span className="text-xs font-mono font-semibold text-fg-primary">
                 Month
               </span>
               <span className="text-[10.5px] font-mono text-tertiary font-semibold">
@@ -186,7 +186,7 @@ export const ApiPeriodFilterModal: React.FC<ApiPeriodFilterModalProps> = ({
                   >
                     <span className="block leading-none font-medium">{m.label.replace(' (Current)', '')}</span>
                     <span
-                      className={`block text-[9px] mt-0.5 leading-none ${
+                      className={`block text-xs mt-0.5 leading-none ${
                         isCurrent ? 'text-primary font-semibold' : 'text-fg-muted'
                       }`}
                     >

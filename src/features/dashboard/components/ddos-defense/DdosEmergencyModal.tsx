@@ -119,7 +119,7 @@ export const DdosEmergencyModal: React.FC<DdosEmergencyModalProps> = ({
       }
       footer={
         <div className="flex items-center justify-between w-full gap-3">
-          <div className="flex items-center gap-2 text-[11px] font-mono min-w-0">
+          <div className="flex items-center gap-2 text-xs font-mono min-w-0">
             <span
               className={`h-2 w-2 rounded-full shrink-0 ${
                 telemetry.active ? 'bg-emerald-400 animate-ping' : 'bg-emerald-500'
@@ -204,53 +204,53 @@ export const DdosEmergencyModal: React.FC<DdosEmergencyModalProps> = ({
         {/* 2. 4-Column Live Telemetry Strip: Incoming Requests · Incoming Attacks · Defense Scrubbed · D1 Protected */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono text-xs">
           <div className="p-2.5 rounded-xl bg-[#0b0b10] border border-amber-500/30">
-            <div className="flex items-center justify-between text-[10px] text-amber-300 uppercase">
+            <div className="flex items-center justify-between text-xs text-amber-300 uppercase">
               <span>Incoming Requests</span>
               <Pulse size={12} className="text-amber-400 animate-pulse" />
             </div>
             <div className="text-base font-bold text-white mt-0.5">
               {liveIncomingRps.toLocaleString()} <span className="text-xs font-normal text-zinc-400">req/s</span>
             </div>
-            <div className="text-[10px] text-zinc-400 mt-0.5">
+            <div className="text-xs text-zinc-400 mt-0.5">
               Safe baseline: {telemetry.normalBaselineRps} req/s
             </div>
           </div>
 
           <div className="p-2.5 rounded-xl bg-[#0b0b10] border border-red-500/30">
-            <div className="flex items-center justify-between text-[10px] text-red-300 uppercase">
+            <div className="flex items-center justify-between text-xs text-red-300 uppercase">
               <span>Incoming Attack</span>
               <ShieldWarning size={12} className="text-red-400" />
             </div>
             <div className="text-base font-bold text-red-400 mt-0.5">
               {liveAttackRps.toLocaleString()} <span className="text-xs font-normal text-red-300/70">atk/s</span>
             </div>
-            <div className="text-[10px] text-red-300/80 mt-0.5">
+            <div className="text-xs text-red-300/80 mt-0.5">
               {telemetry.incomingCountries.filter((c) => c.severity !== 'safe').length} source countries
             </div>
           </div>
 
           <div className="p-2.5 rounded-xl bg-[#0b0b10] border border-emerald-500/30">
-            <div className="flex items-center justify-between text-[10px] text-emerald-300 uppercase">
+            <div className="flex items-center justify-between text-xs text-emerald-300 uppercase">
               <span>Blocked by Layers 1–5</span>
               <ShieldCheck size={12} className="text-emerald-400" />
             </div>
             <div className="text-base font-bold text-emerald-400 mt-0.5">
               {liveTotalBlocked.toLocaleString()}
             </div>
-            <div className="text-[10px] text-emerald-300/80 mt-0.5">
+            <div className="text-xs text-emerald-300/80 mt-0.5">
               {telemetry.mitigationRatePct}% intercepted at edge
             </div>
           </div>
 
           <div className="p-2.5 rounded-xl bg-[#0b0b10] border border-cyan-500/30">
-            <div className="flex items-center justify-between text-[10px] text-cyan-300 uppercase">
+            <div className="flex items-center justify-between text-xs text-cyan-300 uppercase">
               <span>D1 Queries Protected</span>
               <Database size={12} className="text-cyan-400" />
             </div>
             <div className="text-base font-bold text-cyan-400 mt-0.5">
               {liveD1Saved.toLocaleString()}
             </div>
-            <div className="text-[10px] text-zinc-400 mt-0.5">
+            <div className="text-xs text-zinc-400 mt-0.5">
               0 D1 lockouts · 1 Device Pinned
             </div>
           </div>
@@ -299,7 +299,7 @@ export const DdosEmergencyModal: React.FC<DdosEmergencyModalProps> = ({
             </button>
           </div>
 
-          <div className="hidden md:flex items-center gap-1.5 text-[11px] font-mono text-emerald-400 shrink-0">
+          <div className="hidden md:flex items-center gap-1.5 text-xs font-mono text-emerald-400 shrink-0">
             <CheckCircle size={13} weight="fill" />
             <span>Auto-Defense Enabled</span>
           </div>
@@ -364,7 +364,7 @@ export const DdosEmergencyModal: React.FC<DdosEmergencyModalProps> = ({
                             <span className="font-bold text-fg-primary text-xs">
                               {country.countryName}
                             </span>
-                            <span className="text-[10px] font-mono text-zinc-400">
+                            <span className="text-xs font-mono text-zinc-400">
                               · {country.asnOrg}
                             </span>
                             <span
@@ -378,7 +378,7 @@ export const DdosEmergencyModal: React.FC<DdosEmergencyModalProps> = ({
                             </span>
                           </div>
 
-                          <div className="text-[11px] text-fg-secondary mt-0.5 truncate">
+                          <div className="text-xs text-fg-secondary mt-0.5 truncate">
                             {isSafe ? 'Session: ' : 'Incoming Attack: '}
                             <span className="font-mono text-fg-primary">
                               {country.attackVector}
@@ -498,13 +498,13 @@ export const DdosEmergencyModal: React.FC<DdosEmergencyModalProps> = ({
                       </span>
                     </div>
 
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-mono text-[10px] font-semibold">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-mono text-xs font-semibold">
                       <Lightning size={11} weight="fill" />
                       <span>{layer.statusBadge}</span>
                     </span>
                   </div>
 
-                  <p className="text-[11px] text-fg-secondary leading-relaxed">
+                  <p className="text-xs text-fg-secondary leading-relaxed">
                     {layer.description}
                   </p>
 
@@ -549,13 +549,13 @@ export const DdosEmergencyModal: React.FC<DdosEmergencyModalProps> = ({
                       </div>
                       <div className="min-w-0">
                         <div className="font-bold text-fg-primary truncate">{dp.name}</div>
-                        <div className="text-[10px] font-mono text-fg-muted truncate">
+                        <div className="text-xs font-mono text-fg-muted truncate">
                           {dp.path} · {dp.targetLayer}
                         </div>
                       </div>
                     </div>
 
-                    <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-[10px] font-mono font-semibold shrink-0">
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-xs font-mono font-semibold shrink-0">
                       {dp.statusText}
                     </span>
                   </div>

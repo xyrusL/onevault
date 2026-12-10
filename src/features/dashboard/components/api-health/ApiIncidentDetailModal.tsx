@@ -70,7 +70,7 @@ export const ApiIncidentDetailModal: React.FC<ApiIncidentDetailModalProps> = ({
       maxWidthClass="max-w-lg"
       footer={
         <div className="flex items-center justify-between w-full">
-          <span className="text-[11px] font-mono text-fg-secondary">
+          <span className="text-xs font-mono text-fg-secondary">
             Status:{' '}
             <span className={incident.resolved ? 'text-primary font-semibold' : 'text-tertiary font-semibold'}>
               {incident.resolved ? 'Recovered' : 'Needs check'}
@@ -107,13 +107,13 @@ export const ApiIncidentDetailModal: React.FC<ApiIncidentDetailModalProps> = ({
 
         <ModalSection className="space-y-2.5">
           <div>
-            <div className="font-mono text-[10px] uppercase tracking-wider text-tertiary font-semibold">
+            <div className="font-mono text-xs uppercase tracking-wider text-tertiary font-semibold">
               Cause
             </div>
             <p className="text-fg-secondary mt-0.5 leading-relaxed">{rootCause}</p>
           </div>
           <div className="pt-2 border-t border-[var(--modal-border)]">
-            <div className="font-mono text-[10px] uppercase tracking-wider text-primary font-semibold">
+            <div className="font-mono text-xs uppercase tracking-wider text-primary font-semibold">
               Fix
             </div>
             <p className="text-fg-secondary mt-0.5 leading-relaxed">{resolution}</p>

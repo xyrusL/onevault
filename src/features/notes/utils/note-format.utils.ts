@@ -8,7 +8,7 @@ export function formatInline(text: string): string {
   return text
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/\*([^*]+)\*/g, '<em>$1</em>')
-    .replace(/`([^`]+)`/g, '<code class="font-mono bg-black/10 dark:bg-white/10 px-1 py-0.5 rounded text-[11px]">$1</code>');
+    .replace(/`([^`]+)`/g, '<code class="font-mono bg-black/10 dark:bg-white/10 px-1 py-0.5 rounded text-xs">$1</code>');
 }
 
 /**

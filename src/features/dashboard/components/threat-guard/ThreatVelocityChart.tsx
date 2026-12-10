@@ -281,7 +281,7 @@ export const ThreatVelocityChart: React.FC<ThreatVelocityChartProps> = ({
                 : 'border-amber-500/50 shadow-amber-950/40'
             }`}
           >
-            <div className="flex items-center justify-between pb-1 border-b border-white/10 text-[10px]">
+            <div className="flex items-center justify-between pb-1 border-b border-white/10 text-xs">
               <span className="text-zinc-400 font-bold">{hoveredDot.time} (Incident Time)</span>
               <span
                 className={`font-bold px-1.5 py-0.5 rounded text-[9.5px] ${
@@ -294,7 +294,7 @@ export const ThreatVelocityChart: React.FC<ThreatVelocityChartProps> = ({
               </span>
             </div>
 
-            <div className="space-y-1 text-[10px]">
+            <div className="space-y-1 text-xs">
               <div className="flex items-center justify-between font-bold">
                 <span className="flex items-center gap-1.5 text-white">
                   <span

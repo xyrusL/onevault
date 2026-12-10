@@ -58,12 +58,12 @@ export const CustomCheckbox: React.FC<CustomCheckboxProps> = ({
       {(label || description) && (
         <div className="min-w-0">
           {label && (
-            <div className="text-[11px] font-mono font-medium text-fg-secondary group-hover:text-fg-primary transition-colors">
+            <div className="text-xs font-mono font-medium text-fg-secondary group-hover:text-fg-primary transition-colors">
               {label}
             </div>
           )}
           {description && (
-            <div className="text-[10px] text-fg-muted font-mono leading-tight">
+            <div className="text-xs text-fg-muted font-mono leading-tight">
               {description}
             </div>
           )}

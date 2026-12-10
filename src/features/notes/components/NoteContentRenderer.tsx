@@ -42,7 +42,7 @@ export const NoteContentRenderer: React.FC<NoteContentRendererProps> = ({
             {charts.map((c) => (
               <span
                 key={c.id}
-                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-400 border border-blue-500/20 text-[10px] font-mono font-medium"
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-400 border border-blue-500/20 text-xs font-mono font-medium"
               >
                 <ChartPieSlice size={11} weight="duotone" />
                 <span>{c.type} chart</span>
@@ -51,7 +51,7 @@ export const NoteContentRenderer: React.FC<NoteContentRendererProps> = ({
             {embeds.map((e) => (
               <span
                 key={e.id}
-                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-red-500/10 text-red-400 border border-red-500/20 text-[10px] font-mono font-medium"
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-red-500/10 text-red-400 border border-red-500/20 text-xs font-mono font-medium"
               >
                 <PlayCircle size={11} weight="fill" />
                 <span>{e.type} embed</span>

@@ -574,10 +574,10 @@ export const GlobalFlatMapView: React.FC<GlobalFlatMapViewProps> = ({
         {/* Left Hero Typography + Domain Filter Trigger */}
         <div className="xl:col-span-5 space-y-2.5">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-[0.18em] text-orange-400">
+            <span className="text-xs font-mono font-bold uppercase tracking-[0.18em] text-orange-400">
               GLOBAL ANYCAST INFRASTRUCTURE
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-orange-500/15 border border-orange-500/30 px-2 py-0.5 text-[10px] font-mono text-orange-300">
+            <span className="inline-flex items-center gap-1 rounded-full bg-orange-500/15 border border-orange-500/30 px-2 py-0.5 text-xs font-mono text-orange-300">
               <span className="h-1.5 w-1.5 rounded-full bg-orange-400 animate-pulse" />
               Live Edge: {globalEdge.viewerColo} ({globalEdge.viewerCity}, {globalEdge.viewerCountry}) · {globalEdge.httpProtocol}
             </span>
@@ -586,7 +586,7 @@ export const GlobalFlatMapView: React.FC<GlobalFlatMapViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsThreatModalOpen(true)}
-                  className="inline-flex items-center gap-1 rounded-full bg-red-500/15 border border-red-500/40 px-2 py-0.5 text-[10px] font-mono text-red-400 font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-full bg-red-500/15 border border-red-500/40 px-2 py-0.5 text-xs font-mono text-red-400 font-bold cursor-pointer"
                 >
                   <span className="h-1.5 w-1.5 rounded-full bg-red-500 animate-ping" />
                   LIVE ATTACK: {globalEdge.securityTelemetry.liveAttackCount} Active
@@ -595,14 +595,14 @@ export const GlobalFlatMapView: React.FC<GlobalFlatMapViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsThreatModalOpen(true)}
-                  className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-mono text-emerald-400 font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-xs font-mono text-emerald-400 font-semibold cursor-pointer"
                 >
                   <ShieldCheck size={11} weight="bold" />
                   Cloudflare Live: Clean (0 Live Attacks · 7D: {globalEdge.securityTelemetry.totalThreats7d} Mitigated)
                 </button>
               )
             ) : (
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-mono text-emerald-300">
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-xs font-mono text-emerald-300">
                 <ShieldCheck size={11} weight="bold" />
                 Free Tier Safe (0 Extra Worker Calls)
               </span>
@@ -640,7 +640,7 @@ export const GlobalFlatMapView: React.FC<GlobalFlatMapViewProps> = ({
               <button
                 type="button"
                 onClick={() => setSelectedDomain('ALL')}
-                className="inline-flex items-center gap-1 rounded-lg bg-orange-500/15 border border-orange-500/30 px-2 py-1 text-[11px] font-mono text-orange-300 hover:bg-orange-500/25 cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-lg bg-orange-500/15 border border-orange-500/30 px-2 py-1 text-xs font-mono text-orange-300 hover:bg-orange-500/25 cursor-pointer"
               >
                 <X size={11} weight="bold" />
                 <span>Reset</span>
@@ -657,13 +657,13 @@ export const GlobalFlatMapView: React.FC<GlobalFlatMapViewProps> = ({
               <div className="h-7 w-7 rounded-lg bg-orange-500/10 border border-orange-500/25 flex items-center justify-center text-orange-400">
                 <Globe size={15} weight="duotone" />
               </div>
-              <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-400 pt-1">
+              <div className="text-xs font-mono uppercase tracking-wider text-zinc-400 pt-1">
                 COUNTRIES
               </div>
               <div className="font-display text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
                 195
               </div>
-              <div className="text-[11px] font-mono text-zinc-400">
+              <div className="text-xs font-mono text-zinc-400">
                 <span className="text-orange-400">+</span> Anycast Coverage
               </div>
             </div>
@@ -673,7 +673,7 @@ export const GlobalFlatMapView: React.FC<GlobalFlatMapViewProps> = ({
               <div className="h-7 w-7 rounded-lg bg-orange-500/10 border border-orange-500/25 flex items-center justify-center text-orange-400">
                 <Cube size={15} weight="duotone" />
               </div>
-              <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-400 pt-1">
+              <div className="text-xs font-mono uppercase tracking-wider text-zinc-400 pt-1">
                 EDGE SIGNALS
               </div>
               <div className="font-display text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
@@ -681,7 +681,7 @@ export const GlobalFlatMapView: React.FC<GlobalFlatMapViewProps> = ({
                   ? `${(displayedTotalSignals / 1000).toFixed(1)}K`
                   : displayedTotalSignals}
               </div>
-              <div className="text-[11px] font-mono text-zinc-400">
+              <div className="text-xs font-mono text-zinc-400">
                 <span className="text-orange-400">+</span> Active Streams
               </div>
             </div>
@@ -691,13 +691,13 @@ export const GlobalFlatMapView: React.FC<GlobalFlatMapViewProps> = ({
               <div className="h-7 w-7 rounded-lg bg-orange-500/10 border border-orange-500/25 flex items-center justify-center text-orange-400">
                 <Clock size={15} weight="duotone" />
               </div>
-              <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-400 pt-1">
+              <div className="text-xs font-mono uppercase tracking-wider text-zinc-400 pt-1">
                 SUCCESS RATE
               </div>
               <div className="font-display text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
                 {globalEdge.cacheHitRatio}%
               </div>
-              <div className="text-[11px] font-mono text-zinc-400">
+              <div className="text-xs font-mono text-zinc-400">
                 <span className="text-orange-400">+</span> Delivered Edge
               </div>
             </div>
@@ -718,7 +718,7 @@ export const GlobalFlatMapView: React.FC<GlobalFlatMapViewProps> = ({
                 <ShieldCheck size={15} weight="duotone" />
                 <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-emerald-400 animate-pulse ring-2 ring-[#0e0e12]" />
               </button>
-              <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-400 pt-1">
+              <div className="text-xs font-mono uppercase tracking-wider text-zinc-400 pt-1">
                 {globalEdge.securityTelemetry?.hasLiveCloudflareData
                   ? (globalEdge.securityTelemetry.liveAttackCount || 0) > 0
                     ? 'LIVE ATTACK STATUS'
@@ -738,7 +738,7 @@ export const GlobalFlatMapView: React.FC<GlobalFlatMapViewProps> = ({
                     : '0 (CLEAN)'
                   : '100%'}
               </div>
-              <div className="text-[11px] font-mono text-zinc-400">
+              <div className="text-xs font-mono text-zinc-400">
                 <span className="text-emerald-400">+</span> Zero-Knowledge
               </div>
             </div>
@@ -1089,7 +1089,7 @@ export const GlobalFlatMapView: React.FC<GlobalFlatMapViewProps> = ({
                 }`}
               >
                 <div className="flex items-center justify-between gap-1.5">
-                  <span className="text-[9px] sm:text-[10px] font-mono font-bold tracking-wider text-zinc-200 uppercase whitespace-nowrap">
+                  <span className="text-xs font-mono font-bold tracking-wider text-zinc-200 uppercase whitespace-nowrap">
                     {hub.title}
                   </span>
                   {isUnderAttack ? (
@@ -1099,7 +1099,7 @@ export const GlobalFlatMapView: React.FC<GlobalFlatMapViewProps> = ({
                   ) : null}
                 </div>
                 <div className={`my-1 h-0.5 w-4 rounded-full ${isUnderAttack ? 'bg-red-500' : 'bg-orange-500'}`} />
-                <div className="flex items-center gap-1.5 text-[9px] sm:text-[10px] font-mono text-zinc-400">
+                <div className="flex items-center gap-1.5 text-xs font-mono text-zinc-400">
                   {hub.codes.map((code) => {
                     const isCodeLive = hub.liveCodeSet.has(code);
                     return (
@@ -1165,14 +1165,14 @@ export const GlobalFlatMapView: React.FC<GlobalFlatMapViewProps> = ({
                       : 'bg-orange-400'
                   }`}
                 />
-                <span className="text-[9px] sm:text-[10px] font-mono font-extrabold tracking-tight text-white">
+                <span className="text-xs font-mono font-extrabold tracking-tight text-white">
                   {lbl.countryCode}
                 </span>
-                <span className="text-[8px] sm:text-[9px] font-mono text-zinc-300 max-w-[68px] sm:max-w-[84px] truncate">
+                <span className="text-xs sm:text-xs font-mono text-zinc-300 max-w-[68px] sm:max-w-[84px] truncate">
                   {lbl.countryName}
                 </span>
                 <span
-                  className={`rounded px-1 py-0.2 text-[8px] font-mono font-bold ${
+                  className={`rounded px-1 py-0.2 text-xs font-mono font-bold ${
                     lbl.isThreat
                       ? 'bg-red-500/25 text-red-300'
                       : lbl.isViewerOrigin
@@ -1193,7 +1193,7 @@ export const GlobalFlatMapView: React.FC<GlobalFlatMapViewProps> = ({
         {/* Step 01: ORIGIN & EDGE DETECTION */}
         <div className="relative rounded-2xl border border-white/10 bg-[#111114] p-4 sm:p-5 flex flex-col justify-between space-y-4">
           <div className="space-y-2.5">
-            <div className="text-[10px] font-mono font-bold text-orange-400">01</div>
+            <div className="text-xs font-mono font-bold text-orange-400">01</div>
             <div className="h-8 w-8 rounded-lg bg-orange-500/10 border border-orange-500/25 flex items-center justify-center text-orange-400">
               <IdentificationBadge size={17} weight="duotone" />
             </div>
@@ -1212,7 +1212,7 @@ export const GlobalFlatMapView: React.FC<GlobalFlatMapViewProps> = ({
             <div className="flex items-center gap-2.5">
               <MapPin size={14} className="text-orange-400 shrink-0" />
               <div>
-                <div className="text-[10px] text-zinc-500">Live Edge Origin</div>
+                <div className="text-xs text-zinc-500">Live Edge Origin</div>
                 <div className="font-semibold text-zinc-200">
                   {globalEdge.viewerCity}, {globalEdge.viewerCountry} ({globalEdge.viewerColo})
                 </div>
@@ -1221,7 +1221,7 @@ export const GlobalFlatMapView: React.FC<GlobalFlatMapViewProps> = ({
             <div className="flex items-center gap-2.5">
               <Cube size={14} className="text-orange-400 shrink-0" />
               <div>
-                <div className="text-[10px] text-zinc-500">Protocol &amp; TLS</div>
+                <div className="text-xs text-zinc-500">Protocol &amp; TLS</div>
                 <div className="font-mono font-semibold text-zinc-200">
                   {globalEdge.httpProtocol} · {globalEdge.tlsVersion}
                 </div>
@@ -1230,7 +1230,7 @@ export const GlobalFlatMapView: React.FC<GlobalFlatMapViewProps> = ({
             <div className="flex items-center gap-2.5">
               <FileText size={14} className="text-orange-400 shrink-0" />
               <div>
-                <div className="text-[10px] text-zinc-500">Domain Scope</div>
+                <div className="text-xs text-zinc-500">Domain Scope</div>
                 <div className="font-mono font-semibold text-zinc-200 truncate max-w-[150px]">
                   {selectedDomain === 'ALL'
                     ? `All Domains (${globalEdge.domains.length})`
@@ -1249,7 +1249,7 @@ export const GlobalFlatMapView: React.FC<GlobalFlatMapViewProps> = ({
         {/* Step 02: REAL-TIME ROUTING CALCULATION */}
         <div className="relative rounded-2xl border border-white/10 bg-[#111114] p-4 sm:p-5 flex flex-col justify-between space-y-4">
           <div className="space-y-2.5">
-            <div className="text-[10px] font-mono font-bold text-orange-400">02</div>
+            <div className="text-xs font-mono font-bold text-orange-400">02</div>
             <div className="h-8 w-8 rounded-lg bg-orange-500/10 border border-orange-500/25 flex items-center justify-center text-orange-400">
               <Sparkle size={17} weight="duotone" />
             </div>
@@ -1299,7 +1299,7 @@ export const GlobalFlatMapView: React.FC<GlobalFlatMapViewProps> = ({
         {/* Step 03: GUARANTEED ZERO-QUOTA OVERHEAD */}
         <div className="relative rounded-2xl border border-white/10 bg-[#111114] p-4 sm:p-5 flex flex-col justify-between space-y-4">
           <div className="space-y-2.5">
-            <div className="text-[10px] font-mono font-bold text-orange-400">03</div>
+            <div className="text-xs font-mono font-bold text-orange-400">03</div>
             <div className="h-8 w-8 rounded-lg bg-orange-500/10 border border-orange-500/25 flex items-center justify-center text-orange-400">
               <ShieldCheck size={17} weight="duotone" />
             </div>
@@ -1315,17 +1315,17 @@ export const GlobalFlatMapView: React.FC<GlobalFlatMapViewProps> = ({
           </div>
 
           <div className="rounded-xl bg-[#0b0b0d] border border-white/5 p-3 space-y-2.5">
-            <div className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-1 text-[11px] font-medium text-emerald-300">
+            <div className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-1 text-xs font-medium text-emerald-300">
               <ShieldCheck size={13} weight="fill" className="text-emerald-400" />
               <span>Guaranteed Free Tier Safe</span>
             </div>
             <div>
-              <div className="text-[10px] text-zinc-500">Extra Worker Polling Calls</div>
+              <div className="text-xs text-zinc-500">Extra Worker Polling Calls</div>
               <div className="font-display text-2xl font-extrabold text-emerald-400 tracking-tight">
                 0.00 req/s
               </div>
             </div>
-            <div className="flex items-center gap-1.5 text-[11px] text-emerald-400 font-medium">
+            <div className="flex items-center gap-1.5 text-xs text-emerald-400 font-medium">
               <CheckCircle size={13} weight="fill" />
               <span>100% Client-Side Render (0 Worker Costs)</span>
             </div>
@@ -1339,7 +1339,7 @@ export const GlobalFlatMapView: React.FC<GlobalFlatMapViewProps> = ({
         {/* Step 04: SMART ROUTING & DELIVERY */}
         <div className="rounded-2xl border border-white/10 bg-[#111114] p-4 sm:p-5 flex flex-col justify-between space-y-4">
           <div className="space-y-2.5">
-            <div className="text-[10px] font-mono font-bold text-orange-400">04</div>
+            <div className="text-xs font-mono font-bold text-orange-400">04</div>
             <div className="h-8 w-8 rounded-lg bg-orange-500/10 border border-orange-500/25 flex items-center justify-center text-orange-400">
               <Cube size={17} weight="duotone" />
             </div>
@@ -1356,20 +1356,20 @@ export const GlobalFlatMapView: React.FC<GlobalFlatMapViewProps> = ({
 
           <div className="rounded-xl bg-[#0b0b0d] border border-white/5 p-3 space-y-2 text-xs">
             <div>
-              <div className="text-[10px] text-zinc-500">Active Anycast Route</div>
+              <div className="text-xs text-zinc-500">Active Anycast Route</div>
               <div className="font-semibold text-zinc-200">
                 {globalEdge.viewerColo} → {activeCountryNode.country} ({activeCountryNode.colo})
               </div>
             </div>
             <div>
-              <div className="text-[10px] text-zinc-500">Anycast Transit RTT</div>
+              <div className="text-xs text-zinc-500">Anycast Transit RTT</div>
               <div className="font-mono font-semibold text-zinc-200">
                 {globalEdge.clientTcpRttMs ? `${globalEdge.clientTcpRttMs}ms TCP RTT` : `${activeCountryNode.latencyMs}ms – ${activeCountryNode.latencyMs + 6}ms`}
               </div>
             </div>
             <div className="pt-1 flex items-end justify-between gap-2">
               <div>
-                <div className="text-[10px] text-zinc-500">Success Rate</div>
+                <div className="text-xs text-zinc-500">Success Rate</div>
                 <div className="font-mono font-bold text-orange-400">
                   {globalEdge.cacheHitRatio}%
                 </div>
@@ -1393,10 +1393,10 @@ export const GlobalFlatMapView: React.FC<GlobalFlatMapViewProps> = ({
         {/* Card 1 (Col 1-4): GLOBAL FLOW OVERVIEW */}
         <div className="xl:col-span-4 rounded-2xl border border-white/10 bg-[#111114] p-4 sm:p-5 flex flex-col justify-between space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-zinc-300">
+            <span className="text-xs font-mono font-bold uppercase tracking-wider text-zinc-300">
               GLOBAL FLOW OVERVIEW
             </span>
-            <span className="rounded bg-orange-500/15 border border-orange-500/30 px-2 py-0.5 text-[10px] font-mono font-bold text-orange-400">
+            <span className="rounded bg-orange-500/15 border border-orange-500/30 px-2 py-0.5 text-xs font-mono font-bold text-orange-400">
               {(displayedTotalSignals / 1000).toFixed(1)}K peak
             </span>
           </div>
@@ -1432,7 +1432,7 @@ export const GlobalFlatMapView: React.FC<GlobalFlatMapViewProps> = ({
                         signals: number;
                       };
                       return (
-                        <div className="rounded-lg bg-zinc-950 border border-orange-500/40 px-2.5 py-1 text-[10px] font-mono text-orange-300">
+                        <div className="rounded-lg bg-zinc-950 border border-orange-500/40 px-2.5 py-1 text-xs font-mono text-orange-300">
                           {pt.label} · <strong>{pt.signals.toLocaleString()} sigs</strong>
                         </div>
                       );
@@ -1456,7 +1456,7 @@ export const GlobalFlatMapView: React.FC<GlobalFlatMapViewProps> = ({
 
         {/* Card 2 (Col 5-7): TOP DESTINATIONS */}
         <div className="xl:col-span-3 rounded-2xl border border-white/10 bg-[#111114] p-4 sm:p-5 flex flex-col justify-between space-y-3">
-          <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-zinc-300">
+          <div className="text-xs font-mono font-bold uppercase tracking-wider text-zinc-300">
             TOP DESTINATIONS
           </div>
 
@@ -1482,7 +1482,7 @@ export const GlobalFlatMapView: React.FC<GlobalFlatMapViewProps> = ({
 
         {/* Card 3 (Col 8-9): EDGE CACHE ENGINE DONUT */}
         <div className="xl:col-span-2 rounded-2xl border border-white/10 bg-[#111114] p-4 sm:p-5 flex flex-col justify-between space-y-3">
-          <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-zinc-300">
+          <div className="text-xs font-mono font-bold uppercase tracking-wider text-zinc-300">
             CACHE HIT ENGINE
           </div>
 
@@ -1515,13 +1515,13 @@ export const GlobalFlatMapView: React.FC<GlobalFlatMapViewProps> = ({
                 {Math.round(globalEdge.cacheHitRatio)}%
               </span>
             </div>
-            <div className="text-[11px] text-zinc-400 leading-snug">
+            <div className="text-xs text-zinc-400 leading-snug">
               Edge Anycast hit ratio vs origin fallback
             </div>
           </div>
 
           <div>
-            <div className="text-[10px] text-zinc-500">Signals Cached at Edge</div>
+            <div className="text-xs text-zinc-500">Signals Cached at Edge</div>
             <div className="font-display text-xl font-extrabold text-orange-400 tracking-tight">
               {displayedTotalSignals.toLocaleString()}
             </div>
@@ -1531,14 +1531,14 @@ export const GlobalFlatMapView: React.FC<GlobalFlatMapViewProps> = ({
         {/* Card 4 (Col 10-12): COMPLIANCE & SECURITY */}
         <div className="xl:col-span-3 rounded-2xl border border-white/10 bg-[#111114] p-4 sm:p-5 flex flex-col justify-between space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-zinc-300">
+            <span className="text-xs font-mono font-bold uppercase tracking-wider text-zinc-300">
               SECURITY &amp; FIREWALL
             </span>
             {globalEdge.securityTelemetry?.hasLiveCloudflareData && (
               <button
                 type="button"
                 onClick={() => setIsThreatModalOpen(true)}
-                className="text-[10px] text-orange-400 hover:text-orange-300 underline font-bold cursor-pointer"
+                className="text-xs text-orange-400 hover:text-orange-300 underline font-bold cursor-pointer"
               >
                 Inspect Feed ({globalEdge.securityTelemetry.totalFirewallEvents})
               </button>
@@ -1655,11 +1655,11 @@ export const GlobalFlatMapView: React.FC<GlobalFlatMapViewProps> = ({
               <div className="min-w-0">
                 <div className="text-xs font-semibold text-fg-primary flex items-center gap-2">
                   <span>All Domains (Aggregate View)</span>
-                  <span className="rounded bg-orange-500/15 px-1.5 py-0.5 text-[10px] font-mono text-orange-400">
+                  <span className="rounded bg-orange-500/15 px-1.5 py-0.5 text-xs font-mono text-orange-400">
                     {globalEdge.domains.length} total
                   </span>
                 </div>
-                <div className="text-[11px] font-mono text-fg-secondary mt-0.5">
+                <div className="text-xs font-mono text-fg-secondary mt-0.5">
                   {stats.mail.totalAccounts} mailboxes · {globalEdge.totalGlobalSignals.toLocaleString()} edge signals
                 </div>
               </div>
@@ -1696,14 +1696,14 @@ export const GlobalFlatMapView: React.FC<GlobalFlatMapViewProps> = ({
                         <span className="font-mono text-xs font-bold text-fg-primary truncate">
                           @{dom.domain}
                         </span>
-                        <span className="inline-flex items-center rounded bg-orange-500/15 border border-orange-500/30 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-orange-400 shrink-0">
+                        <span className="inline-flex items-center rounded bg-orange-500/15 border border-orange-500/30 px-1.5 py-0.5 text-xs font-mono font-semibold text-orange-400 shrink-0">
                           {dom.primaryColo}
                         </span>
-                        <span className="text-[10px] font-mono text-fg-muted shrink-0">
+                        <span className="text-xs font-mono text-fg-muted shrink-0">
                           {dom.uptimePct}% SLA
                         </span>
                       </div>
-                      <div className="text-[11px] font-mono text-fg-secondary mt-1 flex items-center gap-3">
+                      <div className="text-xs font-mono text-fg-secondary mt-1 flex items-center gap-3">
                         <span>{dom.mailboxes} mailboxes</span>
                         <span>·</span>
                         <span>{dom.signals.toLocaleString()} signals</span>
@@ -1742,7 +1742,7 @@ export const GlobalFlatMapView: React.FC<GlobalFlatMapViewProps> = ({
         maxWidthClass="max-w-2xl"
         footer={
           <div className="flex items-center justify-between w-full">
-            <span className="text-[11px] font-mono text-fg-muted">
+            <span className="text-xs font-mono text-fg-muted">
               Source: Cloudflare GraphQL API · Real Threat Telemetry
             </span>
             <button
@@ -1845,7 +1845,7 @@ export const GlobalFlatMapView: React.FC<GlobalFlatMapViewProps> = ({
                       <div className="flex items-center justify-between gap-2 flex-wrap">
                         <div className="flex items-center gap-2">
                           <span
-                            className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-black uppercase ${
+                            className={`inline-flex items-center rounded px-1.5 py-0.5 text-xs font-black uppercase ${
                               isBlock
                                 ? 'bg-red-500/20 text-red-400 border border-red-500/30'
                                 : isChallenge
@@ -1857,24 +1857,24 @@ export const GlobalFlatMapView: React.FC<GlobalFlatMapViewProps> = ({
                           </span>
                           <span className="font-bold text-fg-primary">{evt.clientIP}</span>
                           {evt.clientAsn && (
-                            <span className="text-[10px] text-fg-muted">
+                            <span className="text-xs text-fg-muted">
                               AS{evt.clientAsn}
                             </span>
                           )}
                         </div>
-                        <span className="text-[10px] text-fg-muted">
+                        <span className="text-xs text-fg-muted">
                           {new Date(evt.datetime).toLocaleString()}
                         </span>
                       </div>
 
-                      <div className="flex items-center justify-between text-[11px] text-fg-secondary">
+                      <div className="flex items-center justify-between text-xs text-fg-secondary">
                         <div className="flex items-center gap-2">
-                          <span className="rounded bg-white/5 border border-white/10 px-1 text-[10px] font-bold text-fg-primary">
+                          <span className="rounded bg-white/5 border border-white/10 px-1 text-xs font-bold text-fg-primary">
                             {evt.clientCountryName}
                           </span>
                           <span className="text-fg-primary font-semibold">{evt.host}</span>
                         </div>
-                        <span className="text-[10px] text-fg-muted truncate max-w-[200px]" title={evt.ruleId}>
+                        <span className="text-xs text-fg-muted truncate max-w-[200px]" title={evt.ruleId}>
                           {evt.ruleId === 'bot_fight_mode'
                             ? 'Bot Fight Mode'
                             : evt.ruleId === 'link_maze'

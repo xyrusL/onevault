@@ -59,7 +59,84 @@ function getSessionSecret(env: Env): string {
   return env.SESSION_SECRET || 'onevault-auth-salt';
 }
 
+function summarizeSessionDevice(ua?: string): string {
+  if (!ua) return 'Browser session';
+  let os = 'Desktop';
+  if (/Windows/i.test(ua)) os = 'Windows PC';
+  else if (/Macintosh|Mac OS X/i.test(ua)) os = 'Mac';
+  else if (/iPhone/i.test(ua)) os = 'iPhone';
+  else if (/iPad/i.test(ua)) os = 'iPad';
+  else if (/Android/i.test(ua)) os = 'Android';
+  else if (/Linux/i.test(ua)) os = 'Linux';
+
+  let browser = 'Browser';
+  if (/Edg\//i.test(ua)) browser = 'Edge';
+  else if (/Chrome\//i.test(ua) && !/Edg\//i.test(ua)) browser = 'Chrome';
+  else if (/Firefox\//i.test(ua)) browser = 'Firefox';
+  else if (/Safari\//i.test(ua) && !/Chrome\//i.test(ua)) browser = 'Safari';
+
+  return `${os} (${browser})`;
+}
+
+function generateRecoveryKeyCode(): string {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const bytes = new Uint8Array(20);
+  crypto.getRandomValues(bytes);
+  const chars = Array.from(bytes, (b) => alphabet[b % alphabet.length]);
+  const groups: string[] = [];
+  for (let i = 0; i < chars.length; i += 4) {
+    groups.push(chars.slice(i, i + 4).join(''));
+  }
+  return `OVLT-${groups.join('-')}`;
+}
+
+function normalizeRecoveryKey(raw: string): string {
+  return raw.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+}
+
+const revokedJtiCache = new Set<string>();
+
+export interface AdminSessionDto {
+  id: string;
+  deviceLabel: string;
+  ipAddress: string | null;
+  createdAt: string;
+  lastSeenAt: string;
+  expiresAt: string;
+  isCurrent: boolean;
+}
+
 export const authService = {
+  async ensureSecuritySchema(env: Env): Promise<void> {
+    if (!env.DB) return;
+    try {
+      await env.DB.prepare(
+        `CREATE TABLE IF NOT EXISTS admin_security_meta (
+          id                       TEXT PRIMARY KEY,
+          password_changed_at      TEXT,
+          recovery_key_hash        TEXT,
+          recovery_key_hint        TEXT,
+          recovery_key_created_at  TEXT,
+          updated_at               TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+        )`
+      ).run();
+      await env.DB.prepare(
+        `CREATE TABLE IF NOT EXISTS admin_sessions (
+          id            TEXT PRIMARY KEY,
+          email         TEXT NOT NULL,
+          user_agent    TEXT,
+          device_label  TEXT NOT NULL,
+          ip_address    TEXT,
+          created_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+          last_seen_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+          expires_at    TEXT NOT NULL,
+          revoked_at    TEXT
+        )`
+      ).run();
+    } catch {
+      // ignore lazy schema check errors
+    }
+  },
   async verifyCredentials(env: Env, email: string, password: string) {
     const normalizedEmail = email.trim().toLowerCase();
     const sessionSecret = getSessionSecret(env);
@@ -110,16 +187,47 @@ export const authService = {
     return false;
   },
 
-  async createToken(env: Env, email: string): Promise<string> {
+  async createToken(
+    env: Env,
+    email: string,
+    meta?: { userAgent?: string; ip?: string }
+  ): Promise<string> {
+    const nowSec = Math.floor(Date.now() / 1000);
+    const expSec = nowSec + SESSION_TTL_SECONDS;
+    const jti = crypto.randomUUID().slice(0, 12);
     const payload: SessionPayload = {
       email,
-      iat: Math.floor(Date.now() / 1000),
-      exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS,
-      jti: crypto.randomUUID().slice(0, 12),
+      iat: nowSec,
+      exp: expSec,
+      jti,
     };
     const body = toBase64Url(encoder.encode(JSON.stringify(payload)));
     const key = await hmacKey(getSessionSecret(env), 'sign');
     const sig = await crypto.subtle.sign('HMAC', key, encoder.encode(body));
+
+    if (env.DB) {
+      await this.ensureSecuritySchema(env);
+      const nowIso = new Date(nowSec * 1000).toISOString();
+      const expiresIso = new Date(expSec * 1000).toISOString();
+      const deviceLabel = summarizeSessionDevice(meta?.userAgent);
+      await env.DB.prepare(
+        `INSERT OR REPLACE INTO admin_sessions (id, email, user_agent, device_label, ip_address, created_at, last_seen_at, expires_at, revoked_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL)`
+      )
+        .bind(
+          jti,
+          email.trim().toLowerCase(),
+          meta?.userAgent || null,
+          deviceLabel,
+          meta?.ip || null,
+          nowIso,
+          nowIso,
+          expiresIso
+        )
+        .run()
+        .catch(() => {});
+    }
+
     return `${body}.${toBase64Url(sig)}`;
   },
 
@@ -141,6 +249,23 @@ export const authService = {
         new TextDecoder().decode(fromBase64Url(body))
       ) as SessionPayload;
       if (payload.exp < Math.floor(Date.now() / 1000)) return null;
+
+      if (payload.jti) {
+        if (revokedJtiCache.has(payload.jti)) return null;
+        if (env.DB) {
+          const row = await env.DB.prepare(
+            `SELECT revoked_at FROM admin_sessions WHERE id = ?`
+          )
+            .bind(payload.jti)
+            .first<{ revoked_at: string | null }>()
+            .catch(() => null);
+          if (row && row.revoked_at) {
+            revokedJtiCache.add(payload.jti);
+            return null;
+          }
+        }
+      }
+
       return payload;
     } catch {
       return null;
@@ -148,31 +273,67 @@ export const authService = {
   },
 
   async getAccount(env: Env, currentEmail: string) {
+    let email = currentEmail;
+    let role = 'admin';
+    let createdAt = new Date().toISOString();
+    let passwordChangedAt: string | null = null;
+    let hasRecoveryKey = false;
+    let recoveryKeyHint: string | null = null;
+    let recoveryKeyCreatedAt: string | null = null;
+
     if (env.DB) {
-      // Always return the authoritative single admin from D1 database
+      await this.ensureSecuritySchema(env);
       const user = await env.DB.prepare(
         'SELECT id, email, role, created_at FROM admin_users LIMIT 1'
       ).first<{ id: string; email: string; role: string; created_at: string }>();
 
       if (user) {
-        return {
-          email: user.email,
-          role: user.role,
-          createdAt: user.created_at,
-        };
+        email = user.email;
+        role = user.role;
+        createdAt = user.created_at;
+      }
+
+      const meta = await env.DB.prepare(
+        `SELECT password_changed_at, recovery_key_hash, recovery_key_hint, recovery_key_created_at
+         FROM admin_security_meta WHERE id = 'default'`
+      )
+        .first<{
+          password_changed_at: string | null;
+          recovery_key_hash: string | null;
+          recovery_key_hint: string | null;
+          recovery_key_created_at: string | null;
+        }>()
+        .catch(() => null);
+
+      if (meta) {
+        passwordChangedAt = meta.password_changed_at;
+        hasRecoveryKey = Boolean(meta.recovery_key_hash);
+        recoveryKeyHint = meta.recovery_key_hint;
+        recoveryKeyCreatedAt = meta.recovery_key_created_at;
       }
     }
+
     return {
-      email: currentEmail,
-      role: 'admin',
-      createdAt: new Date().toISOString(),
+      email,
+      role,
+      createdAt,
+      passwordChangedAt: passwordChangedAt || createdAt,
+      hasRecoveryKey,
+      recoveryKeyHint,
+      recoveryKeyCreatedAt,
     };
   },
 
   async updateAccount(
     env: Env,
     currentEmail: string,
-    payload: { currentPassword: string; newEmail?: string; newPassword?: string }
+    payload: {
+      currentPassword: string;
+      newEmail?: string;
+      newPassword?: string;
+      userAgent?: string;
+      ip?: string;
+    }
   ) {
     if (!payload.currentPassword) {
       throw new HttpError(400, 'Current password is required to verify identity.');
@@ -183,9 +344,13 @@ export const authService = {
       throw new HttpError(401, 'Current password is incorrect.');
     }
 
-    const updatedEmail = payload.newEmail ? payload.newEmail.trim().toLowerCase() : currentEmail.trim().toLowerCase();
+    const updatedEmail = payload.newEmail
+      ? payload.newEmail.trim().toLowerCase()
+      : currentEmail.trim().toLowerCase();
 
     if (env.DB) {
+      await this.ensureSecuritySchema(env);
+
       // Check if newEmail is already taken by another account
       if (payload.newEmail && payload.newEmail.toLowerCase() !== currentEmail.toLowerCase()) {
         const existing = await env.DB.prepare(
@@ -222,6 +387,16 @@ export const authService = {
             .bind(targetId, updatedEmail, newHash, 'admin')
             .run();
         }
+
+        const nowIso = new Date().toISOString();
+        await env.DB.prepare(
+          `INSERT INTO admin_security_meta (id, password_changed_at, updated_at)
+           VALUES ('default', ?, ?)
+           ON CONFLICT(id) DO UPDATE SET password_changed_at = excluded.password_changed_at, updated_at = excluded.updated_at`
+        )
+          .bind(nowIso, nowIso)
+          .run()
+          .catch(() => {});
       } else if (payload.newEmail) {
         const updateRes = await env.DB.prepare(
           'UPDATE admin_users SET email = ? WHERE id = ?'
@@ -253,11 +428,231 @@ export const authService = {
       }
     }
 
-    const token = await this.createToken(env, updatedEmail);
+    const token = await this.createToken(env, updatedEmail, {
+      userAgent: payload.userAgent,
+      ip: payload.ip,
+    });
     return {
       email: updatedEmail,
       token,
-      message: 'Account credentials updated successfully.',
+      message: payload.newPassword
+        ? 'Master password updated successfully.'
+        : 'Email address updated successfully.',
     };
+  },
+
+  async listSessions(
+    env: Env,
+    currentEmail: string,
+    currentJti?: string,
+    meta?: { userAgent?: string; ip?: string }
+  ): Promise<AdminSessionDto[]> {
+    if (!env.DB) return [];
+    await this.ensureSecuritySchema(env);
+    const nowIso = new Date().toISOString();
+
+    if (currentJti) {
+      const existing = await env.DB.prepare(
+        `SELECT id FROM admin_sessions WHERE id = ?`
+      )
+        .bind(currentJti)
+        .first<{ id: string }>()
+        .catch(() => null);
+
+      if (!existing) {
+        const expIso = new Date(Date.now() + SESSION_TTL_SECONDS * 1000).toISOString();
+        await env.DB.prepare(
+          `INSERT INTO admin_sessions (id, email, user_agent, device_label, ip_address, created_at, last_seen_at, expires_at, revoked_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL)`
+        )
+          .bind(
+            currentJti,
+            currentEmail.trim().toLowerCase(),
+            meta?.userAgent || null,
+            summarizeSessionDevice(meta?.userAgent),
+            meta?.ip || null,
+            nowIso,
+            nowIso,
+            expIso
+          )
+          .run()
+          .catch(() => {});
+      } else {
+        await env.DB.prepare(
+          `UPDATE admin_sessions SET last_seen_at = ? WHERE id = ?`
+        )
+          .bind(nowIso, currentJti)
+          .run()
+          .catch(() => {});
+      }
+    }
+
+    const { results } = await env.DB.prepare(
+      `SELECT id, device_label, ip_address, created_at, last_seen_at, expires_at
+       FROM admin_sessions
+       WHERE revoked_at IS NULL AND expires_at >= ?
+       ORDER BY last_seen_at DESC`
+    )
+      .bind(nowIso)
+      .all<{
+        id: string;
+        device_label: string;
+        ip_address: string | null;
+        created_at: string;
+        last_seen_at: string;
+        expires_at: string;
+      }>();
+
+    return (results || []).map((row) => ({
+      id: row.id,
+      deviceLabel: row.device_label,
+      ipAddress: row.ip_address,
+      createdAt: row.created_at,
+      lastSeenAt: row.last_seen_at,
+      expiresAt: row.expires_at,
+      isCurrent: Boolean(currentJti && row.id === currentJti),
+    }));
+  },
+
+  async revokeOtherSessions(env: Env, currentJti?: string): Promise<number> {
+    if (!env.DB) return 0;
+    await this.ensureSecuritySchema(env);
+    const nowIso = new Date().toISOString();
+
+    const { results } = await env.DB.prepare(
+      `SELECT id FROM admin_sessions WHERE revoked_at IS NULL AND id != ?`
+    )
+      .bind(currentJti || '')
+      .all<{ id: string }>();
+
+    for (const row of results || []) {
+      revokedJtiCache.add(row.id);
+    }
+
+    const res = await env.DB.prepare(
+      `UPDATE admin_sessions SET revoked_at = ? WHERE revoked_at IS NULL AND id != ?`
+    )
+      .bind(nowIso, currentJti || '')
+      .run();
+
+    return res.meta.changes || 0;
+  },
+
+  async revokeSession(env: Env, sessionId: string, currentJti?: string): Promise<void> {
+    if (!env.DB) return;
+    if (currentJti && sessionId === currentJti) {
+      throw new HttpError(400, 'Use Sign Out to end your current session.');
+    }
+    await this.ensureSecuritySchema(env);
+    revokedJtiCache.add(sessionId);
+    const res = await env.DB.prepare(
+      `UPDATE admin_sessions SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL`
+    )
+      .bind(new Date().toISOString(), sessionId)
+      .run();
+    if (!res.meta.changes) {
+      throw new HttpError(404, 'Session not found or already revoked.');
+    }
+  },
+
+  async generateRecoveryKey(
+    env: Env,
+    currentEmail: string,
+    currentPassword: string
+  ): Promise<{ recoveryKey: string; hint: string; createdAt: string }> {
+    const ok = await this.verifyCredentials(env, currentEmail, currentPassword);
+    if (!ok) {
+      throw new HttpError(401, 'Current master password is incorrect.');
+    }
+
+    const recoveryKey = generateRecoveryKeyCode();
+    const keyHash = await sha256Hex(normalizeRecoveryKey(recoveryKey));
+    const hint = `••••-${recoveryKey.slice(-4)}`;
+    const nowIso = new Date().toISOString();
+
+    if (env.DB) {
+      await this.ensureSecuritySchema(env);
+      await env.DB.prepare(
+        `INSERT INTO admin_security_meta (id, recovery_key_hash, recovery_key_hint, recovery_key_created_at, updated_at)
+         VALUES ('default', ?, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET
+           recovery_key_hash = excluded.recovery_key_hash,
+           recovery_key_hint = excluded.recovery_key_hint,
+           recovery_key_created_at = excluded.recovery_key_created_at,
+           updated_at = excluded.updated_at`
+      )
+        .bind(keyHash, hint, nowIso, nowIso)
+        .run();
+    }
+
+    return {
+      recoveryKey,
+      hint,
+      createdAt: nowIso,
+    };
+  },
+
+  async resetPasswordWithRecoveryKey(
+    env: Env,
+    email: string,
+    recoveryKey: string,
+    newPassword: string,
+    meta?: { userAgent?: string; ip?: string }
+  ): Promise<{ token: string; email: string }> {
+    if (!env.DB) {
+      throw new HttpError(500, 'Database is not configured.');
+    }
+    await this.ensureSecuritySchema(env);
+
+    const normalizedEmail = email.trim().toLowerCase();
+    const user = await env.DB.prepare(
+      'SELECT id, email FROM admin_users WHERE lower(email) = ? LIMIT 1'
+    )
+      .bind(normalizedEmail)
+      .first<{ id: string; email: string }>();
+
+    if (!user) {
+      throw new HttpError(401, 'Invalid email or recovery key.');
+    }
+
+    const secMeta = await env.DB.prepare(
+      `SELECT recovery_key_hash FROM admin_security_meta WHERE id = 'default'`
+    ).first<{ recovery_key_hash: string | null }>();
+
+    if (!secMeta?.recovery_key_hash) {
+      throw new HttpError(400, 'No recovery key is configured for this vault.');
+    }
+
+    const candidateHash = await sha256Hex(normalizeRecoveryKey(recoveryKey));
+    const valid = await safeEqual(
+      secMeta.recovery_key_hash,
+      candidateHash,
+      getSessionSecret(env)
+    );
+    if (!valid) {
+      throw new HttpError(401, 'Invalid email or recovery key.');
+    }
+
+    if (newPassword.length < 6) {
+      throw new HttpError(400, 'New password must be at least 6 characters.');
+    }
+
+    const newHash = await sha256Hex(newPassword);
+    const nowIso = new Date().toISOString();
+
+    await env.DB.prepare(
+      'UPDATE admin_users SET password_hash = ? WHERE id = ?'
+    )
+      .bind(newHash, user.id)
+      .run();
+
+    await env.DB.prepare(
+      `UPDATE admin_security_meta SET password_changed_at = ?, updated_at = ? WHERE id = 'default'`
+    )
+      .bind(nowIso, nowIso)
+      .run();
+
+    const token = await this.createToken(env, user.email, meta);
+    return { token, email: user.email };
   },
 };

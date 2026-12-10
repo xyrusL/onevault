@@ -2,7 +2,10 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { handleIncomingEmail } from './handlers/email.handler';
 import { HttpError } from './lib/http-error';
+import { handleScheduled } from './handlers/scheduled.handler';
+import { requestLogMiddleware } from './middleware/request-log.middleware';
 import { requireAuth } from './middleware/require-auth.middleware';
+import { infraRoutes } from './routes/infra.routes';
 import { authRoutes } from './routes/auth.routes';
 import { backupRoutes } from './routes/backup.routes';
 import { dashboardRoutes } from './routes/dashboard.routes';
@@ -25,6 +28,9 @@ import type { AppBindings, Env } from './types/env.types';
  * and mounting it below.
  */
 const app = new Hono<AppBindings>();
+
+// Outermost: record every /api request (route, status, duration, POP, hashed IP) into D1 request_log
+app.use('*', requestLogMiddleware);
 
 // Enable CORS for external frontends (Vercel, custom domains, local development)
 app.use(
@@ -109,6 +115,7 @@ app.route('/api/mail', mailRoutes);
 app.route('/api/mail-inbox', mailInboxRoutes);
 app.route('/api/notes', notesRoutes);
 app.route('/api/credentials', credentialsRoutes);
+app.route('/api/infra', infraRoutes);
 
 // Automatically discover and enroll all mounted `/api/*` routes in both the 5-Layer Self-Defense Engine & Adaptive Threat Guard
 edgeDefenseService.registerMountedRoutes(app.routes);
@@ -176,7 +183,15 @@ app.onError((err, c) => {
         401
       );
     }
-    return c.json({ ok: false, error: err.message }, err.status as 400);
+    return c.json(
+      {
+        ok: false,
+        error: err.message,
+        ...(err.code !== undefined ? { code: err.code } : {}),
+        ...(err.details ? { details: err.details } : {}),
+      },
+      err.status as 400
+    );
   }
   console.error(err);
   return c.json({ ok: false, error: 'Internal server error' }, 500);
@@ -198,4 +213,7 @@ export default {
   fetch: app.fetch,
   email: (message: ForwardableEmailMessage, env: Env) =>
     handleIncomingEmail(message, env),
+  scheduled: (event: ScheduledController, env: Env, ctx: ExecutionContext) => {
+    ctx.waitUntil(handleScheduled(event, env));
+  },
 } satisfies ExportedHandler<Env>;

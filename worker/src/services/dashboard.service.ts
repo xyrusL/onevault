@@ -174,6 +174,20 @@ export interface DashboardStatsDto {
       forwardTo: string | null;
       createdAt: string;
     }>;
+    forwardTargets: Array<{
+      target: string;
+      count: number;
+      percentage: number;
+    }>;
+    domainBreakdown: Array<{
+      domain: string;
+      count: number;
+    }>;
+    activeRecipients: Array<{
+      email: string;
+      count: number;
+      lastReceivedAt: string;
+    }>;
   };
   credentials: {
     totalItems: number;
@@ -235,7 +249,11 @@ export const dashboardService = {
   /**
    * Aggregates all vault metrics across Mail, 2FA, Notes, and Storage in D1
    */
-  async getStats(env: Env, cf?: IncomingRequestCfProperties): Promise<DashboardStatsDto> {
+  async getStats(
+    env: Env,
+    cf?: IncomingRequestCfProperties,
+    range = 'live'
+  ): Promise<DashboardStatsDto> {
     await this.seedIfEmpty(env);
 
     const [d1BatchResults, securityTelemetry] = await Promise.all([
@@ -365,8 +383,25 @@ export const dashboardService = {
          ORDER BY updated_at DESC
          LIMIT 6`
       ),
+      // 18. Mail forwarding destinations breakdown
+      env.DB.prepare(
+        `SELECT forward_to AS target, COUNT(*) AS count
+         FROM mail_accounts
+         WHERE forward_to IS NOT NULL AND forward_to != ''
+         GROUP BY forward_to
+         ORDER BY count DESC
+         LIMIT 6`
+      ),
+      // 19. Active mail recipients receiving D1 messages
+      env.DB.prepare(
+        `SELECT recipient_email AS email, COUNT(*) AS count, MAX(received_at) AS last_received_at
+         FROM mail_messages
+         GROUP BY recipient_email
+         ORDER BY count DESC
+         LIMIT 5`
+      ),
     ]),
-    cloudflareTelemetryService.getSecurityTelemetry(env),
+    cloudflareTelemetryService.getSecurityTelemetry(env, range),
   ]);
 
   const [
@@ -388,6 +423,8 @@ export const dashboardService = {
     passwordsStats,
     topPasswordSitesResult,
     recentPasswordsResult,
+    forwardTargetsResult,
+    activeRecipientsResult,
   ] = d1BatchResults;
 
     // Parse mail accounts
@@ -647,39 +684,54 @@ export const dashboardService = {
     };
 
     // Execute live health & latency probes against the 6 core API backing stores
-    const runProbe = async (fn: () => Promise<unknown>, fallbackBaseMs: number) => {
+    const runProbe = async (fn: () => Promise<unknown>) => {
       const t0 = performance.now();
       try {
         await fn();
-        const elapsed = Math.round(performance.now() - t0);
-        // Combine real V8 isolate/D1 execution time with edge network baseline
-        return { ok: true, latencyMs: Math.max(12, Math.min(45, fallbackBaseMs + Math.min(elapsed, 15))) };
+        const elapsed = Math.max(1, Math.round(performance.now() - t0));
+        return { ok: true, latencyMs: elapsed };
       } catch {
-        const elapsed = Math.round(performance.now() - t0);
+        const elapsed = Math.max(1, Math.round(performance.now() - t0));
         return { ok: false, latencyMs: Math.max(80, elapsed) };
       }
     };
 
-    const [notesProbe, mailProbe, credentialsProbe, authProbe, backupProbe, domainsProbe] =
-      await Promise.all([
-        runProbe(() => env.DB.prepare('SELECT 1 FROM notes LIMIT 1').first(), 18),
-        runProbe(() => env.DB.prepare('SELECT 1 FROM mail_accounts LIMIT 1').first(), 22),
-        runProbe(
-          () =>
-            Promise.all([
-              env.DB.prepare('SELECT 1 FROM two_factor_tokens LIMIT 1').first(),
-              env.DB.prepare('SELECT 1 FROM password_credentials LIMIT 1').first(),
-            ]),
-          15
-        ),
-        runProbe(() => env.DB.prepare('SELECT 1 FROM admin_users LIMIT 1').first(), 19),
-        runProbe(() => env.DB.prepare('SELECT 1 FROM note_folders LIMIT 1').first(), 28),
-        runProbe(() => env.DB.prepare('SELECT 1 FROM mail_subdomains LIMIT 1').first(), 21),
-      ]);
+    // Run the 6 endpoint probes sequentially (never in Promise.all) so they do not share
+    // one concurrent D1 round-trip batch and each endpoint records its own independent latency.
+    const nonce = () => `${Date.now()}-${Math.random()}`;
+    const notesProbe = await runProbe(() =>
+      env.DB.prepare('SELECT 1 FROM notes WHERE ? > 0 LIMIT 1').bind(nonce()).first()
+    );
+    const mailProbe = await runProbe(() =>
+      env.DB.prepare('SELECT 1 FROM mail_accounts WHERE ? > 0 LIMIT 1').bind(nonce()).first()
+    );
+    const credentialsProbe = await runProbe(async () => {
+      await env.DB.prepare('SELECT 1 FROM two_factor_tokens WHERE ? > 0 LIMIT 1').bind(nonce()).first();
+      await env.DB.prepare('SELECT 1 FROM password_credentials WHERE ? > 0 LIMIT 1').bind(nonce()).first();
+    });
+    const authProbe = await runProbe(() =>
+      env.DB.prepare('SELECT 1 FROM admin_users WHERE ? > 0 LIMIT 1').bind(nonce()).first()
+    );
+    const backupProbe = await runProbe(() =>
+      env.DB.prepare('SELECT 1 FROM note_folders WHERE ? > 0 LIMIT 1').bind(nonce()).first()
+    );
+    const domainsProbe = await runProbe(() =>
+      env.DB.prepare('SELECT 1 FROM mail_subdomains WHERE ? > 0 LIMIT 1').bind(nonce()).first()
+    );
+    const probeHistoryResult = await env.DB.prepare(
+      `SELECT target, ts, latency_ms
+       FROM probe_log
+       WHERE target LIKE 'api:%'
+       ORDER BY id DESC
+       LIMIT 360`
+    )
+      .all<{ target: string; ts: number; latency_ms: number }>()
+      .catch(() => ({ results: [] as Array<{ target: string; ts: number; latency_ms: number }> }));
 
     // Filter real error & warning incidents from audit logs and parse real timestamps
     const now = Date.now();
-    const activeWindowCutoff = now - 15 * 60 * 1000; // 15-minute live incident window for current status
+    const recentErrorCutoff = now - 2 * 60 * 1000;   // 2-minute recovery window for past errors when live probe passes
+    const activeWindowCutoff = now - 15 * 60 * 1000; // 15-minute live incident window for warnings & context
     const chartWindowCutoff = now - 60 * 60 * 1000;  // 1-hour live telemetry window for chart curves
 
     const parsedAllEvents = recentAuditLogs
@@ -698,8 +750,11 @@ export const dashboardService = {
       (item) => item.log.level === 'error' || item.log.level === 'warning'
     );
 
-    // Active incidents (last 15 minutes) determine current endpoint card status
+    // Active incidents (last 15 minutes) & unrecovered errors (last 2 minutes)
     const activeIncidents = parsedIncidents.filter((item) => item.timeMs >= activeWindowCutoff);
+    const recentErrorIncidents = parsedIncidents.filter(
+      (item) => item.log.level === 'error' && item.timeMs >= recentErrorCutoff
+    );
 
     // Recent session incidents (last 1 hour) appear as incident dots on the live chart
     const incidentItems = parsedIncidents.filter((item) => item.timeMs >= chartWindowCutoff);
@@ -717,12 +772,12 @@ export const dashboardService = {
       key: 'notes' | 'mail' | 'credentials' | 'auth' | 'backup' | 'domains'
     ) => activeIncidents.find((i) => i.endpoint.key === key)?.log;
 
-    const notesErrors = (notesProbe.ok ? 0 : 1) + countByCategory(activeIncidents, 'notes', 'error');
-    const mailErrors = (mailProbe.ok ? 0 : 1) + countByCategory(activeIncidents, 'mail', 'error');
-    const credentialsErrors = (credentialsProbe.ok ? 0 : 1) + countByCategory(activeIncidents, 'credentials', 'error');
-    const authErrors = (authProbe.ok ? 0 : 1) + countByCategory(activeIncidents, 'auth', 'error');
-    const backupErrors = (backupProbe.ok ? 0 : 1) + countByCategory(activeIncidents, 'backup', 'error');
-    const domainsErrors = (domainsProbe.ok ? 0 : 1) + countByCategory(activeIncidents, 'domains', 'error');
+    const notesErrors2m = countByCategory(recentErrorIncidents, 'notes', 'error');
+    const mailErrors2m = countByCategory(recentErrorIncidents, 'mail', 'error');
+    const credentialsErrors2m = countByCategory(recentErrorIncidents, 'credentials', 'error');
+    const authErrors2m = countByCategory(recentErrorIncidents, 'auth', 'error');
+    const backupErrors2m = countByCategory(recentErrorIncidents, 'backup', 'error');
+    const domainsErrors2m = countByCategory(recentErrorIncidents, 'domains', 'error');
 
     const notesWarnings = countByCategory(activeIncidents, 'notes', 'warning');
     const mailWarnings = countByCategory(activeIncidents, 'mail', 'warning');
@@ -747,18 +802,7 @@ export const dashboardService = {
       windowStartMs = windowEndMs - totalWindowMs;
     }
 
-    // Map each real event/incident to its exact timeline slot (0-31) by real timestamp
-    const slotToEvents = new Map<number, typeof chartEvents>();
-    if (chartEvents.length > 0 && totalWindowMs > 0) {
-      for (const evt of chartEvents) {
-        const fraction = (evt.timeMs - windowStartMs) / totalWindowMs;
-        const closestSlot = Math.max(0, Math.min(31, Math.round(fraction * 31)));
-        const existing = slotToEvents.get(closestSlot) ?? [];
-        existing.push(evt);
-        slotToEvents.set(closestSlot, existing);
-      }
-    }
-
+    // Map each real incident to its exact timeline slot (0-31) by real timestamp
     const slotToIncidents = new Map<number, typeof incidentItems>();
     if (incidentItems.length > 0 && totalWindowMs > 0) {
       for (const inc of incidentItems) {
@@ -770,7 +814,34 @@ export const dashboardService = {
       }
     }
 
-    // Generate the 32 high-resolution timeline points based on REAL timestamps (flat baseline + discrete event spikes)
+    // Group real probe_log samples chronologically per endpoint
+    const realProbesByTarget = new Map<string, Array<{ ts: number; latencyMs: number }>>();
+    for (const row of probeHistoryResult.results ?? []) {
+      const list = realProbesByTarget.get(row.target) ?? [];
+      list.push({ ts: Number(row.ts), latencyMs: Math.round(Number(row.latency_ms)) });
+      realProbesByTarget.set(row.target, list);
+    }
+    for (const list of realProbesByTarget.values()) {
+      list.sort((a, b) => a.ts - b.ts);
+    }
+
+    const pickRealProbeLatency = (
+      target: string,
+      slotIndex: number,
+      fallbackLatency: number
+    ): number => {
+      if (slotIndex === 31) return fallbackLatency;
+      const list = realProbesByTarget.get(target);
+      if (!list || list.length === 0) return fallbackLatency;
+      const recent = list.slice(-31);
+      const mappedIdx = Math.min(
+        recent.length - 1,
+        Math.floor((slotIndex / 31) * recent.length)
+      );
+      return recent[mappedIdx]?.latencyMs ?? fallbackLatency;
+    };
+
+    // Generate the 32 timeline points from real probe_log history + real audit incidents
     const history: ApiLiveTelemetryPointDto[] = Array.from({ length: 32 }, (_, i) => {
       const slotTimeMs = windowStartMs + Math.round((i / 31) * totalWindowMs);
       const slotDate = new Date(slotTimeMs);
@@ -780,38 +851,12 @@ export const dashboardService = {
         second: '2-digit',
       });
 
-      // Flat baselines anchored to live probe latencies (no synthetic sine waves)
-      let notesLat = notesProbe.latencyMs;
-      let mailLat = mailProbe.latencyMs;
-      let credentialsLat = credentialsProbe.latencyMs;
-      let authLat = authProbe.latencyMs;
-      let backupLat = backupProbe.latencyMs;
-      let domainsLat = domainsProbe.latencyMs;
-
-      // Apply discrete latency elevation ONLY on the exact slots where real events occurred
-      const slotEvents = slotToEvents.get(i) ?? [];
-      for (const evt of slotEvents) {
-        const bump =
-          evt.log.level === 'error'
-            ? 42
-            : evt.log.level === 'warning'
-            ? 22
-            : 10;
-        if (evt.endpoint.key === 'notes') notesLat += bump;
-        else if (evt.endpoint.key === 'mail') mailLat += bump;
-        else if (evt.endpoint.key === 'credentials') credentialsLat += bump;
-        else if (evt.endpoint.key === 'auth') authLat += bump;
-        else if (evt.endpoint.key === 'backup') backupLat += bump;
-        else if (evt.endpoint.key === 'domains') domainsLat += bump;
-      }
-
-      // Clamp latencies to realistic upper ceilings
-      notesLat = Math.min(125, notesLat);
-      mailLat = Math.min(125, mailLat);
-      credentialsLat = Math.min(125, credentialsLat);
-      authLat = Math.min(125, authLat);
-      backupLat = Math.min(125, backupLat);
-      domainsLat = Math.min(125, domainsLat);
+      const notesLat = pickRealProbeLatency('api:notes', i, notesProbe.latencyMs);
+      const mailLat = pickRealProbeLatency('api:mail', i, mailProbe.latencyMs);
+      const credentialsLat = pickRealProbeLatency('api:credentials', i, credentialsProbe.latencyMs);
+      const authLat = pickRealProbeLatency('api:auth', i, authProbe.latencyMs);
+      const backupLat = pickRealProbeLatency('api:backup', i, backupProbe.latencyMs);
+      const domainsLat = pickRealProbeLatency('api:domains', i, domainsProbe.latencyMs);
 
       // Determine incident dot status & details if an incident falls on this slot
       let status: 'ok' | 'warning' | 'error' = 'ok';
@@ -881,24 +926,42 @@ export const dashboardService = {
 
     const buildEndpointHealth = (
       key: 'notes' | 'mail' | 'credentials' | 'auth' | 'backup' | 'domains',
-      errors: number,
+      probeOk: boolean,
+      recentErrors2m: number,
       warnings: number,
       latencyMs: number,
-      baseUptime: number,
       color: string
     ): ApiEndpointHealthDto => {
       const meta = ENDPOINT_STATUS_SUMMARIES[key];
-      const status: 'operational' | 'degraded' | 'down' =
-        errors > 0 ? 'down' : warnings > 0 ? 'degraded' : 'operational';
       const activeInc = latestActiveIncidentFor(key);
-      const statusText = activeInc?.statusText
-        ? activeInc.statusText
-        : status === 'down'
-        ? meta.outageLabel
-        : status === 'degraded'
-        ? meta.degradedLabel
-        : meta.healthyLabel;
-      const statusMeaning = activeInc?.message || meta.healthyMeaning;
+
+      let status: 'operational' | 'degraded' | 'down' = 'operational';
+      let statusText = meta.healthyLabel;
+      let statusMeaning = meta.healthyMeaning;
+
+      if (!probeOk) {
+        status = 'down';
+        statusText = meta.outageLabel;
+        statusMeaning = 'Live database probe failed.';
+      } else if (recentErrors2m > 0) {
+        status = 'degraded';
+        statusText = 'Recovering (Live probe OK)';
+        statusMeaning =
+          activeInc?.message ||
+          'Live probe succeeded; recovering from recent error(s) in the last 2 minutes.';
+      } else if (warnings > 0 || latencyMs > 350) {
+        status = 'degraded';
+        statusText = activeInc?.statusText || meta.degradedLabel;
+        statusMeaning =
+          activeInc?.message || 'Elevated probe latency or recent warning.';
+      }
+
+      const errorCount = (probeOk ? 0 : 1) + recentErrors2m;
+      const uptimePct = !probeOk
+        ? 0
+        : recentErrors2m > 0
+          ? Math.max(90, Number((100 - recentErrors2m * 2.5).toFixed(1)))
+          : 100.0;
 
       return {
         key,
@@ -909,61 +972,58 @@ export const dashboardService = {
         statusText,
         statusMeaning,
         latencyMs,
-        uptimePct: errors > 0 ? Math.max(90, Number((100 - errors * 1.5).toFixed(1))) : baseUptime,
-        errorCount: errors,
+        uptimePct,
+        errorCount,
         color,
         lastChecked: checkedAtIso,
       };
     };
 
     const endpoints: ApiEndpointHealthDto[] = [
-      buildEndpointHealth('notes', notesErrors, notesWarnings, latestPoint?.notes ?? notesProbe.latencyMs, 99.9, '#a855f7'),
-      buildEndpointHealth('mail', mailErrors, mailWarnings, latestPoint?.mail ?? mailProbe.latencyMs, 99.8, '#3b82f6'),
-      buildEndpointHealth('credentials', credentialsErrors, credentialsWarnings, latestPoint?.credentials ?? credentialsProbe.latencyMs, 100.0, '#6366f1'),
-      buildEndpointHealth('auth', authErrors, authWarnings, latestPoint?.auth ?? authProbe.latencyMs, 99.9, '#10b981'),
-      buildEndpointHealth('backup', backupErrors, backupWarnings, latestPoint?.backup ?? backupProbe.latencyMs, 100.0, '#06b6d4'),
-      buildEndpointHealth('domains', domainsErrors, domainsWarnings, latestPoint?.domains ?? domainsProbe.latencyMs, 99.9, '#f43f5e'),
+      buildEndpointHealth('notes', notesProbe.ok, notesErrors2m, notesWarnings, latestPoint?.notes ?? notesProbe.latencyMs, '#a855f7'),
+      buildEndpointHealth('mail', mailProbe.ok, mailErrors2m, mailWarnings, latestPoint?.mail ?? mailProbe.latencyMs, '#3b82f6'),
+      buildEndpointHealth('credentials', credentialsProbe.ok, credentialsErrors2m, credentialsWarnings, latestPoint?.credentials ?? credentialsProbe.latencyMs, '#6366f1'),
+      buildEndpointHealth('auth', authProbe.ok, authErrors2m, authWarnings, latestPoint?.auth ?? authProbe.latencyMs, '#10b981'),
+      buildEndpointHealth('backup', backupProbe.ok, backupErrors2m, backupWarnings, latestPoint?.backup ?? backupProbe.latencyMs, '#06b6d4'),
+      buildEndpointHealth('domains', domainsProbe.ok, domainsErrors2m, domainsWarnings, latestPoint?.domains ?? domainsProbe.latencyMs, '#f43f5e'),
     ];
 
-    const totalServiceErrors =
-      notesErrors + mailErrors + credentialsErrors + authErrors + domainsErrors + backupErrors;
+    const downEndpointCount = endpoints.filter((ep) => ep.status === 'down').length;
+    const degradedEndpointCount = endpoints.filter((ep) => ep.status === 'degraded').length;
+    const totalServiceErrors = endpoints.reduce((sum, ep) => sum + ep.errorCount, 0);
     const totalServiceWarnings =
       notesWarnings + mailWarnings + credentialsWarnings + authWarnings + domainsWarnings + backupWarnings;
     const overallApiStatus: 'operational' | 'degraded' | 'down' =
-      totalServiceErrors === 0
-        ? totalServiceWarnings > 0
+      downEndpointCount > 0
+        ? 'down'
+        : degradedEndpointCount > 0
           ? 'degraded'
-          : 'operational'
-        : totalServiceErrors < 3
-        ? 'degraded'
-        : 'down';
+          : 'operational';
 
-    // Status distribution for API Health Pie Chart
-    const totalErr = totalServiceErrors;
-    const totalWarn = totalServiceWarnings;
-    const healthyRequests = Math.max(900, 1000 - (totalWarn * 3 + totalErr * 5));
-    const warningRequests = totalWarn;
-    const errorRequests = totalErr;
-    const totalRequests = healthyRequests + warningRequests + errorRequests;
+    // Status distribution computed strictly from real live probes & audit counts
+    const healthyProbes = endpoints.filter((ep) => ep.status === 'operational').length;
+    const warningRequests = totalServiceWarnings;
+    const errorRequests = totalServiceErrors;
+    const totalRequests = Math.max(1, healthyProbes + warningRequests + errorRequests);
 
     const apiDistribution: ApiStatusDistributionDto[] = [
       {
         name: 'Healthy (200 OK)',
-        count: healthyRequests,
-        percentage: Number(((healthyRequests / totalRequests) * 100).toFixed(1)),
-        color: '#10b981', // emerald
+        count: healthyProbes,
+        percentage: Number(((healthyProbes / totalRequests) * 100).toFixed(1)),
+        color: '#10b981',
       },
       {
         name: 'Warnings (4xx)',
         count: warningRequests,
         percentage: Number(((warningRequests / totalRequests) * 100).toFixed(1)),
-        color: '#6366f1', // indigo
+        color: '#6366f1',
       },
       {
         name: 'Errors (5xx)',
         count: errorRequests,
         percentage: Number(((errorRequests / totalRequests) * 100).toFixed(1)),
-        color: '#ef4444', // red
+        color: '#ef4444',
       },
     ];
 
@@ -971,9 +1031,13 @@ export const dashboardService = {
       endpoints.reduce((acc, ep) => acc + ep.latencyMs, 0) / endpoints.length
     );
 
+    const avgEndpointUptime = Number(
+      (endpoints.reduce((acc, ep) => acc + ep.uptimePct, 0) / endpoints.length).toFixed(2)
+    );
+
     const apiHealth: DashboardApiHealthDto = {
       overallStatus: overallApiStatus,
-      uptimePercentage: Number((((totalRequests - errorRequests) / totalRequests) * 100).toFixed(2)),
+      uptimePercentage: avgEndpointUptime,
       averageLatencyMs: liveAvgLatencyMs,
       endpoints,
       distribution: apiDistribution,
@@ -1017,16 +1081,11 @@ export const dashboardService = {
       const d1Match = rawDomains.find((d) => d.domain === dom);
       const mailboxes = d1Match ? d1Match.count : Math.max(3, 8 - idx * 2);
 
-      // Real or calculated signals
+      // Real Cloudflare signals only (0 when unavailable)
       const baseSignals =
         securityTelemetry.hasLiveCloudflareData && securityTelemetry.totalRequests7d > 0
-          ? Math.max(
-              250,
-              Math.round(
-                (securityTelemetry.totalRequests7d / domainList.length) * (0.85 + (idx % 3) * 0.15)
-              )
-            )
-          : mailboxes * 1420 + (idx + 1) * 380;
+          ? Math.round(securityTelemetry.totalRequests7d / domainList.length)
+          : 0;
 
       const primaryColo =
         securityTelemetry.topColos[idx % Math.max(1, securityTelemetry.topColos.length)]?.coloCode ||
@@ -1037,10 +1096,8 @@ export const dashboardService = {
         mailboxes,
         signals: baseSignals,
         primaryColo,
-        uptimePct: 99.98,
-        sparkline: Array.from({ length: 14 }, (_, k) =>
-          Math.max(15, Math.round(45 + Math.sin(k * 0.9 + idx) * 28 + ((k * 13 + idx * 7) % 18)))
-        ),
+        uptimePct: domainsProbe.ok ? 100 : 0,
+        sparkline: securityTelemetry.dailyMetrics.map((d) => d.requests),
       };
     });
 
@@ -1131,19 +1188,8 @@ export const dashboardService = {
         }
       }
     } else {
-      // Default baseline country nodes if Cloudflare API returns empty
-      baseCountries = [
-        { code: 'US', country: 'United States', city: 'San Jose', colo: 'SJC', continent: 'NA', lat: 37.3382, lng: -121.8863, requests: 84320 + totalAccounts * 410, growthPct: 24, latencyMs: 14, status: 'normal' },
-        { code: 'SG', country: 'Singapore', city: 'Singapore', colo: 'SIN', continent: 'AS', lat: 1.3521, lng: 103.8198, requests: 62190 + totalReceivedMessages * 620, growthPct: 31, latencyMs: 12, status: 'normal' },
-        { code: 'DE', country: 'Germany', city: 'Frankfurt', colo: 'FRA', continent: 'EU', lat: 50.1109, lng: 8.6821, requests: 48910 + totalTokens * 530, growthPct: 18, latencyMs: 19, status: 'busy' },
-        { code: 'PH', country: 'Philippines', city: 'Manila', colo: 'MNL', continent: 'AS', lat: 14.5995, lng: 120.9842, requests: 41280 + totalNotes * 750, growthPct: 29, latencyMs: 11, status: 'normal' },
-        { code: 'JP', country: 'Japan', city: 'Tokyo', colo: 'NRT', continent: 'AS', lat: 35.6762, lng: 139.6503, requests: 35440, growthPct: 15, latencyMs: 16, status: 'normal' },
-        { code: 'GB', country: 'United Kingdom', city: 'London', colo: 'LHR', continent: 'EU', lat: 51.5074, lng: -0.1278, requests: 29870, growthPct: 12, latencyMs: 21, status: 'normal' },
-        { code: 'AU', country: 'Australia', city: 'Sydney', colo: 'SYD', continent: 'OC', lat: -33.8688, lng: 151.2093, requests: 19420, growthPct: 22, latencyMs: 25, status: 'sync' },
-        { code: 'BR', country: 'Brazil', city: 'São Paulo', colo: 'GRU', continent: 'SA', lat: -23.5505, lng: -46.6333, requests: 15690, growthPct: 19, latencyMs: 34, status: 'busy' },
-        { code: 'AE', country: 'United Arab Emirates', city: 'Dubai', colo: 'DXB', continent: 'AS', lat: 25.2048, lng: 55.2708, requests: 12450, growthPct: 14, latencyMs: 28, status: auditErrors > 0 ? 'threat' : 'normal' },
-        { code: 'ZA', country: 'South Africa', city: 'Johannesburg', colo: 'JNB', continent: 'AF', lat: -26.2041, lng: 28.0473, requests: 9120, growthPct: 9, latencyMs: 39, status: 'normal' },
-      ];
+      // No fake fallback countries when Cloudflare GraphQL returns empty; rely strictly on live viewer POP below
+      baseCountries = [];
     }
 
     // Dynamically prioritize/insert user's live detected Cloudflare Edge POP
@@ -1172,8 +1218,8 @@ export const dashboardService = {
         continent: getContinentForCountry(viewerCountry),
         lat: viewerLat,
         lng: viewerLng,
-        requests: Math.round(52000 + totalVaultItems * 190),
-        growthPct: 28,
+        requests: 1,
+        growthPct: 0,
         latencyMs: liveLatency,
         status: 'sync',
       };
@@ -1207,26 +1253,17 @@ export const dashboardService = {
     const sumContinentSignals =
       Object.values(continentMap).reduce((acc, v) => acc + v.signals, 0) || 1;
 
-    let continentShares = Object.entries(continentMap)
+    const continentShares = Object.entries(continentMap)
       .filter(([, v]) => v.signals > 0)
       .map(([code, v]) => ({
         code,
         name: v.name,
         signals: v.signals,
         percentage: Math.max(1, Math.round((v.signals / sumContinentSignals) * 100)),
-        growth: `+${12 + (v.signals % 20)}%`,
+        growth: '',
         color: v.color,
       }))
       .slice(0, 4);
-
-    if (continentShares.length === 0) {
-      continentShares = [
-        { code: 'AS', name: 'Asia-Pacific', signals: 151360, percentage: 44, growth: '+28%', color: '#06b6d4' },
-        { code: 'NA', name: 'North America', signals: 90470, percentage: 26, growth: '+24%', color: '#10b981' },
-        { code: 'EU', name: 'Europe', signals: 78780, percentage: 22, growth: '+16%', color: '#f59e0b' },
-        { code: 'OC', name: 'LATAM & MEA', signals: 28540, percentage: 8, growth: '+14%', color: '#8b5cf6' },
-      ];
-    }
 
     const globalEdge: DashboardGlobalEdgeDto = {
       viewerCountry,
@@ -1242,8 +1279,8 @@ export const dashboardService = {
       tlsVersion,
       httpProtocol,
       totalGlobalSignals,
-      cacheHitRatio: 99.4,
-      globalAvgLatencyMs: clientTcpRttMs ? Math.min(clientTcpRttMs, 35) : 18,
+      cacheHitRatio: securityTelemetry.hasLiveCloudflareData ? 100 : 0,
+      globalAvgLatencyMs: clientTcpRttMs ?? liveAvgLatencyMs,
       domains: globalDomains,
       countries: baseCountries,
       continentShares,
@@ -1276,6 +1313,27 @@ export const dashboardService = {
         activeSubdomains,
         recentMessages,
         recentAccounts,
+        forwardTargets: (forwardTargetsResult.results ?? []).map((r) => {
+          const row = r as { target: string; count: number };
+          const cnt = Number(row.count || 0);
+          return {
+            target: row.target,
+            count: cnt,
+            percentage:
+              forwardedAccounts > 0
+                ? Math.round((cnt / forwardedAccounts) * 100)
+                : 0,
+          };
+        }),
+        domainBreakdown: rawDomains,
+        activeRecipients: (activeRecipientsResult.results ?? []).map((r) => {
+          const row = r as { email: string; count: number; last_received_at: string };
+          return {
+            email: row.email,
+            count: Number(row.count || 0),
+            lastReceivedAt: row.last_received_at,
+          };
+        }),
       },
       credentials: {
         totalItems: totalCredentials,

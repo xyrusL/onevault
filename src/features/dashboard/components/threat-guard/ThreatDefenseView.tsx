@@ -205,18 +205,18 @@ export const ThreatDefenseView: React.FC<ThreatDefenseViewProps> = ({
                 Security
               </h2>
               {telemetry.activeQuarantinedIps > 0 || telemetry.activeRateLimitedIps > 0 ? (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-error-container/60 text-error text-[10px] font-mono font-semibold border border-error/40 tabular-nums">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-error-container/60 text-error text-xs font-mono font-semibold border border-error/40 tabular-nums">
                   <span className="h-1.5 w-1.5 rounded-full bg-error animate-pulse" />
                   {telemetry.activeQuarantinedIps + telemetry.activeRateLimitedIps} Active Blocks
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-on-primary text-primary text-[10px] font-mono font-semibold border border-primary/35">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-on-primary text-primary text-xs font-mono font-semibold border border-primary/35">
                   <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
                   All Clear
                 </span>
               )}
             </div>
-            <div className="flex items-center gap-2 text-[11px] font-mono text-fg-secondary mt-0.5 flex-wrap">
+            <div className="flex items-center gap-2 text-xs font-mono text-fg-secondary mt-0.5 flex-wrap">
               <span>Cloudflare Edge</span>
               <span>·</span>
               <span className="tabular-nums">
@@ -230,53 +230,53 @@ export const ThreatDefenseView: React.FC<ThreatDefenseViewProps> = ({
       {/* 2. Real Operational Security Metrics */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono">
         <div className="p-3.5 rounded-lg bg-surface-low border border-default flex flex-col justify-between">
-          <div className="flex items-center justify-between text-[10px] text-error uppercase tracking-wider">
+          <div className="flex items-center justify-between text-xs text-error uppercase tracking-wider">
             <span>Blocked Requests</span>
             <WarningOctagon size={14} className="text-error" />
           </div>
           <div className="font-display text-xl sm:text-2xl font-semibold text-error mt-1 tabular-nums">
             {telemetry.penetrationAttemptsBlocked}
           </div>
-          <div className="text-[10px] text-fg-muted mt-0.5 tabular-nums">
+          <div className="text-xs text-fg-muted mt-0.5 tabular-nums">
             {telemetry.honeypotTrapsTriggered} Honeypot hits
           </div>
         </div>
 
         <div className="p-3.5 rounded-lg bg-surface-low border border-default flex flex-col justify-between">
-          <div className="flex items-center justify-between text-[10px] text-tertiary uppercase tracking-wider">
+          <div className="flex items-center justify-between text-xs text-tertiary uppercase tracking-wider">
             <span>Route Scans</span>
             <ShieldWarning size={14} className="text-tertiary" />
           </div>
           <div className="font-display text-xl sm:text-2xl font-semibold text-tertiary mt-1 tabular-nums">
             {telemetry.pageScansIntercepted}
           </div>
-          <div className="text-[10px] text-fg-muted mt-0.5">
+          <div className="text-xs text-fg-muted mt-0.5">
             404 path probes
           </div>
         </div>
 
         <div className="p-3.5 rounded-lg bg-surface-low border border-default flex flex-col justify-between">
-          <div className="flex items-center justify-between text-[10px] text-tertiary uppercase tracking-wider">
+          <div className="flex items-center justify-between text-xs text-tertiary uppercase tracking-wider">
             <span>Quarantined IPs</span>
             <ShieldWarning size={14} className="text-tertiary" />
           </div>
           <div className="font-display text-xl sm:text-2xl font-semibold text-tertiary mt-1 tabular-nums">
             {telemetry.activeQuarantinedIps}
           </div>
-          <div className="text-[10px] text-fg-muted mt-0.5">
+          <div className="text-xs text-fg-muted mt-0.5">
             Temporary 403 block
           </div>
         </div>
 
         <div className="p-3.5 rounded-lg bg-surface-low border border-default flex flex-col justify-between">
-          <div className="flex items-center justify-between text-[10px] text-secondary uppercase tracking-wider">
+          <div className="flex items-center justify-between text-xs text-secondary uppercase tracking-wider">
             <span>Rate-Limited IPs</span>
             <ShieldCheck size={14} className="text-secondary" />
           </div>
           <div className="font-display text-xl sm:text-2xl font-semibold text-secondary mt-1 tabular-nums">
             {telemetry.activeRateLimitedIps}
           </div>
-          <div className="text-[10px] text-fg-muted mt-0.5">
+          <div className="text-xs text-fg-muted mt-0.5">
             HTTP 429 throttled
           </div>
         </div>
@@ -293,7 +293,7 @@ export const ThreatDefenseView: React.FC<ThreatDefenseViewProps> = ({
               </h3>
             </div>
 
-            <div className="flex items-center gap-3 text-[10px] font-mono">
+            <div className="flex items-center gap-3 text-xs font-mono">
               <span className="inline-flex items-center gap-1.5 text-primary">
                 <span className="h-1.5 w-1.5 rounded-full bg-primary" /> Normal
               </span>
@@ -321,7 +321,7 @@ export const ThreatDefenseView: React.FC<ThreatDefenseViewProps> = ({
                 Threat Types
               </h3>
             </div>
-            <span className="text-[10px] font-mono text-fg-secondary tabular-nums">
+            <span className="text-xs font-mono text-fg-secondary tabular-nums">
               Total: {threatVectorBars.reduce((acc, v) => acc + v.count, 0)}
             </span>
           </div>
@@ -329,7 +329,7 @@ export const ThreatDefenseView: React.FC<ThreatDefenseViewProps> = ({
           <div className="space-y-2.5 pt-0.5">
             {threatVectorBars.map((v) => (
               <div key={v.name} className="space-y-1">
-                <div className="flex items-center justify-between text-[11px] font-mono">
+                <div className="flex items-center justify-between text-xs font-mono">
                   <span className="truncate max-w-[75%] text-fg-secondary">{v.name}</span>
                   <span className="font-semibold text-fg-primary shrink-0 tabular-nums">{v.count} ({v.pct}%)</span>
                 </div>
@@ -354,7 +354,7 @@ export const ThreatDefenseView: React.FC<ThreatDefenseViewProps> = ({
               Recent Blocked IPs
             </h3>
           </div>
-          <span className="text-[11px] font-mono text-primary">
+          <span className="text-xs font-mono text-primary">
             ● Edge Protection Active
           </span>
         </div>
@@ -382,7 +382,7 @@ export const ThreatDefenseView: React.FC<ThreatDefenseViewProps> = ({
                   className="rounded-md border border-default bg-surface-lowest p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:border-secondary/60 transition-colors cursor-pointer group"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="inline-flex h-6 w-8 shrink-0 items-center justify-center rounded-sm border border-default bg-surface-container text-[10px] font-mono font-semibold text-fg-primary">
+                    <span className="inline-flex h-6 w-8 shrink-0 items-center justify-center rounded-sm border border-default bg-surface-container text-xs font-mono font-semibold text-fg-primary">
                       {actor.countryCode}
                     </span>
 
@@ -391,12 +391,12 @@ export const ThreatDefenseView: React.FC<ThreatDefenseViewProps> = ({
                         <span className="text-xs font-semibold font-mono text-fg-primary group-hover:text-secondary transition-colors">
                           {actor.actorIp}
                         </span>
-                        <span className="text-[11px] text-fg-muted truncate">
+                        <span className="text-xs text-fg-muted truncate">
                           · {actor.countryName} ({actor.asnOrg})
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-1.5 mt-0.5 text-[10px] font-mono text-fg-muted">
+                      <div className="flex items-center gap-1.5 mt-0.5 text-xs font-mono text-fg-muted">
                         <span className="text-fg-secondary font-medium">{actor.detectionVector}</span>
                         <span>·</span>
                         <span className="truncate max-w-[240px] text-secondary">
@@ -407,7 +407,7 @@ export const ThreatDefenseView: React.FC<ThreatDefenseViewProps> = ({
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-[10px] font-mono text-fg-muted tabular-nums">
+                    <span className="text-xs font-mono text-fg-muted tabular-nums">
                       Score: <strong className="text-fg-primary">{actor.riskScore}</strong>
                     </span>
                     <span

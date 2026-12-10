@@ -1,179 +1,328 @@
 import React, { useMemo } from 'react';
-import { Globe, Plus } from '@phosphor-icons/react';
-import { MailAccountItem, MailDomain, MailFolderInfo } from '../types/mail.types';
-import { MailFolderCard } from './MailFolderCard';
-import { resolveSubdomainTheme } from './SubdomainIcon';
+import { FolderPlus, Plus } from '@phosphor-icons/react';
+import type { MailActivityItem } from '../types/mail-inbox.types';
+import type {
+  MailAccountItem,
+  MailAliasControl,
+  MailDomain,
+} from '../types/mail.types';
+import {
+  build30DaySparkline,
+  formatRelativeMailTime,
+  getAliasLifecycleStatus,
+  getDomainAccent,
+} from '../utils/mail-intelligence.utils';
 
 interface MailFolderGridViewProps {
-  accounts: MailAccountItem[];
   domains: MailDomain[];
-  onOpenFolder: (folder: MailFolderInfo) => void;
-  onCreateMailInFolder: (folder: MailFolderInfo) => void;
-  onOpenCreateSubdomain: (rootDomain?: string) => void;
-  onRequestDeleteSubdomain?: (folder: MailFolderInfo) => void;
+  accounts: MailAccountItem[];
+  activityItems: MailActivityItem[];
+  controlsByAccountId: Record<string, MailAliasControl>;
+  onOpenFolder: (fullDomain: string) => void;
+  onNewEmailInFolder: (fullDomain: string) => void;
+  onAddSubdomain: (rootDomain: string) => void;
 }
 
-interface RootDomainGroup {
+function FolderMiniSparkline({ values }: { values: number[] }) {
+  const max = Math.max(...values, 1);
+  const total = values.reduce((a, b) => a + b, 0);
+  const w = 48;
+  const h = 14;
+  if (total === 0) return null;
+
+  const barW = 3;
+  const gap = (w - values.length * barW) / Math.max(1, values.length - 1);
+
+  return (
+    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true" className="shrink-0">
+      {values.map((v, idx) => {
+        const barH = v === 0 ? 1.5 : Math.max(3, (v / max) * (h - 2));
+        const x = idx * (barW + gap);
+        const y = h - barH;
+        return (
+          <rect
+            key={idx}
+            x={x}
+            y={y}
+            width={barW}
+            height={barH}
+            rx={1}
+            fill={v > 0 ? 'var(--primary)' : 'var(--border-default)'}
+            opacity={v > 0 ? 0.85 : 0.4}
+          />
+        );
+      })}
+    </svg>
+  );
+}
+
+interface FolderCardStats {
+  fullDomain: string;
+  label: string;
+  isRoot: boolean;
+  aliasCount: number;
+  activeCount: number;
+  dormantCount: number;
+  lastMailIso?: string;
+  sparkline: number[];
+}
+
+interface RootGroup {
   rootDomain: string;
-  totalEmails: number;
-  folders: MailFolderInfo[];
+  totalAliases: number;
+  folderCount: number;
+  cards: FolderCardStats[];
 }
 
 export const MailFolderGridView: React.FC<MailFolderGridViewProps> = ({
-  accounts,
   domains,
+  accounts,
+  activityItems,
+  controlsByAccountId,
   onOpenFolder,
-  onCreateMailInFolder,
-  onOpenCreateSubdomain,
-  onRequestDeleteSubdomain,
+  onNewEmailInFolder,
+  onAddSubdomain,
 }) => {
-  const groups = useMemo<RootDomainGroup[]>(() => {
-    // 1. Identify all root domains
-    const rootList = domains.filter(
-      (d) =>
-        !domains.some(
-          (other) => other.name !== d.name && d.name.endsWith(`.${other.name}`)
+  const groups = useMemo<RootGroup[]>(() => {
+    const accountsByDomain = new Map<string, MailAccountItem[]>();
+    for (const acc of accounts) {
+      const d = acc.domain.toLowerCase();
+      const list = accountsByDomain.get(d) ?? [];
+      list.push(acc);
+      accountsByDomain.set(d, list);
+    }
+
+    const activityByAccount = new Map<string, MailActivityItem[]>();
+    for (const item of activityItems) {
+      const list = activityByAccount.get(item.mailAccountId) ?? [];
+      list.push(item);
+      activityByAccount.set(item.mailAccountId, list);
+    }
+
+    const allDomainNames = Array.from(
+      new Set([
+        ...domains.map((d) => d.name.toLowerCase()),
+        ...accounts.map((a) => a.domain.toLowerCase()),
+      ])
+    );
+
+    const roots = allDomainNames.filter(
+      (name) =>
+        !allDomainNames.some(
+          (other) => other !== name && name.endsWith(`.${other}`)
         )
     );
 
-    // If no root domains identified from list, fallback to unique domains in accounts
-    const effectiveRoots =
-      rootList.length > 0
-        ? rootList
-        : Array.from(new Set(accounts.map((a) => a.domain))).map((d) => ({
-            id: d,
-            name: d,
-            status: 'active',
-          }));
+    const buildStats = (fullDomain: string, rootDomain: string): FolderCardStats => {
+      const folderAccounts = accountsByDomain.get(fullDomain) ?? [];
+      const folderActivity: MailActivityItem[] = [];
+      let activeCount = 0;
+      let dormantCount = 0;
 
-    return effectiveRoots.map((root) => {
-      const rootName = root.name;
-
-      // Find all subdomains belonging to this root domain
-      const subdomains = domains.filter(
-        (d) => d.name !== rootName && d.name.endsWith(`.${rootName}`)
-      );
-
-      // Also discover any subdomains that might exist in accounts but not yet in domains
-      for (const account of accounts) {
-        if (
-          account.domain !== rootName &&
-          account.domain.endsWith(`.${rootName}`) &&
-          !subdomains.some((s) => s.name === account.domain)
-        ) {
-          subdomains.push({
-            id: account.domain,
-            name: account.domain,
-            status: 'active',
-          });
-        }
+      for (const acc of folderAccounts) {
+        const acts = activityByAccount.get(acc.id) ?? [];
+        folderActivity.push(...acts);
+        const st = getAliasLifecycleStatus(
+          acts.length,
+          acts[0]?.receivedAt,
+          controlsByAccountId[acc.id]
+        );
+        if (st === 'dormant') dormantCount++;
+        else if (st === 'active') activeCount++;
       }
 
-      // Root domain folder
-      const rootFolder: MailFolderInfo = {
-        fullDomain: rootName,
-        rootDomain: rootName,
-        subdomainPart: null,
-        isRoot: true,
-        totalEmails: accounts.filter((a) => a.domain.toLowerCase() === rootName.toLowerCase()).length,
-      };
+      folderActivity.sort(
+        (a, b) => new Date(b.receivedAt).getTime() - new Date(a.receivedAt).getTime()
+      );
 
-      // Subdomain folders
-      const subFolders: MailFolderInfo[] = subdomains
-        .sort((a, b) => a.name.localeCompare(b.name))
-        .map((sub) => {
-          const prefix = sub.name.slice(0, -(rootName.length + 1));
-          return {
-            fullDomain: sub.name,
-            rootDomain: rootName,
-            subdomainPart: prefix,
-            isRoot: false,
-            totalEmails: accounts.filter((a) => a.domain.toLowerCase() === sub.name.toLowerCase()).length,
-          };
-        });
-
-      const allFolders = [rootFolder, ...subFolders];
-      const totalEmails = allFolders.reduce((sum, f) => sum + f.totalEmails, 0);
+      const isRoot = fullDomain === rootDomain;
+      const defaultLabel = isRoot
+        ? `${rootDomain} root`
+        : fullDomain.slice(0, fullDomain.length - rootDomain.length - 1);
 
       return {
-        rootDomain: rootName,
-        totalEmails,
-        folders: allFolders,
+        fullDomain,
+        label: defaultLabel,
+        isRoot,
+        aliasCount: folderAccounts.length,
+        activeCount,
+        dormantCount,
+        lastMailIso: folderActivity[0]?.receivedAt,
+        sparkline: build30DaySparkline(folderActivity),
       };
-    });
-  }, [accounts, domains]);
+    };
+
+    return roots
+      .map((root) => {
+        const subdomains = allDomainNames
+          .filter((d) => d !== root && d.endsWith(`.${root}`))
+          .sort();
+
+        const rootStats = buildStats(root, root);
+        const subStats = subdomains.map((s) => buildStats(s, root));
+
+        const cards: FolderCardStats[] = [];
+        if (rootStats.aliasCount > 0 || subStats.length > 0) {
+          cards.push(rootStats);
+        }
+        cards.push(...subStats);
+
+        const totalAliases = cards.reduce((sum, c) => sum + c.aliasCount, 0);
+        return {
+          rootDomain: root,
+          totalAliases,
+          folderCount: cards.length,
+          cards,
+        };
+      })
+      .sort((a, b) => b.totalAliases - a.totalAliases || a.rootDomain.localeCompare(b.rootDomain));
+  }, [domains, accounts, activityItems, controlsByAccountId]);
 
   if (groups.length === 0) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center rounded-lg bg-surface-low border border-default p-12 text-center">
-        <Globe size={32} weight="duotone" className="text-fg-muted mb-3" />
-        <h3 className="text-sm font-semibold text-fg-primary">No Domains Found</h3>
-        <p className="mt-1 text-xs text-fg-muted max-w-sm">
-          Connect your Cloudflare account to view and organize your email routing domains and subdomains.
-        </p>
+      <div className="rounded-lg border border-default bg-surface-low p-8 text-center text-xs text-fg-muted">
+        No mail domains configured yet.
       </div>
     );
   }
 
   return (
-    <div className="flex-1 flex flex-col gap-6">
-      {groups.map((group) => {
-        const rootTheme = resolveSubdomainTheme(group.rootDomain, true);
+    <div className="space-y-4">
+      {groups.map((grp) => {
+        const rootAccent = getDomainAccent(grp.rootDomain);
+
+        // Collapse empty root domain (0 aliases, 0 subdomains) to one compact line
+        if (grp.totalAliases === 0 && grp.cards.length === 0) {
+          return (
+            <div
+              key={grp.rootDomain}
+              className="rounded-lg border border-default bg-surface-low px-3.5 py-2.5 flex items-center justify-between gap-2"
+            >
+              <div className="flex items-center gap-2 min-w-0 font-mono text-xs">
+                <span className="w-2 h-2 rounded-full border border-fg-muted shrink-0" />
+                <span className="font-semibold text-fg-primary truncate">
+                  @{grp.rootDomain}
+                </span>
+                <span className="text-fg-muted">· no aliases yet</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNewEmailInFolder(grp.rootDomain)}
+                className="inline-flex items-center gap-1 rounded-md border border-default bg-surface-container hover:bg-surface-high px-2.5 py-1 text-xs font-semibold text-primary shrink-0 cursor-pointer"
+              >
+                <Plus size={12} weight="bold" />
+                <span>New email</span>
+              </button>
+            </div>
+          );
+        }
+
         return (
-          <div key={group.rootDomain} className="space-y-3">
-            {/* Domain Section Header */}
-            <div className="flex items-center justify-between gap-3 border-b border-subtle pb-2">
-              <div className="flex items-center gap-2">
-                <span className={`font-display text-sm font-semibold ${rootTheme.domainTextClass}`}>
-                  @{group.rootDomain}
-                </span>
-                <span className="text-xs text-fg-muted">
-                  • {group.folders.length} {group.folders.length === 1 ? 'folder' : 'folders'} ({group.totalEmails} {group.totalEmails === 1 ? 'address' : 'addresses'})
+          <section key={grp.rootDomain} className="space-y-2.5">
+            {/* Domain Group Header */}
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 font-mono text-xs">
+                <span className={`w-2 h-2 rounded-full shrink-0 ${rootAccent.dot}`} />
+                <span className="font-semibold text-fg-primary">@{grp.rootDomain}</span>
+                <span className="text-fg-muted">
+                  · {grp.folderCount} {grp.folderCount === 1 ? 'folder' : 'folders'} · {grp.totalAliases} aliases
                 </span>
               </div>
+            </div>
 
-            <button
-              type="button"
-              onClick={() => onOpenCreateSubdomain(group.rootDomain)}
-              className="inline-flex items-center gap-1 rounded-md border border-default bg-elevated hover:bg-surface-solid px-2.5 py-1 text-xs font-medium text-fg-secondary hover:text-fg-primary transition-colors cursor-pointer"
-            >
-              <Plus size={12} weight="bold" />
-              <span>New Subdomain</span>
-            </button>
-          </div>
+            {/* Compact Folder Cards Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5">
+              {grp.cards.map((card) => {
+                const accent = getDomainAccent(card.fullDomain);
 
-          {/* Grid of Folders */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-            {group.folders.map((folder) => (
-              <MailFolderCard
-                key={folder.fullDomain}
-                folder={folder}
-                onOpenFolder={onOpenFolder}
-                onCreateMailInFolder={onCreateMailInFolder}
-                onRequestDeleteSubdomain={onRequestDeleteSubdomain}
-              />
-            ))}
+                return (
+                  <div
+                    key={card.fullDomain}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => onOpenFolder(card.fullDomain)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onOpenFolder(card.fullDomain);
+                      }
+                    }}
+                    className={`rounded-lg border border-default border-l-2 ${accent.border} bg-surface-low hover:bg-surface-container p-3 flex flex-col justify-between gap-2.5 transition-colors cursor-pointer`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className={`w-2 h-2 rounded-full shrink-0 ${accent.dot}`} />
+                          <span className="font-sans text-xs font-semibold text-fg-primary truncate">
+                            {card.label}
+                          </span>
+                          <span
+                            className={`rounded-sm border px-1 py-px font-mono text-[9px] font-medium shrink-0 ${accent.pill}`}
+                          >
+                            {card.isRoot ? 'Root' : 'Sub'}
+                          </span>
+                        </div>
+                        <div className="font-mono text-[10px] text-fg-muted truncate mt-0.5">
+                          @{card.fullDomain}
+                        </div>
+                      </div>
+                      <FolderMiniSparkline values={card.sparkline} />
+                    </div>
 
-            {/* Quick Add Subdomain Card at the End of the Grid */}
-            <button
-              type="button"
-              onClick={() => onOpenCreateSubdomain(group.rootDomain)}
-              className="group flex flex-col items-center justify-center rounded-xl border border-dashed border-default hover:border-accent/60 bg-surface/50 hover:bg-elevated/40 p-6 min-h-36 transition-all duration-200 cursor-pointer text-center"
-            >
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-elevated group-hover:bg-accent/15 border border-default group-hover:border-accent/30 text-fg-secondary group-hover:text-accent transition-colors mb-2">
-                <Plus size={16} weight="bold" />
-              </div>
-              <span className="text-xs font-semibold text-fg-primary group-hover:text-accent transition-colors">
-                Add Subdomain
-              </span>
-              <span className="text-[11px] text-fg-muted mt-0.5 font-mono">
-                *.{group.rootDomain}
-              </span>
-            </button>
-          </div>
-        </div>
-      );
-    })}
+                    <div className="flex items-center justify-between gap-2 font-mono text-[11px]">
+                      <span className="text-fg-primary font-semibold tabular-nums">
+                        {card.aliasCount} {card.aliasCount === 1 ? 'alias' : 'aliases'}
+                      </span>
+                      <span className="text-fg-muted">
+                        {card.dormantCount > 0 ? (
+                          <span className="text-tertiary">{card.dormantCount} dormant</span>
+                        ) : (
+                          <span>{card.activeCount} active</span>
+                        )}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-subtle">
+                      <span className="font-mono text-[10px] text-fg-muted truncate">
+                        {card.lastMailIso
+                          ? `last ${formatRelativeMailTime(card.lastMailIso)}`
+                          : 'no mail yet'}
+                      </span>
+
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onNewEmailInFolder(card.fullDomain);
+                        }}
+                        className="inline-flex items-center gap-1 rounded border border-default bg-surface-lowest hover:bg-surface-high px-2 py-0.5 text-[11px] font-semibold text-primary shrink-0 cursor-pointer"
+                      >
+                        <Plus size={10} weight="bold" />
+                        <span>New email</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+
+              {/* Add Subdomain Card */}
+              <button
+                type="button"
+                onClick={() => onAddSubdomain(grp.rootDomain)}
+                className="rounded-lg border border-dashed border-default bg-surface-lowest/50 hover:bg-surface-container/70 hover:border-strong p-3 flex flex-col items-center justify-center gap-1 text-center min-h-[112px] transition-colors cursor-pointer"
+              >
+                <FolderPlus size={18} weight="duotone" className="text-secondary" />
+                <span className="font-sans text-xs font-semibold text-fg-primary">
+                  + Add subdomain
+                </span>
+                <span className="font-mono text-[10px] text-fg-muted">
+                  *.{grp.rootDomain}
+                </span>
+              </button>
+            </div>
+          </section>
+        );
+      })}
     </div>
   );
 };

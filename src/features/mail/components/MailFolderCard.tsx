@@ -57,7 +57,7 @@ export const MailFolderCard: React.FC<MailFolderCardProps> = ({
                   <span className="text-fg-primary">{displayName}</span>
                 )}
               </h3>
-              <p className="mt-0.5 font-mono text-[11px] truncate leading-tight">
+              <p className="mt-0.5 font-mono text-xs truncate leading-tight">
                 {folder.isRoot ? (
                   <span className="text-fg-muted">Root Domain</span>
                 ) : (

@@ -1,422 +1,358 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
-  ArrowRight,
-  ArrowsClockwise,
-  Checks,
+  ArrowSquareOut,
+  Check,
+  Copy,
   EnvelopeOpen,
-  EnvelopeSimple,
-  PaperPlaneTilt,
-  Tray,
+  Key,
 } from '@phosphor-icons/react';
 import { PaginationBar } from '../../../shared/components/pagination';
-import { useViewportPageSize } from '../../../shared/hooks';
-import { MailActivityItem } from '../types/mail-inbox.types';
-import { isVaultDestination } from '../types/mail.types';
-import { detectServiceFromActivity } from '../utils/mail-service-detector.utils';
-import { MailServiceTagBadge } from './service-activity';
-import { resolveSubdomainTheme } from './SubdomainIcon';
+import type { PortalSectionId } from '../../../shared/layouts/portal-layout';
+import type { PasswordCredential } from '../../passwords/types/passwords.types';
+import type { MailActivityItem } from '../types/mail-inbox.types';
+import {
+  isVaultDestination,
+  type MailAccountItem,
+  type MailActivityTypeFilter,
+  type MailAliasControl,
+} from '../types/mail.types';
+import {
+  findCredentialForSecurityAlert,
+  formatExactMailTimestamp,
+  formatRelativeMailTime,
+  groupMailActivities,
+  type GroupedMailActivity,
+} from '../utils/mail-intelligence.utils';
+import {
+  resolveActivityService,
+  type CustomServiceDef,
+  type UserServiceRule,
+} from '../utils/mail-service-rules.utils';
+import { ServiceTagChipWithPopover } from './ServiceTagChipWithPopover';
 
 interface MailActivityListProps {
   items: MailActivityItem[];
-  isLoading: boolean;
-  isRefreshing: boolean;
-  searchQuery?: string;
-  onSelectActivity: (item: MailActivityItem) => void;
+  accounts: MailAccountItem[];
+  credentials: PasswordCredential[];
+  controlsByAccountId: Record<string, MailAliasControl>;
+  serviceRules: UserServiceRule[];
+  customServices: CustomServiceDef[];
+  typeFilter: MailActivityTypeFilter;
+  onSaveServiceRule: (rule: UserServiceRule) => void;
+  onCreateCustomService: (def: CustomServiceDef) => void;
+  onMarkRead: (ids: string[]) => void;
   onMarkAllRead: () => void;
-  onRefresh: () => void;
+  onSelectAccount: (account: MailAccountItem) => void;
+  onOpenMessage: (account: MailAccountItem, messageId: string) => void;
+  onNavigate?: (section: PortalSectionId) => void;
+}
+
+const PAGE_SIZE = 25;
+
+function categoryBadgeStyle(cat: GroupedMailActivity['classification']['category']) {
+  switch (cat) {
+    case 'login-code':
+      return 'bg-on-secondary/50 border-secondary/40 text-secondary';
+    case 'security-alert':
+      return 'bg-error-container/60 border-error/40 text-error';
+    case 'order':
+      return 'bg-on-primary/50 border-primary/35 text-primary';
+    case 'marketing':
+      return 'bg-surface-container border-default text-fg-muted';
+    default:
+      return '';
+  }
+}
+
+function getDayBucketLabel(iso: string): 'TODAY' | 'THIS WEEK' | 'EARLIER' {
+  const ts = new Date(iso).getTime();
+  if (Number.isNaN(ts)) return 'EARLIER';
+  const now = new Date();
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const sevenDaysAgo = startOfToday - 6 * 86400 * 1000;
+  if (ts >= startOfToday) return 'TODAY';
+  if (ts >= sevenDaysAgo) return 'THIS WEEK';
+  return 'EARLIER';
 }
 
 export const MailActivityList: React.FC<MailActivityListProps> = ({
   items,
-  isLoading,
-  isRefreshing,
-  searchQuery = '',
-  onSelectActivity,
+  accounts,
+  credentials,
+  controlsByAccountId,
+  serviceRules,
+  customServices,
+  typeFilter,
+  onSaveServiceRule,
+  onCreateCustomService,
+  onMarkRead,
   onMarkAllRead,
-  onRefresh,
+  onSelectAccount,
+  onOpenMessage,
+  onNavigate,
 }) => {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const pageSize = useViewportPageSize({
-    containerRef,
-    rowHeight: 50,
-    mobileRowHeight: 64,
-    headerReserve: 36,
-    mobileHeaderReserve: 34,
-    footerReserve: 40,
-    mobileFooterReserve: 62,
-    minRows: 4,
-    maxRows: 24,
-    rowSelector: '[data-table-row]',
-  });
-  const [currentPage, setCurrentPage] = useState(1);
-  const totalPages = Math.max(1, Math.ceil(items.length / pageSize));
-  const unreadCount = items.filter((i) => !i.isRead).length;
+  const [page, setPage] = useState(1);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchQuery, pageSize]);
+  const accountById = useMemo(() => {
+    const map = new Map<string, MailAccountItem>();
+    for (const a of accounts) map.set(a.id, a);
+    return map;
+  }, [accounts]);
 
-  useEffect(() => {
-    if (currentPage > totalPages) {
-      setCurrentPage(totalPages);
-    }
-  }, [currentPage, totalPages]);
+  const grouped = useMemo(() => groupMailActivities(items), [items]);
 
-  const safePage = Math.min(currentPage, totalPages);
-  const visibleItems = items.slice(
-    (safePage - 1) * pageSize,
-    safePage * pageSize
+  const filteredGroups = useMemo(() => {
+    if (typeFilter === 'all') return grouped;
+    return grouped.filter((g) => g.classification.category === typeFilter);
+  }, [grouped, typeFilter]);
+
+  const unreadCount = useMemo(
+    () => items.filter((i) => !i.isRead).length,
+    [items]
   );
 
+  const totalPages = Math.max(1, Math.ceil(filteredGroups.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pageItems = filteredGroups.slice(
+    (safePage - 1) * PAGE_SIZE,
+    safePage * PAGE_SIZE
+  );
+
+  const sections = useMemo(() => {
+    const order: Array<'TODAY' | 'THIS WEEK' | 'EARLIER'> = [
+      'TODAY',
+      'THIS WEEK',
+      'EARLIER',
+    ];
+    const map = new Map<string, GroupedMailActivity[]>();
+    for (const g of pageItems) {
+      const lbl = getDayBucketLabel(g.primary.receivedAt);
+      const list = map.get(lbl) ?? [];
+      list.push(g);
+      map.set(lbl, list);
+    }
+    return order
+      .filter((lbl) => (map.get(lbl)?.length ?? 0) > 0)
+      .map((lbl) => ({ label: lbl, rows: map.get(lbl)! }));
+  }, [pageItems]);
+
+  const handleCopyCode = (e: React.MouseEvent, key: string, code: string) => {
+    e.stopPropagation();
+    void navigator.clipboard?.writeText(code);
+    setCopiedKey(key);
+    window.setTimeout(() => setCopiedKey(null), 1800);
+  };
+
   return (
-    <div
-      ref={containerRef}
-      className="flex-1 flex flex-col justify-between rounded-lg bg-surface-low border border-default overflow-hidden"
-    >
-      <div>
-        {/* Toolbar / Table Header */}
-        <div className="flex items-center justify-between gap-3 border-b border-default bg-surface-lowest px-4 py-2.5">
-          <div className="hidden sm:grid sm:grid-cols-12 items-center gap-3 flex-1 text-[11px] font-semibold uppercase tracking-wider text-fg-secondary">
-            <div className="col-span-5">Incoming Email</div>
-            <div className="col-span-4">Routing (Alias → Target)</div>
-            <div className="col-span-3 text-right">Received / Result</div>
-          </div>
-
-          <div className="flex sm:hidden items-center gap-2 text-xs font-semibold uppercase tracking-wider text-fg-secondary">
-            <span>Incoming Activity</span>
-            {unreadCount > 0 && (
-              <span className="rounded-sm bg-on-primary border border-primary/40 px-2 py-0.5 text-[10px] font-mono text-primary tabular-nums">
-                {unreadCount} new
-              </span>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0 ml-auto sm:ml-2">
-            {unreadCount > 0 && (
-              <button
-                type="button"
-                onClick={onMarkAllRead}
-                title="Tag all incoming emails as read"
-                className="inline-flex items-center gap-1.5 rounded-sm border border-primary/40 bg-on-primary hover:bg-primary hover:text-on-primary px-2.5 py-1 text-[11px] font-semibold text-primary transition-colors cursor-pointer"
-              >
-                <Checks size={13} weight="bold" />
-                <span className="leading-none">Mark all read</span>
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={onRefresh}
-              disabled={isRefreshing}
-              title="Refresh activity feed"
-              className="inline-flex items-center justify-center h-6 w-6 rounded-sm border border-default bg-surface-container hover:bg-surface-high text-fg-secondary hover:text-fg-primary transition-colors cursor-pointer disabled:opacity-50"
-            >
-              <ArrowsClockwise
-                size={13}
-                weight="bold"
-                className={`inline-block ${isRefreshing ? 'animate-spin text-primary' : ''}`}
-              />
-            </button>
-          </div>
+    <div className="flex-1 min-h-0 flex flex-col gap-2">
+      {unreadCount > 0 && (
+        <div className="shrink-0 flex justify-end">
+          <button
+            type="button"
+            onClick={onMarkAllRead}
+            className="inline-flex items-center gap-1 rounded-md border border-default bg-surface-low hover:bg-surface-high px-2.5 py-1 text-[11px] font-semibold text-fg-primary cursor-pointer"
+          >
+            <EnvelopeOpen size={12} />
+            <span>Mark all read ({unreadCount})</span>
+          </button>
         </div>
+      )}
 
-        {/* Activity Rows */}
-        {items.length === 0 ? (
-          <div className="px-4 py-14 text-center text-xs text-fg-muted">
-            {isLoading
-              ? 'Loading incoming email activity...'
-              : searchQuery.trim()
-                ? `No activity matching "${searchQuery.trim()}".`
-                : 'No incoming email activity recorded yet.'}
+      {filteredGroups.length === 0 ? (
+        <div className="rounded-lg border border-default bg-surface-low p-8 text-center space-y-1.5">
+          <div className="font-sans text-sm font-semibold text-fg-primary">
+            No mail activity
           </div>
-        ) : (
-          <div className="divide-y divide-default">
-            {visibleItems.map((item, index) => {
-              const isNoneTarget = isVaultDestination(item.forwardTo);
-              const isUnread = !item.isRead;
-              const detectedTag = detectServiceFromActivity(item);
+          <p className="text-xs text-fg-muted">
+            {items.length === 0
+              ? 'No inbound messages have been recorded in D1 yet.'
+              : 'No messages match the selected filters.'}
+          </p>
+        </div>
+      ) : (
+        <div className="flex-1 min-h-0 rounded-lg border border-default bg-surface-low overflow-y-auto overscroll-contain">
+          {sections.map((sec) => (
+            <div key={sec.label}>
+              <div className="sticky top-0 z-10 px-3 py-1 bg-surface-container/95 backdrop-blur-xs border-b border-subtle font-mono text-[10px] font-semibold uppercase tracking-wider text-fg-muted">
+                {sec.label}
+              </div>
 
-              return (
-                <div
-                  key={`${item.id}_p${safePage}_${index}`}
-                  onClick={() => onSelectActivity(item)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      onSelectActivity(item);
-                    }
-                  }}
-                  title={
-                    isNoneTarget
-                      ? 'Click to open Inbox and read email'
-                      : `Forwarded to ${item.forwardTo} · Click to mark as read`
-                  }
-                  data-table-row
-                  className={`group transition-all duration-150 cursor-pointer ${
-                    isUnread
-                      ? 'border-l-2 border-l-emerald-500 bg-emerald-500/[0.05] hover:bg-emerald-500/[0.10]'
-                      : 'hover:bg-elevated/55'
-                  }`}
-                >
-                  {/* ========================================================= */}
-                  {/* 1. DEDICATED MOBILE ACTIVITY ITEM (< sm)                  */}
-                  {/* Organized 3-line compact card with zero cluttered wrapping */}
-                  {/* ========================================================= */}
-                  <div className="flex sm:hidden items-start gap-2.5 px-3 py-2.5 w-full min-w-0">
-                    {/* Left: Icon */}
+              <div className="divide-y divide-subtle">
+                {sec.rows.map((grp) => {
+                  const item = grp.primary;
+                  const acc = accountById.get(item.mailAccountId);
+                  const ctrl = controlsByAccountId[item.mailAccountId];
+                  const isBlocked =
+                    ctrl?.paused ||
+                    (ctrl?.blockedSenders ?? []).some((b) =>
+                      item.sender.toLowerCase().includes(b.toLowerCase())
+                    );
+                  const isVault = isVaultDestination(item.forwardTo);
+
+                  const matchedCred =
+                    grp.classification.category === 'security-alert'
+                      ? findCredentialForSecurityAlert(item, credentials)
+                      : null;
+
+                  const resolvedService = resolveActivityService(
+                    item,
+                    matchedCred ? [matchedCred] : [],
+                    serviceRules,
+                    customServices
+                  );
+
+                  const showTypeChip = grp.classification.category !== 'general';
+
+                  return (
                     <div
-                      className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border transition-colors ${
-                        !isNoneTarget
-                          ? 'border-emerald-500/35 bg-emerald-500/12 text-emerald-400'
-                          : isUnread
-                          ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-400'
-                          : 'border-default bg-elevated text-fg-muted'
+                      key={grp.key}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => {
+                        if (grp.hasUnread) onMarkRead(grp.allIds);
+                        if (acc) {
+                          if (isVault) onOpenMessage(acc, item.id);
+                          else onSelectAccount(acc);
+                        }
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          if (grp.hasUnread) onMarkRead(grp.allIds);
+                          if (acc) onSelectAccount(acc);
+                        }
+                      }}
+                      className={`h-11 px-3 flex items-center justify-between gap-2.5 transition-colors cursor-pointer ${
+                        grp.hasUnread
+                          ? 'bg-surface-container/35 hover:bg-surface-container/65'
+                          : 'hover:bg-surface-container/50'
                       }`}
                     >
-                      {!isNoneTarget ? (
-                        <PaperPlaneTilt size={13} weight="duotone" />
-                      ) : isUnread ? (
-                        <EnvelopeSimple size={13} weight="fill" />
-                      ) : (
-                        <EnvelopeOpen size={13} weight="duotone" />
-                      )}
-                    </div>
-
-                    {/* Right: Structured Content */}
-                    <div className="min-w-0 flex-1 space-y-1">
-                      {/* Line 1: Sender Name & Timestamp + Detected Tag */}
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-                          {isUnread && (
-                            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
-                          )}
-                          <span
-                            className={`truncate text-xs ${
-                              isUnread
-                                ? 'font-semibold text-fg-primary'
-                                : 'font-medium text-fg-secondary'
-                            }`}
-                          >
-                            {item.senderName || item.sender}
-                          </span>
-                          {detectedTag && (
-                            <MailServiceTagBadge tag={detectedTag} size="sm" />
-                          )}
-                        </div>
-                        <span className="text-[10px] font-mono text-fg-muted shrink-0">
-                          {item.receivedDate} · {item.receivedTime}
-                        </span>
-                      </div>
-
-                      {/* Line 2: Subject */}
-                      <p
-                        className={`truncate text-xs leading-snug ${
-                          isUnread ? 'font-medium text-fg-primary' : 'text-fg-muted'
-                        }`}
-                      >
-                        {item.subject || '(No subject)'}
-                      </p>
-
-                      {/* Line 3: Routing Destination & Status Pill */}
-                      <div className="flex items-center justify-between gap-2 pt-0.5">
-                        {/* Clean routing pill */}
-                        <div className="min-w-0 flex items-center gap-1 text-[10px] font-mono text-fg-muted truncate">
-                          {(() => {
-                            const atIdx = item.recipientEmail.indexOf('@');
-                            if (atIdx === -1) {
-                              return (
-                                <span className="truncate max-w-[110px] text-fg-secondary font-medium">
-                                  {item.recipientEmail}
-                                </span>
-                              );
-                            }
-                            const localPart = item.recipientEmail.slice(0, atIdx);
-                            const domainPart = item.recipientEmail.slice(atIdx + 1);
-                            const rTheme = resolveSubdomainTheme(domainPart);
-                            return (
-                              <span className="truncate max-w-[110px]">
-                                <span className="text-fg-secondary font-medium">{localPart}</span>
-                                <span className={`font-normal ${rTheme.domainTextClass}`}>@{domainPart}</span>
-                              </span>
-                            );
-                          })()}
-                          <ArrowRight size={9} className="shrink-0 text-fg-muted" />
-                          {isNoneTarget ? (
-                            <span className="inline-flex items-center gap-1 rounded bg-elevated px-1.5 py-0.5 text-[10px] font-medium text-fg-secondary shrink-0">
-                              <Tray size={10} weight="duotone" className="text-accent" />
-                              <span>Inbox</span>
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 rounded bg-surface border border-default px-1.5 py-0.5 text-[10px] font-mono text-emerald-400 truncate max-w-[130px]">
-                              <PaperPlaneTilt size={9} weight="duotone" className="shrink-0" />
-                              <span className="truncate">{item.forwardTo}</span>
-                            </span>
-                          )}
-                        </div>
-
-                        {/* Status Badge */}
-                        {isNoneTarget && (
-                          <div className="shrink-0">
-                            <span
-                              className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium ${
-                                isUnread
-                                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                                  : 'bg-elevated text-fg-secondary border border-default'
-                              }`}
-                            >
-                              <Tray size={10} weight="bold" />
-                              <span>Inbox</span>
-                            </span>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* ========================================================= */}
-                  {/* 2. DEDICATED DESKTOP ACTIVITY ROW (>= sm)                 */}
-                  {/* 100% original wide 12-column table grid                    */}
-                  {/* ========================================================= */}
-                  <div className="hidden sm:grid sm:grid-cols-12 items-center gap-3 px-4 py-3">
-                    {/* Column 1: Sender & Subject */}
-                    <div className="col-span-5 flex items-center gap-2.5 min-w-0">
-                      <div
-                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border transition-colors ${
-                          !isNoneTarget
-                            ? 'border-emerald-500/35 bg-emerald-500/12 text-emerald-400'
-                            : isUnread
-                            ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-400'
-                            : 'border-default bg-elevated text-fg-muted'
-                        }`}
-                      >
-                        {!isNoneTarget ? (
-                          <PaperPlaneTilt size={14} weight="duotone" />
-                        ) : isUnread ? (
-                          <EnvelopeSimple size={14} weight="fill" />
-                        ) : (
-                          <EnvelopeOpen size={14} weight="duotone" />
-                        )}
-                      </div>
-
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-                          {isUnread && (
-                            <span className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
-                          )}
-                          <span
-                            className={`truncate text-xs ${
-                              isUnread
-                                ? 'font-semibold text-fg-primary'
-                                : 'font-medium text-fg-secondary'
-                            }`}
-                          >
-                            {item.senderName}
-                          </span>
-                          <span className="truncate text-[11px] font-mono text-fg-muted">
-                            &lt;{item.sender}&gt;
-                          </span>
-                          {detectedTag && (
-                            <MailServiceTagBadge tag={detectedTag} size="sm" />
-                          )}
-                        </div>
-
-                        <p
-                          className={`mt-0.5 truncate text-xs ${
-                            isUnread
-                              ? 'font-medium text-fg-primary'
-                              : 'text-fg-muted'
-                          }`}
-                        >
-                          {item.subject}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Column 2: Routing (Alias -> Destination / None) */}
-                    <div className="col-span-4 flex items-center gap-1.5 min-w-0">
-                      {(() => {
-                        const atIdx = item.recipientEmail.indexOf('@');
-                        if (atIdx === -1) {
-                          return (
-                            <span className="truncate font-mono text-[11px] font-medium text-fg-primary max-w-[160px]">
-                              {item.recipientEmail}
-                            </span>
-                          );
-                        }
-                        const localPart = item.recipientEmail.slice(0, atIdx);
-                        const domainPart = item.recipientEmail.slice(atIdx + 1);
-                        const rTheme = resolveSubdomainTheme(domainPart);
-                        return (
-                          <span className="truncate font-mono text-[11px] max-w-[160px]">
-                            <span className="font-medium text-fg-primary">{localPart}</span>
-                            <span className={`font-normal ${rTheme.domainTextClass}`}>@{domainPart}</span>
-                          </span>
-                        );
-                      })()}
-                      <ArrowRight
-                        size={11}
-                        weight="bold"
-                        className="shrink-0 text-fg-muted"
-                      />
-                      {isNoneTarget ? (
-                        <span className="inline-flex items-center gap-1 rounded-md border border-default bg-elevated px-2 py-0.5 text-[11px] font-medium text-fg-secondary">
-                          <Tray size={12} weight="duotone" className="text-accent" />
-                          <span>Vault</span>
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 rounded-md border border-default bg-surface px-2 py-0.5 text-[11px] font-mono text-fg-secondary max-w-[180px] truncate">
-                          <PaperPlaneTilt
-                            size={11}
-                            weight="duotone"
-                            className="shrink-0 text-emerald-400"
-                          />
-                          <span className="truncate">{item.forwardTo}</span>
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Column 3: Timestamp & Action/Read Pill */}
-                    <div className="col-span-3 flex items-center justify-end gap-2.5">
-                      <div className="text-right leading-tight">
-                        <div className="text-[11px] font-medium text-fg-secondary">
-                          {item.receivedDate}
-                        </div>
-                        <div className="text-[10px] font-mono text-fg-muted">
-                          {item.receivedTime}
-                        </div>
-                      </div>
-
-                      {isNoneTarget && (
+                      {/* Left: Status dot + Sender + Service Tag + Subject + Type chip (only non-general) */}
+                      <div className="flex items-center gap-2 min-w-0 flex-1">
                         <span
-                          className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors shrink-0 ${
-                            isUnread
-                              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                              : 'bg-elevated text-fg-secondary border border-default group-hover:text-fg-primary'
+                          title={isBlocked ? 'Blocked' : 'Delivered'}
+                          className={`w-2 h-2 rounded-full shrink-0 ${
+                            isBlocked
+                              ? 'bg-error'
+                              : grp.hasUnread
+                                ? 'bg-secondary'
+                                : 'bg-primary'
                           }`}
-                        >
-                          <Tray size={12} weight="bold" />
-                          <span>Inbox</span>
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
+                        />
 
-      {items.length > 0 && (
-        <PaginationBar
-          currentPage={safePage}
-          totalItems={items.length}
-          pageSize={pageSize}
-          onPageChange={setCurrentPage}
-          itemLabel="activities"
-        />
+                        <span className="font-sans text-xs font-semibold text-fg-primary truncate max-w-[120px] shrink-0">
+                          {item.senderName || item.sender}
+                        </span>
+
+                        <ServiceTagChipWithPopover
+                          tag={resolvedService}
+                          matchTarget={{
+                            type: 'sender',
+                            value: resolvedService.senderDomain || item.sender,
+                          }}
+                          customServices={customServices}
+                          onSaveRule={onSaveServiceRule}
+                          onCreateCustomService={onCreateCustomService}
+                        />
+
+                        <span className="text-xs text-fg-secondary truncate min-w-0">
+                          {item.subject || '(No subject)'}
+                        </span>
+
+                        {grp.duplicateCount > 1 && (
+                          <span className="rounded bg-surface-container border border-default px-1 py-0.5 font-mono text-[10px] font-semibold text-fg-primary shrink-0">
+                            ×{grp.duplicateCount}
+                          </span>
+                        )}
+
+                        {showTypeChip && (
+                          <span
+                            className={`hidden md:inline-flex rounded-sm border px-1.5 py-0.5 font-mono text-[10px] font-semibold shrink-0 ${categoryBadgeStyle(
+                              grp.classification.category
+                            )}`}
+                          >
+                            {grp.classification.label}
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Right: Copy code / Open password / Alias / Blocked label / Relative time */}
+                      <div className="flex items-center gap-2 shrink-0">
+                        {grp.classification.otpCode && (
+                          <button
+                            type="button"
+                            onClick={(e) =>
+                              handleCopyCode(e, grp.key, grp.classification.otpCode!)
+                            }
+                            className="inline-flex items-center gap-1 rounded border border-secondary/40 bg-on-secondary/50 hover:bg-on-secondary px-1.5 py-0.5 font-mono text-[10px] font-semibold text-secondary cursor-pointer"
+                          >
+                            {copiedKey === grp.key ? (
+                              <>
+                                <Check size={10} weight="bold" />
+                                <span>Copied</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy size={10} />
+                                <span>Copy {grp.classification.otpCode}</span>
+                              </>
+                            )}
+                          </button>
+                        )}
+
+                        {matchedCred && onNavigate && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onNavigate('passwords');
+                            }}
+                            className="hidden sm:inline-flex items-center gap-1 rounded border border-error/40 bg-error-container/40 hover:bg-error-container/70 px-1.5 py-0.5 text-[10px] font-semibold text-error cursor-pointer"
+                          >
+                            <Key size={10} weight="bold" />
+                            <span>Open {matchedCred.siteName}</span>
+                            <ArrowSquareOut size={10} />
+                          </button>
+                        )}
+
+                        <span className="hidden lg:inline font-mono text-[11px] text-fg-muted truncate max-w-[175px]">
+                          {item.recipientEmail}
+                        </span>
+
+                        {isBlocked && (
+                          <span className="font-mono text-[10px] font-semibold text-error">
+                            Blocked
+                          </span>
+                        )}
+
+                        <span
+                          className="font-mono text-[11px] text-fg-muted tabular-nums w-12 text-right"
+                          title={formatExactMailTimestamp(item.receivedAt)}
+                        >
+                          {formatRelativeMailTime(item.receivedAt).replace(' ago', '')}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {totalPages > 1 && (
+        <div className="shrink-0">
+          <PaginationBar
+            currentPage={safePage}
+            totalItems={filteredGroups.length}
+            pageSize={PAGE_SIZE}
+            itemLabel="events"
+            onPageChange={setPage}
+          />
+        </div>
       )}
     </div>
   );

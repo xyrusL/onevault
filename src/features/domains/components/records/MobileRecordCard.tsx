@@ -1,207 +1,116 @@
-import React, { useState } from 'react';
-import {
-  BookOpenText,
-  Check,
-  CloudCheck,
-  CloudSlash,
-  Copy,
-  Lock,
-  PencilSimple,
-  Trash,
-} from '@phosphor-icons/react';
+import React from 'react';
+import { ArrowRight, Copy, Eye, PencilSimple, Trash } from '@phosphor-icons/react';
 import type { DomainRecordItem } from '../../types/domains.types';
-import { getTxtCategoryBadge, TYPE_COLORS } from './RecordRow';
+import {
+  formatTtl,
+  isCloudflareProxyPlaceholder,
+  ManagedBadge,
+  RecordTypeBadge,
+} from '../shared/HudPrimitives';
 
 interface MobileRecordCardProps {
   record: DomainRecordItem;
-  showDomainBadge?: boolean;
-  onEdit: (record: DomainRecordItem) => void;
+  onOpenModal: (record: DomainRecordItem) => void;
   onDelete: (record: DomainRecordItem) => void;
+  onCopyValue: (value: string) => void;
 }
 
 export const MobileRecordCard: React.FC<MobileRecordCardProps> = ({
   record,
-  showDomainBadge = false,
-  onEdit,
+  onOpenModal,
   onDelete,
+  onCopyValue,
 }) => {
-  const [copiedValue, setCopiedValue] = useState(false);
-
-  const cleanContent = record.content.replace(/^"|"$/g, '');
-
-  const handleCopy = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    navigator.clipboard.writeText(cleanContent);
-    setCopiedValue(true);
-    setTimeout(() => setCopiedValue(false), 2000);
-  };
-
-  const isProxyEligible = ['A', 'AAAA', 'CNAME'].includes(record.type);
-  const isApex = record.subdomain === '@' || record.name === record.domainName;
-  const txtBadge =
-    record.type === 'TXT' ? getTxtCategoryBadge(record.name, record.content) : null;
+  const isLocked = Boolean(record.locked);
+  const isApex =
+    record.subdomain === '@' ||
+    record.name.toLowerCase() === record.domainName.toLowerCase();
+  const isPlaceholder = isCloudflareProxyPlaceholder(record);
+  const displayValue = isPlaceholder ? 'Hidden by Cloudflare proxy' : record.content;
 
   return (
-    <div data-record-row className="flex flex-col gap-1.5 p-2.5 hover:bg-elevated/35 transition-colors">
-      {/* Row 1: Type + Hostname + Compact Badges on Left | Status Icons & Actions on Right */}
-      <div className="flex items-center justify-between gap-2 min-w-0">
-        <div className="flex items-center gap-1.5 min-w-0 flex-1">
+    <div
+      onClick={() => onOpenModal(record)}
+      className="px-3 py-2.5 flex items-start justify-between gap-2 hover:bg-[var(--dom-hover)] transition-colors duration-120 cursor-pointer"
+    >
+      <div className="min-w-0 flex-1 space-y-1">
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <RecordTypeBadge type={record.type} />
+          {isApex ? (
+            <>
+              <span className="font-mono text-xs font-medium text-[var(--dom-text-primary)] truncate">
+                {record.domainName}
+              </span>
+              <span className="rounded-sm bg-[var(--dom-control)] px-1 py-0.2 font-mono text-[10px] text-[var(--dom-text-secondary)]">
+                Root
+              </span>
+            </>
+          ) : (
+            <span className="font-mono text-xs truncate">
+              <strong className="font-semibold text-[var(--dom-text-primary)]">
+                {record.subdomain}
+              </strong>
+              <span className="text-[var(--dom-text-secondary)]">.{record.domainName}</span>
+            </span>
+          )}
+          {isLocked && <ManagedBadge reason={record.lockReason} />}
+        </div>
+
+        <div className="flex items-center gap-1.5 font-mono text-xs text-[var(--dom-text-primary)] truncate">
+          {record.type === 'MX' && record.priority !== undefined && (
+            <span className="rounded-sm bg-[var(--dom-control)] px-1 text-[10px] font-semibold shrink-0">
+              P{record.priority}
+            </span>
+          )}
+          {record.type === 'CNAME' && (
+            <ArrowRight size={11} className="shrink-0 text-[var(--dom-text-secondary)]" />
+          )}
           <span
-            className={`inline-flex items-center justify-center rounded px-1.5 py-0.5 font-mono text-[10px] font-bold border shrink-0 ${
-              TYPE_COLORS[record.type] || 'bg-elevated text-fg-secondary border-default'
+            className={`truncate ${
+              isPlaceholder ? 'italic text-[var(--dom-text-secondary)]' : ''
             }`}
           >
-            {record.type}
+            {displayValue}
           </span>
-
-          <span className="font-mono text-xs font-semibold text-fg-primary truncate select-all">
-            {record.name}
-          </span>
-
-          {showDomainBadge && (
-            <span
-              title={`Belongs to domain: ${record.domainName}`}
-              className="rounded px-1.5 py-0.2 text-[9px] font-mono font-bold bg-accent/15 text-accent border border-accent/25 shrink-0"
-            >
-              {record.domainName}
-            </span>
-          )}
-
-          {isApex && (
-            <span
-              title="Root Apex (@)"
-              className="rounded px-1 py-0.2 text-[9px] font-mono font-bold bg-elevated text-fg-muted border border-subtle shrink-0"
-            >
-              @
-            </span>
-          )}
-
-          {txtBadge && (
-            <span
-              className={`rounded px-1.5 py-0.2 text-[9px] font-bold uppercase tracking-wider border shrink-0 ${txtBadge.color}`}
-            >
-              {txtBadge.label}
-            </span>
-          )}
         </div>
 
-        {/* Right: Proxy Icon + Edit/Read + Delete/Lock Icon */}
-        <div className="flex items-center gap-1 shrink-0">
-          {isProxyEligible && (
-            record.proxied ? (
-              <span
-                title="Proxied (Cloudflare CDN & DDoS Protection Active)"
-                className="inline-flex h-6.5 w-6.5 items-center justify-center rounded-md bg-amber-500/10 border border-amber-500/20 text-amber-400"
-              >
-                <CloudCheck size={13} weight="fill" />
-              </span>
-            ) : (
-              <span
-                title="DNS Only"
-                className="inline-flex h-6.5 w-6.5 items-center justify-center rounded-md bg-elevated border border-subtle text-fg-muted"
-              >
-                <CloudSlash size={13} weight="duotone" />
-              </span>
-            )
-          )}
-
-          {record.locked ? (
-            <button
-              type="button"
-              onClick={() => onEdit(record)}
-              title="Read-only record details (Locked by Cloudflare)"
-              aria-label="Read record details"
-              className="inline-flex h-6.5 w-6.5 items-center justify-center rounded-md border border-sky-500/25 bg-sky-500/10 text-sky-400 hover:bg-sky-500/20 transition-colors cursor-pointer"
-            >
-              <BookOpenText size={13} weight="duotone" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => onEdit(record)}
-              title="Edit record"
-              aria-label="Edit record"
-              className="inline-flex h-6.5 w-6.5 items-center justify-center rounded-md border border-subtle bg-elevated/70 text-fg-secondary hover:text-fg-primary hover:bg-elevated transition-colors cursor-pointer"
-            >
-              <PencilSimple size={13} weight="bold" />
-            </button>
-          )}
-
-          {record.locked ? (
-            <span
-              title="Locked by Cloudflare (System record)"
-              className="inline-flex h-6.5 w-6.5 items-center justify-center rounded-md bg-amber-500/10 border border-amber-500/20 text-amber-400/90"
-            >
-              <Lock size={13} weight="fill" />
-            </span>
-          ) : (
-            <button
-              type="button"
-              onClick={() => onDelete(record)}
-              title="Delete record"
-              aria-label="Delete record"
-              className="inline-flex h-6.5 w-6.5 items-center justify-center rounded-md border border-subtle bg-elevated/70 text-fg-muted hover:text-danger hover:border-danger/30 hover:bg-danger/10 transition-colors cursor-pointer"
-            >
-              <Trash size={13} weight="bold" />
-            </button>
-          )}
+        <div className="flex items-center gap-2 text-[11px] text-[var(--dom-text-secondary)] font-mono">
+          <span>{record.proxied ? 'Proxied' : 'DNS only'}</span>
+          <span>·</span>
+          <span>TTL {formatTtl(record.ttl)}</span>
         </div>
       </div>
 
-      {/* Row 2: Target / Destination Value Box with Copy Action */}
-      <div className="flex items-center justify-between gap-2 rounded-lg bg-elevated/45 border border-subtle px-2.5 py-1.5 min-w-0">
-        <div className="flex items-center gap-1.5 min-w-0 flex-1">
-          {record.type === 'MX' ? (
-            <>
-              <span className="rounded bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.2 font-mono text-[10px] font-bold text-emerald-400 shrink-0">
-                P:{record.priority ?? 10}
-              </span>
-              <span className="font-mono text-[11px] text-fg-secondary truncate select-all">
-                {record.content}
-              </span>
-            </>
-          ) : record.type === 'CNAME' ? (
-            <>
-              <span className="text-fg-muted text-[10px] shrink-0">➔</span>
-              <span className="font-mono text-[11px] font-medium text-purple-400 truncate select-all">
-                {record.content}
-              </span>
-            </>
-          ) : (
-            <span className="font-mono text-[11px] text-fg-secondary truncate select-all">
-              {cleanContent}
-            </span>
-          )}
-        </div>
-
-        <div className="flex items-center gap-1.5 shrink-0">
-          {record.ttl !== 1 && (
-            <span className="font-mono text-[10px] text-fg-muted">
-              {record.ttl}s
-            </span>
-          )}
-
+      <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
+        {!isPlaceholder && (
           <button
             type="button"
-            onClick={handleCopy}
-            title="Copy target value"
-            aria-label="Copy target value"
-            className="inline-flex h-5 w-5 items-center justify-center rounded text-fg-muted hover:text-fg-primary hover:bg-surface transition-colors cursor-pointer"
+            onClick={() => onCopyValue(record.content)}
+            aria-label={`Copy value for ${record.name}`}
+            className="p-1.5 rounded-sm text-[var(--dom-text-secondary)] hover:text-[var(--dom-text-primary)] cursor-pointer"
           >
-            {copiedValue ? (
-              <Check size={11} weight="bold" className="text-emerald-400" />
-            ) : (
-              <Copy size={11} weight="bold" />
-            )}
+            <Copy size={14} />
           </button>
-        </div>
+        )}
+        <button
+          type="button"
+          onClick={() => onOpenModal(record)}
+          aria-label={isLocked ? `View ${record.name}` : `Edit ${record.name}`}
+          className="p-1.5 rounded-sm text-[var(--dom-text-secondary)] hover:text-[var(--dom-text-primary)] cursor-pointer"
+        >
+          {isLocked ? <Eye size={14} /> : <PencilSimple size={14} />}
+        </button>
+        {!isLocked && (
+          <button
+            type="button"
+            onClick={() => onDelete(record)}
+            aria-label={`Delete ${record.name}`}
+            className="p-1.5 rounded-sm text-[var(--dom-text-secondary)] hover:text-[var(--dom-status-missing)] cursor-pointer"
+          >
+            <Trash size={14} />
+          </button>
+        )}
       </div>
-
-      {record.comment && (
-        <p className="text-[11px] text-fg-muted truncate px-0.5">
-          {record.comment}
-        </p>
-      )}
     </div>
   );
 };

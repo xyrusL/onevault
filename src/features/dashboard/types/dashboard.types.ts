@@ -31,6 +31,20 @@ export interface DashboardMailStats {
     forwardTo: string | null;
     createdAt: string;
   }>;
+  forwardTargets?: Array<{
+    target: string;
+    count: number;
+    percentage: number;
+  }>;
+  domainBreakdown?: Array<{
+    domain: string;
+    count: number;
+  }>;
+  activeRecipients?: Array<{
+    email: string;
+    count: number;
+    lastReceivedAt: string;
+  }>;
 }
 
 export interface DashboardCredentialsStats {
@@ -152,7 +166,14 @@ export interface DashboardApiHealthStats {
   history: ApiLiveTelemetryPoint[];
 }
 
-export type DashboardViewMode = 'overview' | 'globe' | 'flatmap' | 'threat-defense';
+export type DashboardViewMode = 'overview' | 'security' | 'infrastructure' | 'map';
+
+export type DashboardTimeRange = 'live' | '1h' | '24h' | '7d' | '30d' | 'custom';
+
+export interface CustomDateRange {
+  start: string;
+  end: string;
+}
 
 export interface GlobalCountryNode {
   code: string;
@@ -179,14 +200,59 @@ export interface GlobalDomainInteraction {
 
 export interface CloudflareFirewallEvent {
   id: string;
+  zoneId?: string;
+  zoneName?: string;
+  rayId?: string;
   action: string;
   clientCountryName: string;
   clientIP: string;
   clientAsn?: string;
+  clientAsnDescription?: string;
   datetime: string;
   ruleId: string;
+  ruleName?: string;
+  description?: string;
+  kind?: string;
   source: string;
   host: string;
+  path?: string;
+  httpMethod?: string;
+  httpProtocol?: string;
+  scheme?: string;
+  hasQuery?: boolean;
+  queryMasked?: string;
+  userAgent?: string;
+  coloCode?: string;
+  edgeResponseStatus?: number;
+  score?: number;
+}
+
+export interface FirewallEventRelatedItem {
+  id: string;
+  action: string;
+  datetime: string;
+  host: string;
+  path?: string;
+  source: string;
+  ruleId: string;
+}
+
+export interface FirewallEventTimelineBucket {
+  hourIso: string;
+  label: string;
+  count: number;
+}
+
+export interface CloudflareFirewallEventDetail {
+  event: CloudflareFirewallEvent;
+  rawJson: Record<string, unknown> | null;
+  cloudflareDashboardUrl?: string;
+  relatedActivity: {
+    sameIpCount24h: number;
+    sameHostCount24h: number;
+    recentSameIpEvents: FirewallEventRelatedItem[];
+    timelineBuckets24h: FirewallEventTimelineBucket[];
+  };
 }
 
 export interface CloudflareColoTraffic {
@@ -429,6 +495,126 @@ export interface DashboardStats {
   globalEdge?: DashboardGlobalEdgeStats;
   ddosDefense?: DdosDefenseTelemetry;
   immuneSystem?: ImmuneSystemTelemetry;
+}
+
+export type MapFlowCategory =
+  | 'access'
+  | 'api'
+  | 'blocked'
+  | 'challenged'
+  | 'suspicious';
+
+export type MapProtectionState =
+  | 'active'
+  | 'under_attack'
+  | 'check_protection';
+
+export interface MapSanitizedEvent {
+  id: string;
+  action: string;
+  category: MapFlowCategory;
+  source: string;
+  countryCode: string;
+  countryName: string;
+  host: string;
+  path?: string;
+  datetime: string;
+  ruleId: string;
+  popCode: string;
+}
+
+export interface MapGeoCountryStats {
+  code: string;
+  name: string;
+  lat: number;
+  lng: number;
+  requests: number;
+  apiCalls: number;
+  accessRequests: number;
+  threats: number;
+  blocked: number;
+  challenged: number;
+  rateLimited: number;
+  suspicious: number;
+  otherActions: number;
+  avgLatencyMs: number | null;
+  lastSeenAt: string;
+  recentEvents: MapSanitizedEvent[];
+}
+
+export interface MapGeoFlow {
+  id: string;
+  originCode: string;
+  originName: string;
+  originLat: number;
+  originLng: number;
+  popCode: string;
+  popCity: string;
+  popLat: number;
+  popLng: number;
+  category: MapFlowCategory;
+  count: number;
+  avgLatencyMs: number | null;
+  lastSeenAt: string;
+}
+
+export interface MapGeoPopNode {
+  colo: string;
+  city: string;
+  countryCode: string;
+  lat: number;
+  lng: number;
+  requests: number;
+  threats: number;
+  avgLatencyMs: number | null;
+  status: 'normal' | 'busy';
+  isViewerPop: boolean;
+}
+
+export interface MapGeoProtectionSummary {
+  state: MapProtectionState;
+  reason: string;
+  totalThreats: number;
+  blocked: number;
+  challenged: number;
+  rateLimited: number;
+  suspicious: number;
+  reachedOriginCount: number | null;
+  lastFirewallEventAt: string | null;
+  topAttackingCountries: Array<{
+    code: string;
+    name: string;
+    threats: number;
+  }>;
+  topTargetedHost: { host: string; count: number } | null;
+  recentEvents: MapSanitizedEvent[];
+}
+
+export interface MapGeoTelemetry {
+  range: DashboardTimeRange;
+  from: number;
+  to: number;
+  generatedAt: number;
+  viewerPop: {
+    colo: string;
+    city: string;
+    countryCode: string;
+    lat: number;
+    lng: number;
+    rttMs: number | null;
+  };
+  totals: {
+    requests: number;
+    apiCalls: number;
+    accessRequests: number;
+    threats: number;
+    activeCountries: number;
+    activePops: number;
+  };
+  activeCountries: MapGeoCountryStats[];
+  flows: MapGeoFlow[];
+  pops: MapGeoPopNode[];
+  protection: MapGeoProtectionSummary;
 }
 
 

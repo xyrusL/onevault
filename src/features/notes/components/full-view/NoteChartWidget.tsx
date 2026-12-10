@@ -68,13 +68,13 @@ export const NoteChartWidget: React.FC<NoteChartWidgetProps> = ({
           <span className="font-bold text-fg-primary text-xs truncate">
             {chart.title || 'Interactive Chart'}
           </span>
-          <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-accent/10 text-accent border border-accent/20 uppercase font-semibold">
+          <span className="text-xs font-mono px-2 py-0.5 rounded-full bg-accent/10 text-accent border border-accent/20 uppercase font-semibold">
             {chart.type}
           </span>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <span className="text-[11px] font-mono text-fg-muted">
+          <span className="text-xs font-mono text-fg-muted">
             Total: <strong className="text-fg-primary">{totalValue.toLocaleString()}</strong>
           </span>
 
@@ -245,7 +245,7 @@ export const NoteChartWidget: React.FC<NoteChartWidgetProps> = ({
           {chartData.map((item) => (
             <div
               key={item.name}
-              className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-elevated/50 border border-subtle text-[11px] font-mono"
+              className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-elevated/50 border border-subtle text-xs font-mono"
             >
               <span
                 className="h-2 w-2 rounded-full shrink-0"

@@ -1,3 +1,6 @@
+import type { CategoryCounts, DnsRecordCategory } from '../lib/dns-classification';
+import type { MailHealthSummary } from '../lib/mail-health';
+
 export type DnsRecordType =
   | 'A'
   | 'AAAA'
@@ -29,6 +32,8 @@ export interface DomainSummaryDto {
   nameServers: string[];
   recordCount: number;
   subdomainCount: number;
+  counts?: CategoryCounts;
+  fetchedAt?: string | null;
   source: 'cloudflare' | 'local';
   createdAt?: string;
 }
@@ -44,11 +49,34 @@ export interface DomainRecordDto {
   priority?: number;
   ttl: number;
   proxied: boolean;
+  category: DnsRecordCategory;
+  locked: boolean;
+  lockReason?: string | null;
   comment?: string | null;
   cfRecordId?: string | null;
-  locked?: boolean;
   createdAt?: string;
   updatedAt?: string;
+}
+
+export interface DomainRecordsResponseDto {
+  records: DomainRecordDto[];
+  counts: CategoryCounts;
+  fetchedAt: string;
+  mailHealth: MailHealthSummary;
+  stale: boolean;
+}
+
+export interface DnsAuditEntryDto {
+  id: string;
+  createdAt: string;
+  zoneName: string;
+  recordId: string | null;
+  recordName: string;
+  recordType: string;
+  action: 'create' | 'update' | 'delete';
+  before: DomainRecordDto | null;
+  after: DomainRecordDto | null;
+  actor: string;
 }
 
 export interface CreateDomainInput {

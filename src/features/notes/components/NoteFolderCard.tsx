@@ -130,7 +130,7 @@ export const NoteFolderCard: React.FC<NoteFolderCardProps> = ({
         <h3 className="font-display text-sm font-bold truncate leading-tight">
           {folder.name}
         </h3>
-        <div className="flex items-center justify-between text-[11px] opacity-75 mt-1 font-medium">
+        <div className="flex items-center justify-between text-xs opacity-75 mt-1 font-medium">
           <span>{formattedDate}</span>
           <span>
             {folder.noteCount} {folder.noteCount === 1 ? 'note' : 'notes'}

@@ -392,7 +392,7 @@ export const NoteFullViewModal: React.FC<NoteFullViewModalProps> = ({
             {/* Embedded Interactive Charts Section */}
             {charts.length > 0 && (
               <div className="space-y-2">
-                <div className="flex items-center justify-between text-[11px] font-mono text-fg-muted uppercase tracking-wider">
+                <div className="flex items-center justify-between text-xs font-mono text-fg-muted uppercase tracking-wider">
                   <div className="flex items-center gap-1.5">
                     <ChartPieSlice size={13} className="text-blue-500" />
                     <span>Embedded Interactive Graphs ({charts.length})</span>
@@ -421,7 +421,7 @@ export const NoteFullViewModal: React.FC<NoteFullViewModalProps> = ({
             {/* Embedded Playable Media / Web Links Section */}
             {embeds.length > 0 && (
               <div className="space-y-2">
-                <div className="flex items-center justify-between text-[11px] font-mono text-fg-muted uppercase tracking-wider">
+                <div className="flex items-center justify-between text-xs font-mono text-fg-muted uppercase tracking-wider">
                   <div className="flex items-center gap-1.5">
                     <PlayCircle size={13} className="text-red-500" />
                     <span>Embedded Playable Media &amp; Web Resources ({embeds.length})</span>
@@ -450,7 +450,7 @@ export const NoteFullViewModal: React.FC<NoteFullViewModalProps> = ({
 
           {/* Compact Tags Strip at Bottom */}
           <div className="pt-2 border-t border-subtle flex items-center gap-2 flex-wrap">
-            <span className="text-[11px] font-mono text-fg-muted flex items-center gap-1">
+            <span className="text-xs font-mono text-fg-muted flex items-center gap-1">
               <Tag size={12} className="text-accent" />
               <span>Tags:</span>
             </span>
@@ -458,7 +458,7 @@ export const NoteFullViewModal: React.FC<NoteFullViewModalProps> = ({
             {tags.map((tag) => (
               <span
                 key={tag}
-                className="inline-flex items-center gap-1 rounded-md bg-elevated border border-default px-2 py-0.5 text-[11px] font-medium text-fg-primary"
+                className="inline-flex items-center gap-1 rounded-md bg-elevated border border-default px-2 py-0.5 text-xs font-medium text-fg-primary"
               >
                 <span>#{tag}</span>
                 <button

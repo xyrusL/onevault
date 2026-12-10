@@ -104,7 +104,7 @@ export const SignInForm: React.FC<SignInFormProps> = ({ onSuccess }) => {
 
           <div className="relative flex items-center justify-center py-0.5">
             <div className="border-t border-default w-full" />
-            <span className="bg-surface-low px-2.5 text-[10px] font-mono uppercase tracking-wider text-fg-muted shrink-0">
+            <span className="bg-surface-low px-2.5 text-xs font-mono uppercase tracking-wider text-fg-muted shrink-0">
               or with password
             </span>
             <div className="border-t border-default w-full" />

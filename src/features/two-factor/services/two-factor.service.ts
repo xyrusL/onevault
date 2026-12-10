@@ -2,9 +2,12 @@ import * as OTPAuth from 'otpauth';
 import jsQR from 'jsqr';
 import { apiRequest } from '../../../shared/services/api-client.service';
 import {
+  ClockSyncStatus,
   CreateTwoFactorPayload,
   LiveTotpCode,
+  TwoFactorSettings,
   TwoFactorTokenItem,
+  TwoFactorTokenMeta,
 } from '../types/two-factor.types';
 
 interface TwoFactorTokenDto {
@@ -22,6 +25,8 @@ interface TwoFactorTokenDto {
 const LEGACY_DEMO_STORAGE_KEY = 'onevault-temp-2fa-tokens';
 const LEGACY_CACHE_STORAGE_KEY = 'onevault.two-factor.cache.v1';
 const CACHE_STORAGE_KEY = 'onevault.two-factor.cache.v2';
+const META_STORAGE_KEY = 'onevault.two-factor.meta.v1';
+const SETTINGS_STORAGE_KEY = 'onevault.two-factor.settings.v1';
 const LEGACY_DEMO_TOKEN_IDS = new Set([
   'totp_cloudflare_edge',
   'totp_github_team',
@@ -80,6 +85,7 @@ function toItem(dto: TwoFactorTokenDto): TwoFactorTokenItem {
       minute: '2-digit',
       second: '2-digit',
     }),
+    createdAt: normalizedTs,
   };
 }
 
@@ -92,6 +98,11 @@ export interface GeneratedTwoFactorPreview extends LiveTotpCode {
   label: string;
 }
 
+function formatGroupedCode(rawCode: string): string {
+  const mid = Math.ceil(rawCode.length / 2);
+  return `${rawCode.slice(0, mid)} ${rawCode.slice(mid)}`;
+}
+
 function computeTotpDisplay(
   totp: OTPAuth.TOTP,
   period: number,
@@ -99,8 +110,9 @@ function computeTotpDisplay(
 ): LiveTotpCode {
   const safePeriod = period > 0 ? period : 30;
   const rawCode = totp.generate({ timestamp: nowMs });
-  const mid = Math.ceil(rawCode.length / 2);
-  const formattedCode = `${rawCode.slice(0, mid)} ${rawCode.slice(mid)}`;
+  const formattedCode = formatGroupedCode(rawCode);
+  const nextRawCode = totp.generate({ timestamp: nowMs + safePeriod * 1000 });
+  const nextFormattedCode = formatGroupedCode(nextRawCode);
 
   const epochSeconds = Math.floor(nowMs / 1000);
   const elapsed = epochSeconds % safePeriod;
@@ -110,9 +122,40 @@ function computeTotpDisplay(
   return {
     formattedCode,
     rawCode,
+    nextFormattedCode,
+    nextRawCode,
     remainingSeconds,
     progressPercent,
   };
+}
+
+function readMetaStore(): Record<string, TwoFactorTokenMeta> {
+  try {
+    const raw = localStorage.getItem(META_STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as Record<string, TwoFactorTokenMeta>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeMetaStore(store: Record<string, TwoFactorTokenMeta>) {
+  try {
+    localStorage.setItem(META_STORAGE_KEY, JSON.stringify(store));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function readSettingsStore(): TwoFactorSettings {
+  try {
+    const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
+    const parsed = raw ? (JSON.parse(raw) as Partial<TwoFactorSettings>) : {};
+    return {
+      hideCodesUntilClicked: Boolean(parsed.hideCodesUntilClicked),
+    };
+  } catch {
+    return { hideCodesUntilClicked: false };
+  }
 }
 
 export const twoFactorService = {
@@ -148,6 +191,129 @@ export const twoFactorService = {
     if (memoryCache) {
       persistCache(memoryCache.filter((t) => t.id !== id));
     }
+    this.deleteMeta(id);
+  },
+
+  getAllMeta(): Record<string, TwoFactorTokenMeta> {
+    return readMetaStore();
+  },
+
+  getMeta(id: string): TwoFactorTokenMeta {
+    return readMetaStore()[id] ?? {};
+  },
+
+  updateMeta(id: string, patch: Partial<TwoFactorTokenMeta>): TwoFactorTokenMeta {
+    const store = readMetaStore();
+    const next: TwoFactorTokenMeta = { ...(store[id] ?? {}), ...patch };
+    store[id] = next;
+    writeMetaStore(store);
+    return next;
+  },
+
+  deleteMeta(id: string): void {
+    const store = readMetaStore();
+    if (id in store) {
+      delete store[id];
+      writeMetaStore(store);
+    }
+  },
+
+  togglePin(id: string): boolean {
+    const curr = this.getMeta(id);
+    const nextPinned = !curr.pinned;
+    this.updateMeta(id, { pinned: nextPinned });
+    return nextPinned;
+  },
+
+  markUsed(id: string): string {
+    const nowIso = new Date().toISOString();
+    this.updateMeta(id, { lastUsedAt: nowIso });
+    return nowIso;
+  },
+
+  getSettings(): TwoFactorSettings {
+    return readSettingsStore();
+  },
+
+  updateSettings(patch: Partial<TwoFactorSettings>): TwoFactorSettings {
+    const next: TwoFactorSettings = { ...readSettingsStore(), ...patch };
+    try {
+      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore storage quota errors
+    }
+    return next;
+  },
+
+  resolveEffectiveToken(
+    token: TwoFactorTokenItem,
+    meta?: TwoFactorTokenMeta
+  ): TwoFactorTokenItem {
+    const resolvedMeta = meta ?? this.getMeta(token.id);
+    const issuer = resolvedMeta.issuerOverride?.trim() || token.issuer;
+    const label = resolvedMeta.labelOverride?.trim() || token.label;
+    if (issuer === token.issuer && label === token.label) return token;
+    return { ...token, issuer, label };
+  },
+
+  formatCreatedSingleLine(item: TwoFactorTokenItem): string {
+    if (item.createdAt) {
+      const d = new Date(item.createdAt);
+      if (!Number.isNaN(d.getTime())) {
+        const datePart = d.toLocaleDateString('en-US', {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+        });
+        const timePart = d.toLocaleTimeString('en-US', {
+          hour: 'numeric',
+          minute: '2-digit',
+        });
+        return `${datePart} · ${timePart}`;
+      }
+    }
+    return `${item.createdDate} · ${item.createdTime}`;
+  },
+
+  formatRelativeLastUsed(iso: string | null | undefined): string {
+    if (!iso) return 'Never';
+    const ms = new Date(iso).getTime();
+    if (Number.isNaN(ms)) return 'Never';
+    const diffSec = Math.max(0, Math.floor((Date.now() - ms) / 1000));
+    if (diffSec < 60) return 'Just now';
+    const mins = Math.floor(diffSec / 60);
+    if (mins < 60) return `${mins} min ago`;
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return `${hrs} hr ago`;
+    const days = Math.floor(hrs / 24);
+    return `${days}d ago`;
+  },
+
+  async checkClockSync(): Promise<ClockSyncStatus> {
+    const tryEndpoint = async (url: string, method: 'HEAD' | 'GET') => {
+      const t0 = Date.now();
+      const res = await fetch(url, { method, cache: 'no-store' });
+      const t1 = Date.now();
+      const dateHeader = res.headers.get('Date');
+      if (!dateHeader) return null;
+      const serverMs = Date.parse(dateHeader);
+      if (Number.isNaN(serverMs)) return null;
+      const estimatedServerNow = serverMs + (t1 - t0) / 2;
+      const driftSeconds = Math.round((t1 - estimatedServerNow) / 1000);
+      return {
+        state: Math.abs(driftSeconds) <= 5 ? ('synced' as const) : ('drifted' as const),
+        driftSeconds,
+      };
+    };
+
+    try {
+      const originRes = await tryEndpoint(window.location.origin, 'HEAD');
+      if (originRes) return originRes;
+    } catch {
+      // Fall through
+    }
+
+    return { state: 'unknown', driftSeconds: 0 };
   },
 
   /**
@@ -171,6 +337,8 @@ export const twoFactorService = {
       return {
         formattedCode: '000 000',
         rawCode: '000000',
+        nextFormattedCode: '000 000',
+        nextRawCode: '000000',
         remainingSeconds: 30,
         progressPercent: 100,
       };

@@ -52,7 +52,7 @@ export const NotesAndSecurityCards: React.FC<NotesAndSecurityCardsProps> = ({
             <button
               type="button"
               onClick={() => onNavigate?.('notes')}
-              className="text-[11px] font-semibold text-tertiary hover:text-fg-primary transition-colors duration-100 cursor-pointer"
+              className="text-xs font-semibold text-tertiary hover:text-fg-primary transition-colors duration-100 cursor-pointer"
             >
               Open Notes ↗
             </button>
@@ -60,7 +60,7 @@ export const NotesAndSecurityCards: React.FC<NotesAndSecurityCardsProps> = ({
 
           <div className="grid grid-cols-3 gap-2 mt-3">
             <div className="bg-surface-container border border-default rounded-md p-2.5 text-center flex flex-col gap-0.5">
-              <span className="text-[10px] text-fg-secondary uppercase tracking-wider font-semibold">
+              <span className="text-xs text-fg-secondary uppercase tracking-wider font-semibold">
                 TOTAL NOTES
               </span>
               <span className="font-display text-lg font-semibold text-fg-primary tabular-nums">
@@ -68,7 +68,7 @@ export const NotesAndSecurityCards: React.FC<NotesAndSecurityCardsProps> = ({
               </span>
             </div>
             <div className="bg-surface-container border border-default rounded-md p-2.5 text-center flex flex-col gap-0.5">
-              <span className="text-[10px] text-fg-secondary uppercase tracking-wider font-semibold">
+              <span className="text-xs text-fg-secondary uppercase tracking-wider font-semibold">
                 FOLDERS
               </span>
               <span className="font-display text-lg font-semibold text-secondary tabular-nums">
@@ -76,7 +76,7 @@ export const NotesAndSecurityCards: React.FC<NotesAndSecurityCardsProps> = ({
               </span>
             </div>
             <div className="bg-surface-container border border-default rounded-md p-2.5 text-center flex flex-col gap-0.5">
-              <span className="text-[10px] text-fg-secondary uppercase tracking-wider font-semibold">
+              <span className="text-xs text-fg-secondary uppercase tracking-wider font-semibold">
                 PINNED
               </span>
               <span className="font-display text-lg font-semibold text-tertiary tabular-nums">
@@ -95,14 +95,14 @@ export const NotesAndSecurityCards: React.FC<NotesAndSecurityCardsProps> = ({
                 return (
                   <span
                     key={item.color}
-                    className="inline-flex items-center gap-1.5 rounded-sm border border-default bg-surface-container px-2 py-0.5 text-[11px] text-fg-primary"
+                    className="inline-flex items-center gap-1.5 rounded-sm border border-default bg-surface-container px-2 py-0.5 text-xs text-fg-primary"
                   >
                     <span
                       className="h-2 w-2 rounded-full"
                       style={{ backgroundColor: conf.bg }}
                     />
                     <span className="capitalize">{conf.label}</span>
-                    <span className="font-mono text-[10px] text-fg-muted tabular-nums">
+                    <span className="font-mono text-xs text-fg-muted tabular-nums">
                       ({item.count})
                     </span>
                   </span>
@@ -116,7 +116,7 @@ export const NotesAndSecurityCards: React.FC<NotesAndSecurityCardsProps> = ({
           {notes.recentNotes.length === 0 ? (
             <div className="flex items-center justify-between">
               <span className="text-xs text-fg-secondary">Recently Updated Notes</span>
-              <span className="font-mono text-[11px] text-fg-muted">No notes created yet</span>
+              <span className="font-mono text-xs text-fg-muted">No notes created yet</span>
             </div>
           ) : (
             notes.recentNotes.slice(0, 3).map((note) => (
@@ -136,9 +136,9 @@ export const NotesAndSecurityCards: React.FC<NotesAndSecurityCardsProps> = ({
                     {note.title}
                   </span>
                 </div>
-                <div className="flex items-center gap-1.5 font-mono text-[11px] text-fg-muted shrink-0">
+                <div className="flex items-center gap-1.5 font-mono text-xs text-fg-muted shrink-0">
                   {note.folderName && (
-                    <span className="inline-flex items-center gap-1 rounded-sm bg-surface-container border border-default px-1.5 py-0.5 text-[10px]">
+                    <span className="inline-flex items-center gap-1 rounded-sm bg-surface-container border border-default px-1.5 py-0.5 text-xs">
                       <FolderSimple size={10} />
                       {note.folderName}
                     </span>
@@ -169,7 +169,7 @@ export const NotesAndSecurityCards: React.FC<NotesAndSecurityCardsProps> = ({
             <button
               type="button"
               onClick={() => onNavigate?.('passwords')}
-              className="text-[11px] font-semibold text-secondary hover:text-fg-primary transition-colors duration-100 cursor-pointer"
+              className="text-xs font-semibold text-secondary hover:text-fg-primary transition-colors duration-100 cursor-pointer"
             >
               Open Vault ↗
             </button>
@@ -177,7 +177,7 @@ export const NotesAndSecurityCards: React.FC<NotesAndSecurityCardsProps> = ({
 
           <div className="grid grid-cols-3 gap-2 mt-3">
             <div className="bg-surface-container border border-default rounded-md p-2.5 text-center flex flex-col gap-0.5">
-              <span className="text-[10px] text-fg-secondary uppercase tracking-wider font-semibold">
+              <span className="text-xs text-fg-secondary uppercase tracking-wider font-semibold">
                 PASSWORDS
               </span>
               <span className="font-display text-lg font-semibold text-fg-primary tabular-nums">
@@ -185,7 +185,7 @@ export const NotesAndSecurityCards: React.FC<NotesAndSecurityCardsProps> = ({
               </span>
             </div>
             <div className="bg-surface-container border border-default rounded-md p-2.5 text-center flex flex-col gap-0.5">
-              <span className="text-[10px] text-fg-secondary uppercase tracking-wider font-semibold">
+              <span className="text-xs text-fg-secondary uppercase tracking-wider font-semibold">
                 2FA TOKENS
               </span>
               <span className="font-display text-lg font-semibold text-secondary tabular-nums">
@@ -193,7 +193,7 @@ export const NotesAndSecurityCards: React.FC<NotesAndSecurityCardsProps> = ({
               </span>
             </div>
             <div className="bg-surface-container border border-default rounded-md p-2.5 text-center flex flex-col gap-0.5">
-              <span className="text-[10px] text-fg-secondary uppercase tracking-wider font-semibold">
+              <span className="text-xs text-fg-secondary uppercase tracking-wider font-semibold">
                 2FA LINKED
               </span>
               <span className="font-display text-lg font-semibold text-primary tabular-nums">
@@ -206,14 +206,14 @@ export const NotesAndSecurityCards: React.FC<NotesAndSecurityCardsProps> = ({
         <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-default pt-2.5">
           <div className="flex flex-wrap items-center gap-1.5">
             {credentials.topServices.length === 0 ? (
-              <span className="font-mono text-[11px] text-fg-muted">
+              <span className="font-mono text-xs text-fg-muted">
                 No credentials or 2FA enrolled
               </span>
             ) : (
               credentials.topServices.map((item) => (
                 <span
                   key={`${item.type}-${item.name}`}
-                  className="inline-flex items-center gap-1 rounded-sm bg-surface-container border border-default px-2 py-0.5 font-mono text-[11px] text-fg-primary"
+                  className="inline-flex items-center gap-1 rounded-sm bg-surface-container border border-default px-2 py-0.5 font-mono text-xs text-fg-primary"
                 >
                   <Key size={11} className="text-fg-secondary" />
                   <span>{item.name}</span>
@@ -222,7 +222,7 @@ export const NotesAndSecurityCards: React.FC<NotesAndSecurityCardsProps> = ({
               ))
             )}
           </div>
-          <div className="flex items-center gap-3 font-mono text-[11px]">
+          <div className="flex items-center gap-3 font-mono text-xs">
             <span className="text-primary">AES-256 &amp; TOTP</span>
             <span className="text-secondary">Edge Guarded</span>
           </div>

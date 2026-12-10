@@ -1,7 +1,7 @@
 import React from 'react';
 import {
-  CornersIn,
-  CornersOut,
+  LockSimple,
+  MagnifyingGlass,
   SidebarSimple,
   UserCircle,
 } from '@phosphor-icons/react';
@@ -13,20 +13,22 @@ import { PortalSectionId } from '../types/portal-navigation.types';
 interface PortalTopbarProps {
   activeSection: PortalSectionId;
   userEmail: string;
+  autoLockMinutes?: number;
   isSidebarCollapsed: boolean;
-  isFullView: boolean;
   onToggleCollapse: () => void;
-  onToggleFullView: () => void;
+  onOpenSearch: () => void;
+  onOpenSettings?: () => void;
   onSignOut?: () => void;
 }
 
 export const PortalTopbar: React.FC<PortalTopbarProps> = ({
   activeSection,
   userEmail,
+  autoLockMinutes = 15,
   isSidebarCollapsed,
-  isFullView,
   onToggleCollapse,
-  onToggleFullView,
+  onOpenSearch,
+  onOpenSettings,
   onSignOut,
 }) => {
   const activeItem = PORTAL_NAV_ITEMS.find((i) => i.id === activeSection);
@@ -53,25 +55,6 @@ export const PortalTopbar: React.FC<PortalTopbarProps> = ({
           <SidebarSimple size={14} weight="duotone" />
         </button>
 
-        {/* Desktop Full View Icon Toggle (Hidden on mobile) */}
-        <button
-          type="button"
-          onClick={onToggleFullView}
-          aria-label={isFullView ? 'Exit full view' : 'Enter full view'}
-          title={isFullView ? 'Exit full view' : 'Enter full view'}
-          className={`hidden md:inline-flex items-center justify-center w-7 h-7 rounded-md border transition-colors duration-100 cursor-pointer ${
-            isFullView
-              ? 'border-primary bg-on-primary text-primary'
-              : 'border-default bg-surface-container text-fg-secondary hover:text-fg-primary hover:bg-surface-high'
-          }`}
-        >
-          {isFullView ? (
-            <CornersIn size={14} weight="bold" />
-          ) : (
-            <CornersOut size={14} weight="bold" />
-          )}
-        </button>
-
         <div className="hidden md:block h-4 w-px bg-default mx-0.5" />
 
         {/* Desktop Section Title */}
@@ -81,10 +64,37 @@ export const PortalTopbar: React.FC<PortalTopbarProps> = ({
       </div>
 
       <div className="flex items-center gap-1.5">
+        {/* Global Search (⌘K) */}
+        <button
+          type="button"
+          onClick={onOpenSearch}
+          title="Quick Search (⌘K / Ctrl+K)"
+          aria-label="Open quick search"
+          className="inline-flex items-center gap-1.5 h-7 rounded-md border border-default bg-surface-container hover:bg-surface-high px-2 text-xs text-fg-secondary hover:text-fg-primary transition-colors cursor-pointer"
+        >
+          <MagnifyingGlass size={13} weight="bold" />
+          <span className="hidden sm:inline font-sans">Search</span>
+          <kbd className="hidden sm:inline-flex items-center rounded bg-surface-lowest border border-default px-1 py-0 font-mono text-[10px] text-fg-muted">
+            ⌘K
+          </kbd>
+        </button>
+
         <span className="hidden lg:inline-flex items-center gap-1.5 rounded-md bg-surface-container border border-default px-2.5 py-1 font-mono text-xs text-fg-primary truncate max-w-52">
           <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
           <span className="truncate">{userEmail}</span>
         </span>
+
+        {autoLockMinutes > 0 && onOpenSettings && (
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            title={`Auto-lock after ${autoLockMinutes}m (configure in Settings)`}
+            className="hidden sm:inline-flex items-center gap-1 h-7 rounded-md bg-surface-container border border-default hover:bg-surface-high px-2 font-mono text-xs text-fg-secondary hover:text-fg-primary transition-colors cursor-pointer"
+          >
+            <LockSimple size={12} className="text-primary" />
+            <span>{autoLockMinutes === 60 ? '1h' : `${autoLockMinutes}m`}</span>
+          </button>
+        )}
 
         <ThemeControlPill />
 

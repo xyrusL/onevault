@@ -38,7 +38,7 @@ export const VaultDistributionChart: React.FC<VaultDistributionChartProps> = ({
             Asset Distribution
           </h2>
         </div>
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-surface-container border border-default font-mono text-[11px] text-primary tabular-nums shrink-0">
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-surface-container border border-default font-mono text-xs text-primary tabular-nums shrink-0">
           {totalVaultItems} Assets
         </span>
       </header>
@@ -67,7 +67,7 @@ export const VaultDistributionChart: React.FC<VaultDistributionChartProps> = ({
                         />
                         <span>{data.name}</span>
                       </div>
-                      <div className="font-mono text-[11px] text-fg-secondary mt-0.5 tabular-nums">
+                      <div className="font-mono text-xs text-fg-secondary mt-0.5 tabular-nums">
                         {data.value} items ({data.percentage}%)
                       </div>
                     </div>
@@ -109,10 +109,10 @@ export const VaultDistributionChart: React.FC<VaultDistributionChartProps> = ({
                 >
                   {hoveredItem.value}
                 </span>
-                <span className="text-[9px] font-semibold text-fg-secondary uppercase tracking-wider mt-0.5 truncate max-w-[68px]">
+                <span className="text-xs font-semibold text-fg-secondary uppercase tracking-wider mt-0.5 truncate max-w-[68px]">
                   {hoveredItem.name}
                 </span>
-                <span className="text-[9px] font-mono text-fg-muted tabular-nums">
+                <span className="text-xs font-mono text-fg-muted tabular-nums">
                   {hoveredItem.percentage}%
                 </span>
               </>
@@ -121,7 +121,7 @@ export const VaultDistributionChart: React.FC<VaultDistributionChartProps> = ({
                 <span className="font-display text-2xl font-semibold text-fg-primary leading-none tabular-nums">
                   {totalVaultItems}
                 </span>
-                <span className="text-[10px] font-semibold text-fg-secondary uppercase tracking-wider mt-0.5">
+                <span className="text-xs font-semibold text-fg-secondary uppercase tracking-wider mt-0.5">
                   ASSETS
                 </span>
               </>
@@ -146,7 +146,7 @@ export const VaultDistributionChart: React.FC<VaultDistributionChartProps> = ({
                 {item.name}
               </span>
             </div>
-            <span className="font-mono text-[11px] text-fg-primary tabular-nums shrink-0">
+            <span className="font-mono text-xs text-fg-primary tabular-nums shrink-0">
               {item.value} ({item.percentage}%)
             </span>
           </div>
@@ -154,8 +154,8 @@ export const VaultDistributionChart: React.FC<VaultDistributionChartProps> = ({
       </div>
 
       <footer className="flex items-center justify-between border-t border-default pt-2.5 gap-2">
-        <span className="font-mono text-[11px] text-fg-secondary">AES-GCM-256 · Client-side D1</span>
-        <span className="text-[11px] font-semibold text-primary">Zero-Knowledge</span>
+        <span className="font-mono text-xs text-fg-secondary">AES-GCM-256 · Client-side D1</span>
+        <span className="text-xs font-semibold text-primary">Zero-Knowledge</span>
       </footer>
     </article>
   );

@@ -1,5 +1,3 @@
-export * from './CreateDomainModal';
-export * from './CreateRecordModal';
-export * from './EditRecordModal';
-export * from './DeleteDomainModal';
-export * from './DeleteRecordModal';
+export { DeleteRecordModal } from './DeleteRecordModal';
+export { RecentChangesModal } from './RecentChangesModal';
+export { RecordModal, type RecordModalMode, type RecordModalPrefill } from './RecordModal';

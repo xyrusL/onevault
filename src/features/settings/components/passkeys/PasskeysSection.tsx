@@ -1,21 +1,33 @@
 import React, { useEffect, useState } from 'react';
 import {
+  CheckCircle,
+  CircleNotch,
   Fingerprint,
   Plus,
-  ShieldCheck,
-  CircleNotch,
   WarningCircle,
-  CheckCircle,
-  Key,
 } from '@phosphor-icons/react';
 import { passkeyService } from '../../services/passkey.service';
-import { GeneratePasskeyModal } from './GeneratePasskeyModal';
+import { AddPasskeyModal } from './AddPasskeyModal';
 import { PasskeyCardItem } from './PasskeyCardItem';
 import type { PasskeyItem } from '../../types/passkey.types';
 
-export const PasskeysSection: React.FC = () => {
-  const [passkeys, setPasskeys] = useState<PasskeyItem[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+interface PasskeysSectionProps {
+  externalAddTrigger?: number;
+  onPasskeysChange?: (items: PasskeyItem[]) => void;
+  embedded?: boolean;
+}
+
+export const PasskeysSection: React.FC<PasskeysSectionProps> = ({
+  externalAddTrigger = 0,
+  onPasskeysChange,
+  embedded = false,
+}) => {
+  const [passkeys, setPasskeys] = useState<PasskeyItem[]>(
+    () => passkeyService.getCachedPasskeys() ?? []
+  );
+  const [isLoading, setIsLoading] = useState(
+    () => passkeyService.getCachedPasskeys() === null
+  );
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -26,50 +38,83 @@ export const PasskeysSection: React.FC = () => {
     loadPasskeys();
   }, []);
 
+  useEffect(() => {
+    if (externalAddTrigger > 0 && isSupported) {
+      setIsModalOpen(true);
+    }
+  }, [externalAddTrigger, isSupported]);
+
   const loadPasskeys = async () => {
     try {
-      setIsLoading(true);
+      if (passkeyService.getCachedPasskeys() === null) {
+        setIsLoading(true);
+      }
       setErrorMsg(null);
       const items = await passkeyService.listPasskeys();
       setPasskeys(items);
+      onPasskeysChange?.(items);
     } catch (err: any) {
-      console.error('Failed to load passkeys:', err);
-      setErrorMsg(err.message || 'Failed to retrieve registered passkeys.');
+      setErrorMsg(err.message || 'Failed to load passkeys.');
     } finally {
       setIsLoading(false);
     }
   };
 
   const handleCreated = (newPasskey: PasskeyItem) => {
-    setPasskeys((prev) => [newPasskey, ...prev.filter((p) => p.id !== newPasskey.id)]);
-    setSuccessMsg(`Passkey "${newPasskey.name}" registered successfully.`);
-    setTimeout(() => setSuccessMsg(null), 5000);
+    setPasskeys((prev) => {
+      const next = [newPasskey, ...prev.filter((p) => p.id !== newPasskey.id)];
+      passkeyService.setCachedPasskeys(next);
+      onPasskeysChange?.(next);
+      return next;
+    });
+    setSuccessMsg(`Added passkey "${newPasskey.name}".`);
+    setTimeout(() => setSuccessMsg(null), 4000);
+  };
+
+  const handleRename = async (credentialId: string, newName: string) => {
+    const updated = await passkeyService.renamePasskey(credentialId, newName);
+    setPasskeys((prev) => {
+      const next = prev.map((p) => (p.id === credentialId ? updated : p));
+      passkeyService.setCachedPasskeys(next);
+      onPasskeysChange?.(next);
+      return next;
+    });
+    setSuccessMsg(`Renamed passkey to "${updated.name}".`);
+    setTimeout(() => setSuccessMsg(null), 3500);
   };
 
   const handleDelete = async (credentialId: string) => {
     try {
       await passkeyService.deletePasskey(credentialId);
-      setPasskeys((prev) => prev.filter((p) => p.id !== credentialId));
-      setSuccessMsg('Passkey access revoked successfully.');
-      setTimeout(() => setSuccessMsg(null), 4000);
+      setPasskeys((prev) => {
+        const next = prev.filter((p) => p.id !== credentialId);
+        passkeyService.setCachedPasskeys(next);
+        onPasskeysChange?.(next);
+        return next;
+      });
+      setSuccessMsg('Passkey revoked.');
+      setTimeout(() => setSuccessMsg(null), 3500);
     } catch (err: any) {
-      console.error('Failed to revoke passkey:', err);
-      setErrorMsg(err.message || 'Failed to revoke passkey access.');
+      setErrorMsg(err.message || 'Failed to revoke passkey.');
       throw err;
     }
   };
 
   return (
-    <div className="rounded-lg bg-surface-low border border-default p-5 sm:p-6 space-y-4">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-default pb-4">
+    <div
+      className={
+        embedded
+          ? 'px-3 py-2 space-y-2'
+          : 'rounded-lg bg-surface-low border border-default p-3 space-y-2'
+      }
+    >
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
-          <h3 className="font-display text-sm font-semibold text-fg-primary flex items-center gap-2">
-            <Fingerprint size={18} className="text-primary" weight="bold" />
-            <span>Passkeys &amp; Passwordless Sign-In</span>
+          <h3 className="text-xs font-semibold text-fg-primary flex items-center gap-2">
+            <span>Passkeys ({passkeys.length})</span>
           </h3>
-          <p className="font-mono text-xs text-fg-secondary mt-0.5">
-            Authenticate using Windows Hello, Face ID, Touch ID, or security keys.
+          <p className="text-[11px] text-fg-secondary mt-0.5">
+            Sign in with Windows Hello, Face ID, Touch ID, or a security key.
           </p>
         </div>
 
@@ -77,89 +122,64 @@ export const PasskeysSection: React.FC = () => {
           type="button"
           onClick={() => setIsModalOpen(true)}
           disabled={!isSupported}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-primary text-on-primary text-xs font-semibold hover:bg-primary-container transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed self-start sm:self-auto shrink-0"
+          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-primary text-on-primary text-[11px] font-semibold hover:bg-primary-container transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed self-start sm:self-auto shrink-0"
         >
-          <Plus size={14} weight="bold" />
-          <span>Generate Passkey</span>
+          <Plus size={12} weight="bold" />
+          <span>Add a passkey</span>
         </button>
       </div>
 
-      {/* Browser Support Warning */}
       {!isSupported && (
-        <div className="flex items-start gap-2.5 rounded-md bg-on-tertiary/40 border border-tertiary/30 p-3.5 text-xs text-tertiary font-mono">
-          <WarningCircle size={17} weight="fill" className="shrink-0 mt-0.5" />
-          <div>
-            WebAuthn is not supported in this browser environment. Please use an HTTPS connection
-            and a modern browser (Chrome, Safari, Edge, Firefox).
-          </div>
+        <div className="flex items-start gap-2 rounded-md bg-on-tertiary/40 border border-tertiary/30 p-3 text-xs text-tertiary">
+          <WarningCircle size={15} weight="fill" className="shrink-0 mt-0.5" />
+          <span>
+            WebAuthn passkeys are unavailable in this browser context (HTTPS and a modern browser are required).
+          </span>
         </div>
       )}
 
-      {/* Error Message */}
       {errorMsg && (
-        <div className="flex items-start gap-2.5 rounded-md bg-error-container/40 border border-error/30 p-3.5 text-xs text-error font-mono">
-          <WarningCircle size={17} weight="fill" className="shrink-0 mt-0.5" />
-          <div className="flex-1">{errorMsg}</div>
+        <div className="flex items-start gap-2 rounded-md bg-error-container/40 border border-error/30 p-3 text-xs text-error">
+          <WarningCircle size={15} weight="fill" className="shrink-0 mt-0.5" />
+          <span>{errorMsg}</span>
         </div>
       )}
 
-      {/* Success Message */}
       {successMsg && (
-        <div className="flex items-start gap-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 p-3.5 text-xs text-emerald-600 dark:text-emerald-400 font-mono">
-          <CheckCircle size={17} weight="fill" className="shrink-0 mt-0.5" />
-          <div className="flex-1">{successMsg}</div>
+        <div className="flex items-start gap-2 rounded-md bg-on-primary/40 border border-primary/30 p-3 text-xs text-primary">
+          <CheckCircle size={15} weight="fill" className="shrink-0 mt-0.5" />
+          <span>{successMsg}</span>
         </div>
       )}
 
-      {/* Passkey List / Empty State */}
       {isLoading ? (
-        <div className="flex items-center justify-center py-8 text-fg-secondary text-xs font-mono gap-2">
-          <CircleNotch size={16} className="animate-spin text-accent" />
-          <span>Loading registered passkeys...</span>
+        <div className="flex items-center justify-center py-5 text-fg-muted text-xs font-mono gap-2">
+          <CircleNotch size={15} className="animate-spin text-primary" />
+          <span>Loading passkeys...</span>
         </div>
       ) : passkeys.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-default p-6 text-center space-y-3 bg-surface/50">
-          <div className="flex h-11 w-11 mx-auto items-center justify-center rounded-xl bg-accent-muted border border-accent/20 text-accent">
-            <Key size={22} weight="duotone" />
-          </div>
-          <div className="max-w-md mx-auto space-y-1">
-            <h4 className="font-display text-sm font-semibold text-fg-primary">
-              No Passkeys Configured Yet
-            </h4>
-            <p className="font-mono text-xs text-fg-secondary">
-              Generate a passkey to enable 1-click biometric sign-in from your laptop, mobile phone, or hardware security key without typing your master password.
-            </p>
-          </div>
-          <div className="pt-2">
-            <button
-              type="button"
-              onClick={() => setIsModalOpen(true)}
-              disabled={!isSupported}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-elevated hover:bg-surface border border-default text-xs font-semibold text-fg-primary transition-colors cursor-pointer"
-            >
-              <Fingerprint size={15} weight="bold" className="text-accent" />
-              <span>Generate Your First Passkey</span>
-            </button>
+        <div className="rounded-md border border-dashed border-default p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-surface-lowest">
+          <div className="flex items-center gap-2.5">
+            <Fingerprint size={18} className="text-fg-muted shrink-0" />
+            <span className="text-xs text-fg-secondary">
+              No passkeys added yet. Add one for faster, phishing-resistant sign-in.
+            </span>
           </div>
         </div>
       ) : (
-        <div className="space-y-2.5">
+        <div className="space-y-2">
           {passkeys.map((passkey) => (
-            <PasskeyCardItem key={passkey.id} passkey={passkey} onDelete={handleDelete} />
+            <PasskeyCardItem
+              key={passkey.id}
+              passkey={passkey}
+              onRename={handleRename}
+              onDelete={handleDelete}
+            />
           ))}
         </div>
       )}
 
-      {/* Footer / Tip */}
-      <div className="flex items-center gap-2 pt-2 text-[11px] font-mono text-fg-muted border-t border-subtle">
-        <ShieldCheck size={14} className="text-emerald-500 shrink-0" weight="fill" />
-        <span>
-          Passkeys use FIDO2 public-key cryptography. You can revoke device access anytime.
-        </span>
-      </div>
-
-      {/* Generate Passkey Modal */}
-      <GeneratePasskeyModal
+      <AddPasskeyModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         onSuccess={handleCreated}

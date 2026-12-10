@@ -18,18 +18,18 @@
   --font-family-display: 'Google Sans Flex', 'Google Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
   --font-family-mono: 'Roboto Mono', monospace;
 
-  /* Compact Portal Font Scale by Default (Auto-adjusts with viewport) */
-  --font-scale: 0.86;
+  /* Automatic Portal Font Scale (Fluidly adapts via root rem + viewport) */
+  --font-scale: 1;
 
-  /* Compact Portal Font Sizes */
-  --font-size-xs: calc(0.72rem * var(--font-scale));     /* ~10px */
-  --font-size-sm: calc(0.78rem * var(--font-scale));     /* ~11px */
-  --font-size-base: calc(0.84rem * var(--font-scale));   /* ~11.8px */
-  --font-size-md: calc(0.9rem * var(--font-scale));      /* ~12.6px */
-  --font-size-lg: calc(1rem * var(--font-scale));        /* ~14px */
-  --font-size-xl: calc(1.14rem * var(--font-scale));     /* ~16px */
-  --font-size-2xl: calc(1.28rem * var(--font-scale));    /* ~18px */
-  --font-size-3xl: calc(1.5rem * var(--font-scale));     /* ~21px */
+  /* Scalable Portal Font Sizes */
+  --font-size-xs: calc(0.75rem * var(--font-scale));     /* 12px at 16px root */
+  --font-size-sm: calc(0.8125rem * var(--font-scale));   /* 13px */
+  --font-size-base: calc(0.875rem * var(--font-scale));  /* 14px */
+  --font-size-md: calc(0.9375rem * var(--font-scale));   /* 15px */
+  --font-size-lg: calc(1.0625rem * var(--font-scale));   /* 17px */
+  --font-size-xl: calc(1.25rem * var(--font-scale));     /* 20px */
+  --font-size-2xl: calc(1.5rem * var(--font-scale));     /* 24px */
+  --font-size-3xl: calc(1.875rem * var(--font-scale));   /* 30px */
 
   /* Border Radius Tokens (Precision Security Console Geometry) */
   --radius-sm: 4px;
@@ -37,6 +37,10 @@
   --radius-lg: 8px;
   --radius-xl: 12px;
   --radius-2xl: 14px;
+
+  /* Centralized Main Content Container Inset (Minimum uniform gap: top, right, bottom, left) */
+  --portal-content-gap: 0.5rem;
+  --portal-content-mobile-bottom: 4rem;
 
   /* Crisp Motion Tokens */
   --ease-smooth: cubic-bezier(0.2, 0, 0, 1);
@@ -108,7 +112,7 @@
     0 0 0 1px rgba(20, 27, 23, 0.05);
 
   /* Centralized Modal Theme Tokens (Light) */
-  --modal-backdrop: rgba(15, 23, 19, 0.45);
+  --modal-backdrop: rgba(15, 23, 19, 0.68);
   --modal-bg: var(--surface-low);
   --modal-header-bg: var(--surface-low);
   --modal-footer-bg: var(--surface-lowest);
@@ -116,52 +120,39 @@
   --modal-well-bg: var(--surface-lowest);
   --modal-border: var(--border-default);
   --modal-radius: var(--radius-xl);
+
+  /* Glass Drawer / Sheet Tokens (Light) */
+  --glass-panel-bg: rgba(255, 255, 255, 0.98);
+  --glass-panel-card-bg: rgba(241, 245, 242, 0.94);
+  --glass-panel-border: rgba(20, 27, 23, 0.12);
 }
 
 /* ----------------------------------------------------------------------------
  * SCREEN-AWARE ROOT SCALING & DENSITY PRESETS
  * ----------------------------------------------------------------------------
  * Adjusts root `rem` base fluidly by viewport width so typography, spacing,
- * and component proportions auto-adapt from compact laptops to 4K monitors.
+ * and component proportions auto-adapt from mobile & laptops to 2K/4K monitors.
  * ---------------------------------------------------------------------------- */
 html {
-  font-size: clamp(12.5px, 0.3vw + 9.5px, 15px);
+  font-size: 16px;
 }
 
-@media (max-width: 767px) {
+@media (min-width: 768px) {
   html {
-    font-size: 16px;
+    font-size: clamp(14.5px, 0.25vw + 11.5px, 19px);
   }
 }
 
 [data-scale="compact"] {
-  --font-scale: 0.82;
-}
-
-@media (max-width: 1366px) {
-  [data-scale="compact"] {
-    --font-scale: 0.78;
-  }
-}
-
-@media (max-width: 767px) {
-  [data-scale="compact"] {
-    --font-scale: 0.92;
-  }
-}
-
-@media (min-width: 1680px) {
-  [data-scale="compact"] {
-    --font-scale: 0.86;
-  }
-}
-
-[data-scale="default"] {
   --font-scale: 0.94;
 }
 
+[data-scale="default"] {
+  --font-scale: 1;
+}
+
 [data-scale="comfortable"] {
-  --font-scale: 1.02;
+  --font-scale: 1.08;
 }
 
 /* ----------------------------------------------------------------------------
@@ -182,8 +173,8 @@ html {
 
   --fg-primary: #E1E3E1;
   --fg-secondary: #BBCAC0;
-  --fg-muted: #85948B;
-  --fg-placeholder: #64736A;
+  --fg-muted: #9AA9A0;
+  --fg-placeholder: #78887E;
 
   --border-subtle: rgba(60, 74, 66, 0.55);
   --border-default: #3C4A42;
@@ -225,7 +216,7 @@ html {
     0 0 0 1px rgba(60, 74, 66, 0.4);
 
   /* Centralized Modal Theme Tokens (Dark) */
-  --modal-backdrop: rgba(0, 0, 0, 0.65);
+  --modal-backdrop: rgba(0, 0, 0, 0.82);
   --modal-bg: var(--surface-low);
   --modal-header-bg: var(--surface-low);
   --modal-footer-bg: var(--surface-lowest);
@@ -233,6 +224,11 @@ html {
   --modal-well-bg: var(--surface-lowest);
   --modal-border: var(--border-default);
   --modal-radius: var(--radius-xl);
+
+  /* Glass Drawer / Sheet Tokens (Dark) */
+  --glass-panel-bg: rgba(14, 18, 17, 0.97);
+  --glass-panel-card-bg: rgba(29, 32, 31, 0.94);
+  --glass-panel-border: rgba(255, 255, 255, 0.11);
 }
 
 /* ----------------------------------------------------------------------------
@@ -408,6 +404,52 @@ button:active:not(:disabled) {
   transform-origin: top center;
 }
 
+/* Firewall Event Detail Drawer (desktop slide-in right, mobile bottom sheet) */
+@keyframes ovDrawerBackdropFade {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes ovDrawerSlideUp {
+  0% {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ovDrawerSlideRight {
+  0% {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.ov-fw-backdrop {
+  animation: ovDrawerBackdropFade 180ms var(--ease-smooth) forwards;
+}
+
+.ov-fw-drawer {
+  animation: ovDrawerSlideUp 200ms var(--ease-smooth) forwards;
+}
+
+@media (min-width: 768px) {
+  .ov-fw-drawer {
+    animation: ovDrawerSlideRight 200ms var(--ease-smooth) forwards;
+  }
+}
+
 /* Subtle custom scrollbars for portal lists and dropdown menus */
 ::-webkit-scrollbar {
   width: 6px;
@@ -462,6 +504,18 @@ button:active:not(:disabled) {
 /* Mobile Safe Area & App-like Touch Enhancements */
 .safe-area-pb {
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+/* Centralized portal main content spacing — applies automatically to all menus/views */
+.portal-content-shell {
+  padding: var(--portal-content-gap);
+  padding-bottom: calc(var(--portal-content-mobile-bottom) + var(--portal-content-gap));
+}
+
+@media (min-width: 768px) {
+  .portal-content-shell {
+    padding-bottom: var(--portal-content-gap);
+  }
 }
 
 @media (max-width: 768px) {

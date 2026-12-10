@@ -174,14 +174,14 @@ export const NoteChartInsertModal: React.FC<NoteChartInsertModalProps> = ({
     >
       <form onSubmit={handleInsert} className="space-y-3.5 text-xs font-sans">
         {error && (
-          <div className="p-2 rounded-lg bg-danger/10 border border-danger/25 text-danger text-[11px] font-medium">
+          <div className="p-2 rounded-lg bg-danger/10 border border-danger/25 text-danger text-xs font-medium">
             {error}
           </div>
         )}
 
         {/* Chart Type Selector */}
         <div className="space-y-1">
-          <label className="text-[11px] font-mono font-semibold uppercase text-fg-secondary">
+          <label className="text-xs font-mono font-semibold uppercase text-fg-secondary">
             Chart Type
           </label>
           <div className="grid grid-cols-3 gap-2">
@@ -228,7 +228,7 @@ export const NoteChartInsertModal: React.FC<NoteChartInsertModalProps> = ({
 
         {/* Chart Title */}
         <div className="space-y-1">
-          <label className="text-[11px] font-mono font-semibold uppercase text-fg-secondary">
+          <label className="text-xs font-mono font-semibold uppercase text-fg-secondary">
             Chart Title
           </label>
           <input
@@ -242,7 +242,7 @@ export const NoteChartInsertModal: React.FC<NoteChartInsertModalProps> = ({
 
         {/* Quick Sample Presets */}
         <div className="space-y-1.5">
-          <div className="flex items-center gap-1 text-[10px] font-mono uppercase text-fg-muted">
+          <div className="flex items-center gap-1 text-xs font-mono uppercase text-fg-muted">
             <Lightning size={12} className="text-amber-400" />
             <span>Quick Presets</span>
           </div>
@@ -268,13 +268,13 @@ export const NoteChartInsertModal: React.FC<NoteChartInsertModalProps> = ({
         {/* Data Rows Builder */}
         <div className="space-y-2 pt-1 border-t border-subtle">
           <div className="flex items-center justify-between">
-            <label className="text-[11px] font-mono font-semibold uppercase text-fg-secondary">
+            <label className="text-xs font-mono font-semibold uppercase text-fg-secondary">
               Data Categories ({items.length})
             </label>
             <button
               type="button"
               onClick={handleAddItem}
-              className="inline-flex items-center gap-1 text-[11px] font-mono text-accent hover:underline cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs font-mono text-accent hover:underline cursor-pointer"
             >
               <Plus size={11} weight="bold" />
               <span>Add Category</span>

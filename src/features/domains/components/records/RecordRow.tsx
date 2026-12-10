@@ -1,276 +1,325 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
-  BookOpenText,
+  ArrowRight,
   Check,
-  CloudCheck,
-  CloudSlash,
   Copy,
-  Lock,
+  DotsThree,
+  Eye,
   PencilSimple,
   Trash,
 } from '@phosphor-icons/react';
-import type { DnsRecordType, DomainRecordItem } from '../../types/domains.types';
+import type { DomainRecordItem } from '../../types/domains.types';
+import {
+  formatTtl,
+  isCloudflareProxyPlaceholder,
+  ManagedBadge,
+  RecordTypeBadge,
+} from '../shared/HudPrimitives';
 
 interface RecordRowProps {
   record: DomainRecordItem;
-  showDomainBadge?: boolean;
-  onEdit: (record: DomainRecordItem) => void;
+  isChildRow?: boolean;
+  isSelected: boolean;
+  hasAnySelection: boolean;
+  onToggleSelect: (recordId: string) => void;
+  onOpenModal: (record: DomainRecordItem) => void;
+  onToggleProxy: (record: DomainRecordItem) => void;
+  onDuplicate: (record: DomainRecordItem) => void;
   onDelete: (record: DomainRecordItem) => void;
-}
-
-export const TYPE_COLORS: Partial<Record<DnsRecordType, string>> = {
-  A: 'bg-on-secondary text-secondary border-secondary/35',
-  AAAA: 'bg-on-secondary text-secondary border-secondary/35',
-  CNAME: 'bg-on-tertiary text-tertiary border-tertiary/35',
-  TXT: 'bg-on-tertiary text-tertiary border-tertiary/35',
-  MX: 'bg-on-primary text-primary border-primary/35',
-  NS: 'bg-surface-container text-fg-secondary border-default',
-  SRV: 'bg-error-container/60 text-error border-error/35',
-  CAA: 'bg-on-primary text-primary border-primary/35',
-  HTTPS: 'bg-on-secondary text-secondary border-secondary/35',
-  PTR: 'bg-on-secondary text-secondary border-secondary/35',
-  DNSKEY: 'bg-on-tertiary text-tertiary border-tertiary/35',
-  DS: 'bg-on-tertiary text-tertiary border-tertiary/35',
-  CERT: 'bg-surface-container text-fg-secondary border-default',
-  URI: 'bg-on-primary text-primary border-primary/35',
-};
-
-export function getTxtCategoryBadge(name: string, content: string) {
-  const lowerName = name.toLowerCase();
-  const lowerContent = content.toLowerCase();
-  if (lowerContent.includes('v=spf1')) {
-    return { label: 'SPF', color: 'bg-on-primary text-primary border-primary/35' };
-  }
-  if (lowerName.includes('_dmarc')) {
-    return { label: 'DMARC', color: 'bg-on-tertiary text-tertiary border-tertiary/35' };
-  }
-  if (lowerName.includes('domainkey') || lowerContent.includes('v=dkim1')) {
-    return { label: 'DKIM', color: 'bg-on-secondary text-secondary border-secondary/35' };
-  }
-  if (lowerContent.includes('verify') || lowerContent.includes('verification') || lowerName.includes('verify')) {
-    return { label: 'VERIFY', color: 'bg-on-secondary text-secondary border-secondary/35' };
-  }
-  return null;
+  onCopyValue: (value: string) => void;
+  onFocusRow?: (record: DomainRecordItem) => void;
 }
 
 export const RecordRow: React.FC<RecordRowProps> = ({
   record,
-  showDomainBadge = false,
-  onEdit,
+  isChildRow = false,
+  isSelected,
+  hasAnySelection,
+  onToggleSelect,
+  onOpenModal,
+  onToggleProxy,
+  onDuplicate,
   onDelete,
+  onCopyValue,
+  onFocusRow,
 }) => {
-  const [copiedValue, setCopiedValue] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
 
-  const handleCopy = (text: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedValue(true);
-    setTimeout(() => setCopiedValue(false), 2000);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDocClick = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, [menuOpen]);
+
+  const isApex =
+    record.subdomain === '@' ||
+    record.name.toLowerCase() === record.domainName.toLowerCase();
+  const isLocked = Boolean(record.locked);
+  const isPlaceholder = isCloudflareProxyPlaceholder(record);
+  const displayValue = isPlaceholder ? 'Hidden by Cloudflare proxy' : record.content;
+  const isCname = record.type.toUpperCase() === 'CNAME';
+  const isMx = record.type.toUpperCase() === 'MX';
+  const canProxy = ['A', 'AAAA', 'CNAME'].includes(record.type.toUpperCase());
+
+  const handleCopy = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    onCopyValue(record.content);
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1500);
   };
 
-  const isProxyEligible = ['A', 'AAAA', 'CNAME'].includes(record.type);
-  const isApex = record.subdomain === '@' || record.name === record.domainName;
-  const txtBadge = record.type === 'TXT' ? getTxtCategoryBadge(record.name, record.content) : null;
-
   return (
-    <tr data-record-row className="group border-b border-default hover:bg-surface-container/60 transition-colors">
-      {/* 1. Host / Subdomain */}
-      <td className="px-4 py-2 align-middle">
-        <div className="flex items-center gap-2">
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="font-mono text-xs font-semibold text-fg-primary truncate select-all">
-                {record.name}
-              </span>
-
-              {showDomainBadge && (
-                <span
-                  title={`Belongs to domain: ${record.domainName}`}
-                  className="rounded px-1.5 py-0.2 text-[9px] font-mono font-bold bg-accent/15 text-accent border border-accent/25"
-                >
-                  {record.domainName}
-                </span>
-              )}
-
-              {isApex ? (
-                <span className="rounded-sm px-1.5 py-0.2 text-[9px] font-bold uppercase tracking-wider bg-surface-container text-fg-muted border border-default">
-                  Root Apex
-                </span>
-              ) : (
-                <span className="rounded-sm px-1.5 py-0.2 text-[9px] font-semibold bg-on-secondary text-secondary border border-secondary/35">
-                  {record.subdomain}
-                </span>
-              )}
-
-              {txtBadge && (
-                <span
-                  className={`rounded-sm px-1.5 py-0.2 text-[9px] font-bold uppercase tracking-wider border ${txtBadge.color}`}
-                >
-                  {txtBadge.label}
-                </span>
-              )}
-
-              {record.locked && (
-                <span
-                  title="Generated & managed automatically by Cloudflare (Locked to prevent service disruption)"
-                  className="inline-flex items-center gap-1 rounded-sm px-1.5 py-0.2 text-[9px] font-bold uppercase tracking-wider bg-on-tertiary text-tertiary border border-tertiary/35"
-                >
-                  <Lock size={10} weight="fill" />
-                  <span>Cloudflare Locked</span>
-                </span>
-              )}
-            </div>
-
-            {record.comment && (
-              <p className="mt-0.5 text-[11px] text-fg-muted truncate max-w-xs">
-                {record.comment}
-              </p>
-            )}
-          </div>
-        </div>
-      </td>
-
-      {/* 2. Type Badge */}
-      <td className="px-4 py-3 align-middle whitespace-nowrap">
+    <tr
+      data-record-row
+      tabIndex={0}
+      onFocus={() => onFocusRow?.(record)}
+      onMouseEnter={() => onFocusRow?.(record)}
+      onClick={() => onOpenModal(record)}
+      className={`group h-11 border-b border-[var(--dom-border-subtle)] border-l-2 transition-colors duration-120 cursor-pointer outline-hidden ${
+        isSelected
+          ? 'bg-[var(--dom-hover)] border-l-[var(--dom-accent)]'
+          : isChildRow
+            ? 'bg-[var(--dom-panel)] border-l-transparent hover:bg-[var(--dom-hover)] hover:border-l-[var(--dom-accent)] focus:border-l-[var(--dom-accent)]'
+            : 'border-l-transparent hover:bg-[var(--dom-hover)] hover:border-l-[var(--dom-accent)] focus:border-l-[var(--dom-accent)]'
+      }`}
+    >
+      {/* Checkbox (consistent on both editable and managed rows) */}
+      <td
+        className="w-9 pl-3 pr-1 py-2 align-middle"
+        onClick={(e) => e.stopPropagation()}
+      >
         <span
-          className={`inline-flex items-center rounded-md px-2 py-0.5 font-mono text-[11px] font-bold border ${
-            TYPE_COLORS[record.type] || 'bg-elevated text-fg-secondary border-default'
+          className={`inline-flex items-center justify-center transition-opacity ${
+            isSelected || hasAnySelection
+              ? 'opacity-100'
+              : 'opacity-0 group-hover:opacity-100 focus-within:opacity-100'
           }`}
         >
-          {record.type}
+          <input
+            type="checkbox"
+            checked={isSelected}
+            disabled={isLocked}
+            title={isLocked ? 'Managed by Cloudflare. Read only.' : undefined}
+            onChange={() => onToggleSelect(record.id)}
+            aria-label={`Select ${record.name} ${record.type}`}
+            className="h-3.5 w-3.5 rounded-sm border-[var(--dom-border)] bg-[var(--dom-control)] accent-[var(--dom-accent)] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+          />
         </span>
       </td>
 
-      {/* 3. Formatted Value / Destination Column */}
-      <td className="px-4 py-2 align-middle">
-        <div className="flex items-center gap-2 max-w-md">
-          {/* Custom Tailored Formatting based on Record Type */}
-          {record.type === 'MX' ? (
-            <div className="flex items-center gap-1.5 min-w-0 truncate">
-              <span className="rounded bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.2 font-mono text-[10px] font-bold text-emerald-400 shrink-0">
-                Priority {record.priority ?? 10}
-              </span>
-              <span className="font-mono text-xs text-fg-secondary truncate select-all">
-                {record.content}
-              </span>
-            </div>
-          ) : record.type === 'CNAME' ? (
-            <div className="flex items-center gap-1 min-w-0 truncate">
-              <span className="text-fg-muted text-[11px]">➔</span>
-              <span className="font-mono text-xs font-semibold text-purple-400 truncate select-all">
-                {record.content}
-              </span>
-            </div>
-          ) : record.type === 'NS' ? (
-            <div className="flex items-center gap-1 min-w-0 truncate">
-              <span className="rounded bg-indigo-500/10 border border-indigo-500/20 px-1.5 py-0.2 font-mono text-[10px] text-indigo-400 shrink-0">
-                NS
-              </span>
-              <span className="font-mono text-xs text-fg-secondary truncate select-all">
-                {record.content}
-              </span>
-            </div>
-          ) : record.type === 'SRV' ? (
-            <div className="flex items-center gap-1 min-w-0 truncate">
-              <span className="rounded bg-rose-500/10 border border-rose-500/20 px-1.5 py-0.2 font-mono text-[10px] text-rose-400 shrink-0">
-                SRV
-              </span>
-              <span className="font-mono text-xs text-fg-secondary truncate select-all">
-                {record.content}
-              </span>
-            </div>
-          ) : (
-            <span className="font-mono text-xs text-fg-secondary truncate select-all">
-              {record.content.replace(/^"|"$/g, '')}
-            </span>
+      {/* Type (Cloudflare column 1) */}
+      <td className={`py-2 align-middle w-20 ${isChildRow ? 'pl-5 pr-2' : 'px-3'}`}>
+        <div className="flex items-center">
+          {isChildRow && (
+            <span
+              aria-hidden="true"
+              className="inline-block w-2 h-2.5 -mt-1 mr-1.5 border-l border-b border-[var(--dom-border)] rounded-bl-[2px] shrink-0"
+            />
           )}
-
-          <button
-            type="button"
-            onClick={() => handleCopy(record.content.replace(/^"|"$/g, ''))}
-            title="Copy value"
-            className="rounded p-1 text-fg-muted hover:text-fg-primary hover:bg-elevated transition-colors cursor-pointer shrink-0"
-          >
-            {copiedValue ? (
-              <Check size={12} weight="bold" className="text-emerald-400" />
-            ) : (
-              <Copy size={12} weight="bold" />
-            )}
-          </button>
+          <RecordTypeBadge type={record.type} />
         </div>
       </td>
 
-      {/* 4. Proxy Status */}
-      <td className="px-4 py-3 align-middle whitespace-nowrap">
-        {isProxyEligible ? (
-          record.proxied ? (
-            <span
-              title="Cloudflare CDN & DDoS Protection Active"
-              className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-400 border border-amber-500/20"
-            >
-              <CloudCheck size={13} weight="fill" className="text-amber-400 shrink-0" />
-              <span>Proxied</span>
-            </span>
+      {/* Name (Cloudflare column 2) */}
+      <td className="px-3 py-2 align-middle max-w-[240px]">
+        <div className={`flex items-center gap-1.5 min-w-0 ${isChildRow ? 'pl-4' : ''}`}>
+          {isApex ? (
+            <>
+              <span className="font-mono text-xs font-medium text-[var(--dom-text-primary)] truncate">
+                {record.domainName}
+              </span>
+              <span className="rounded-sm bg-[var(--dom-control)] px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[var(--dom-text-secondary)] shrink-0">
+                Root
+              </span>
+            </>
           ) : (
-            <span
-              title="Direct DNS Resolution Only"
-              className="inline-flex items-center gap-1 rounded-full bg-elevated px-2 py-0.5 text-[11px] font-medium text-fg-muted border border-subtle"
-            >
-              <CloudSlash size={13} weight="duotone" className="shrink-0" />
-              <span>DNS Only</span>
+            <span className="font-mono text-xs truncate">
+              <strong className="font-semibold text-[var(--dom-text-primary)]">
+                {record.subdomain}
+              </strong>
+              <span className="text-[var(--dom-text-secondary)]">.{record.domainName}</span>
             </span>
-          )
+          )}
+        </div>
+      </td>
+
+      {/* Content (Cloudflare column 3) */}
+      <td className="px-3 py-2 align-middle max-w-[340px]">
+        <div className="flex items-center gap-1.5 min-w-0">
+          {isMx && record.priority !== undefined && (
+            <span className="rounded-sm bg-[var(--dom-control)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--dom-text-primary)] shrink-0 tabular-nums">
+              P{record.priority}
+            </span>
+          )}
+          {isCname && (
+            <ArrowRight size={12} weight="bold" className="text-[var(--dom-text-secondary)] shrink-0" />
+          )}
+          <span
+            title={record.content}
+            className={`font-mono text-xs truncate ${
+              isPlaceholder
+                ? 'text-[var(--dom-text-secondary)] italic'
+                : 'text-[var(--dom-text-primary)]'
+            }`}
+          >
+            {displayValue}
+          </span>
+          {!isPlaceholder && (
+            <button
+              type="button"
+              onClick={handleCopy}
+              aria-label={`Copy content for ${record.name}`}
+              title="Copy content"
+              className="opacity-0 group-hover:opacity-100 focus:opacity-100 p-1 rounded-sm text-[var(--dom-text-secondary)] hover:text-[var(--dom-text-primary)] hover:bg-[var(--dom-control-hover)] transition-opacity cursor-pointer shrink-0"
+            >
+              {copied ? (
+                <Check size={12} weight="bold" style={{ color: 'var(--dom-status-good)' }} />
+              ) : (
+                <Copy size={12} />
+              )}
+            </button>
+          )}
+        </div>
+      </td>
+
+      {/* Proxy status (Cloudflare column 4) */}
+      <td
+        className="px-3 py-2 align-middle w-32"
+        onClick={(e) => {
+          if (canProxy && !isLocked) {
+            e.stopPropagation();
+          }
+        }}
+      >
+        {canProxy && !isLocked ? (
+          <button
+            type="button"
+            onClick={() => onToggleProxy(record)}
+            title={
+              record.proxied
+                ? 'Traffic goes through Cloudflare. Your origin IP is hidden.'
+                : 'Traffic goes directly to the target.'
+            }
+            className="inline-flex items-center gap-1.5 rounded-sm px-1.5 py-0.5 -ml-1.5 text-xs text-[var(--dom-text-primary)] hover:bg-[var(--dom-control-hover)] transition-colors duration-120 whitespace-nowrap cursor-pointer"
+          >
+            <span
+              aria-hidden="true"
+              className="h-2 w-2 rounded-full shrink-0"
+              style={{
+                backgroundColor: record.proxied
+                  ? 'var(--dom-proxied)'
+                  : 'var(--dom-dns-only)',
+              }}
+            />
+            <span>{record.proxied ? 'Proxied' : 'DNS only'}</span>
+          </button>
         ) : (
-          <span className="text-[11px] text-fg-muted font-mono">DNS Only</span>
+          <span
+            title={
+              record.proxied
+                ? 'Traffic goes through Cloudflare. Your origin IP is hidden.'
+                : 'Traffic goes directly to the target.'
+            }
+            className="inline-flex items-center gap-1.5 text-xs text-[var(--dom-text-secondary)] whitespace-nowrap"
+          >
+            <span
+              aria-hidden="true"
+              className="h-2 w-2 rounded-full shrink-0"
+              style={{
+                backgroundColor: record.proxied
+                  ? 'var(--dom-proxied)'
+                  : 'var(--dom-dns-only)',
+              }}
+            />
+            <span>{record.proxied ? 'Proxied' : 'DNS only'}</span>
+          </span>
         )}
       </td>
 
-      {/* 5. TTL */}
-      <td className="px-4 py-3 align-middle whitespace-nowrap">
-        <span className="font-mono text-xs text-fg-muted">
-          {record.ttl === 1 ? 'Auto' : `${record.ttl}s`}
-        </span>
+      {/* TTL (Cloudflare column 5) */}
+      <td className="px-3 py-2 align-middle w-20 font-mono text-xs text-[var(--dom-text-secondary)] whitespace-nowrap">
+        {formatTtl(record.ttl)}
       </td>
 
-      {/* 6. Actions */}
-      <td className="px-4 py-3 align-middle whitespace-nowrap text-right">
-        <div className="flex items-center justify-end gap-1">
-          {record.locked ? (
-            <button
-              type="button"
-              onClick={() => onEdit(record)}
-              title="Read-only record details (Locked by Cloudflare)"
-              className="rounded-md p-1.5 text-sky-400 hover:text-sky-300 hover:bg-sky-500/10 transition-colors cursor-pointer"
+      {/* Actions (Cloudflare column 6) */}
+      <td
+        className="px-3 py-2 align-middle text-right w-36"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="inline-flex items-center justify-end gap-1.5 relative" ref={menuRef}>
+          {isLocked && <ManagedBadge reason={record.lockReason} />}
+
+          <button
+            type="button"
+            onClick={() => onOpenModal(record)}
+            aria-label={isLocked ? `View ${record.name}` : `Edit ${record.name}`}
+            title={isLocked ? 'View' : 'Edit'}
+            className="p-1.5 rounded-sm text-[var(--dom-text-secondary)] hover:text-[var(--dom-text-primary)] hover:bg-[var(--dom-control-hover)] transition-colors duration-120 cursor-pointer"
+          >
+            {isLocked ? <Eye size={14} weight="regular" /> : <PencilSimple size={14} weight="regular" />}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setMenuOpen((prev) => !prev)}
+            aria-label={`More actions for ${record.name}`}
+            aria-expanded={menuOpen}
+            className="p-1.5 rounded-sm text-[var(--dom-text-secondary)] hover:text-[var(--dom-text-primary)] hover:bg-[var(--dom-control-hover)] transition-colors duration-120 cursor-pointer"
+          >
+            <DotsThree size={15} weight="bold" />
+          </button>
+
+          {menuOpen && (
+            <div
+              role="menu"
+              className="absolute right-0 top-8 z-30 w-36 rounded-sm border border-[var(--dom-border)] bg-[var(--dom-panel)] py-1 text-left"
             >
-              <BookOpenText size={14} weight="duotone" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => onEdit(record)}
-              title="Edit record"
-              className="rounded-md p-1.5 text-fg-muted hover:text-fg-primary hover:bg-elevated transition-colors cursor-pointer"
-            >
-              <PencilSimple size={14} weight="bold" />
-            </button>
-          )}
-          {record.locked ? (
-            <button
-              type="button"
-              disabled
-              title="Locked: Generated automatically by Cloudflare. Deletion is blocked to prevent breaking email, SSL, or routing services."
-              className="rounded-md p-1.5 text-amber-400/80 bg-amber-500/10 border border-amber-500/20 cursor-not-allowed opacity-80"
-            >
-              <Lock size={14} weight="fill" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => onDelete(record)}
-              title="Delete record"
-              className="rounded-md p-1.5 text-fg-muted hover:text-danger hover:bg-danger/10 transition-colors cursor-pointer"
-            >
-              <Trash size={14} weight="bold" />
-            </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onCopyValue(record.content);
+                }}
+                className="flex w-full items-center gap-2 px-3 py-1.5 text-xs text-[var(--dom-text-primary)] hover:bg-[var(--dom-control-hover)] cursor-pointer"
+              >
+                <Copy size={13} />
+                <span>Copy value</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onDuplicate(record);
+                }}
+                className="flex w-full items-center gap-2 px-3 py-1.5 text-xs text-[var(--dom-text-primary)] hover:bg-[var(--dom-control-hover)] cursor-pointer"
+              >
+                <PencilSimple size={13} />
+                <span>Duplicate</span>
+              </button>
+              {!isLocked && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onDelete(record);
+                  }}
+                  className="flex w-full items-center gap-2 px-3 py-1.5 text-xs text-[var(--dom-status-missing)] hover:bg-[var(--dom-status-missing)] hover:text-[var(--dom-text-primary)] transition-colors duration-120 cursor-pointer"
+                >
+                  <Trash size={13} />
+                  <span>Delete</span>
+                </button>
+              )}
+            </div>
           )}
         </div>
       </td>

@@ -213,7 +213,7 @@ export const NoteEditorModalContent: React.FC<NoteEditorModalContentProps> = ({
         <div className="flex items-center gap-2.5 flex-wrap">
           {/* Color Swatches (Google Keep style) */}
           <div className="flex items-center gap-1.5 bg-surface border border-default rounded-lg px-2 py-1 shadow-2xs">
-            <span className="text-[10px] font-semibold text-fg-muted mr-0.5">
+            <span className="text-xs font-semibold text-fg-muted mr-0.5">
               Color:
             </span>
             {colorKeys.map((c) => {
@@ -463,7 +463,7 @@ export const NoteEditorModalContent: React.FC<NoteEditorModalContentProps> = ({
 
       {/* Tags Input */}
       <div className="space-y-1">
-        <label className="text-[11px] font-semibold text-fg-secondary uppercase tracking-wider block">
+        <label className="text-xs font-semibold text-fg-secondary uppercase tracking-wider block">
           Tags & Categories
         </label>
         <div className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-xl bg-elevated/50 border border-default min-h-9">

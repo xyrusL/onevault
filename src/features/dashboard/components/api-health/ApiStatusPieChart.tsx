@@ -96,7 +96,7 @@ export const ApiStatusPieChart: React.FC<ApiStatusPieChartProps> = ({
           type="button"
           onClick={() => setIsDateFilterModalOpen(true)}
           title="Filter request distribution by Month & Year"
-          className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm border text-[11px] font-semibold transition-colors duration-100 cursor-pointer whitespace-nowrap shrink-0 ${
+          className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm border text-xs font-semibold transition-colors duration-100 cursor-pointer whitespace-nowrap shrink-0 ${
             filterPeriod.isHistorical
               ? 'bg-on-tertiary border-tertiary text-tertiary'
               : 'bg-surface-container border-default text-fg-secondary hover:text-fg-primary hover:bg-surface-high'
@@ -115,7 +115,7 @@ export const ApiStatusPieChart: React.FC<ApiStatusPieChartProps> = ({
       </header>
 
       {filterPeriod.isHistorical && (
-        <div className="flex items-center justify-between text-[11px] font-mono px-2.5 py-1 rounded-sm bg-surface-container border border-default">
+        <div className="flex items-center justify-between text-xs font-mono px-2.5 py-1 rounded-sm bg-surface-container border border-default">
           <span className="inline-flex items-center gap-1.5 text-tertiary">
             <CalendarBlank size={12} weight="fill" />
             <span>Archive: {MONTH_NAMES[filterPeriod.month] || filterPeriod.month} {filterPeriod.year}</span>
@@ -123,7 +123,7 @@ export const ApiStatusPieChart: React.FC<ApiStatusPieChartProps> = ({
           <button
             type="button"
             onClick={handleResetToLive}
-            className="text-[10px] text-fg-secondary hover:text-fg-primary underline cursor-pointer"
+            className="text-xs text-fg-secondary hover:text-fg-primary underline cursor-pointer"
           >
             Reset
           </button>
@@ -193,7 +193,7 @@ export const ApiStatusPieChart: React.FC<ApiStatusPieChartProps> = ({
                   {hoveredStatus.count}
                 </span>
                 <span
-                  className="text-[9px] font-semibold uppercase tracking-wider mt-0.5 truncate max-w-[70px]"
+                  className="text-xs font-semibold uppercase tracking-wider mt-0.5 truncate max-w-[70px]"
                   style={{ color: hoveredStatus.color }}
                 >
                   {hoveredStatus.name}
@@ -204,7 +204,7 @@ export const ApiStatusPieChart: React.FC<ApiStatusPieChartProps> = ({
                 <span className={`font-display text-2xl font-semibold leading-none tabular-nums ${isHealthy ? 'text-primary' : 'text-tertiary'}`}>
                   {uptimePct}%
                 </span>
-                <span className="text-[10px] font-semibold text-fg-secondary uppercase tracking-wider mt-0.5">
+                <span className="text-xs font-semibold text-fg-secondary uppercase tracking-wider mt-0.5">
                   UPTIME
                 </span>
               </>
@@ -224,13 +224,13 @@ export const ApiStatusPieChart: React.FC<ApiStatusPieChartProps> = ({
               className="bg-surface-container border border-default rounded-md p-2 flex flex-col gap-0.5"
             >
               <span
-                className={`text-[11px] font-semibold ${
+                className={`text-xs font-semibold ${
                   is200 ? 'text-primary' : is4xx ? 'text-tertiary' : 'text-error'
                 }`}
               >
                 {is200 ? '200 OK' : is4xx ? '4xx Warn' : '5xx Err'}
               </span>
-              <span className="font-mono text-[11px] text-fg-primary tabular-nums">
+              <span className="font-mono text-xs text-fg-primary tabular-nums">
                 {row.count.toLocaleString()}
               </span>
             </div>
@@ -239,10 +239,10 @@ export const ApiStatusPieChart: React.FC<ApiStatusPieChartProps> = ({
       </div>
 
       <footer className="flex items-center justify-between border-t border-default pt-2.5 gap-2">
-        <span className="font-mono text-[11px] text-fg-secondary tabular-nums">
+        <span className="font-mono text-xs text-fg-secondary tabular-nums">
           SLA 99.9% · Avg {avgLatency}ms
         </span>
-        <span className="text-[11px] font-semibold text-primary">Anycast Edge</span>
+        <span className="text-xs font-semibold text-primary">Anycast Edge</span>
       </footer>
     </article>
   );

@@ -4,12 +4,18 @@ import { syncQueueService, type SyncWriteOptions } from './sync-queue.service';
 const AUTH_SESSION_STORAGE_KEY = 'onevault-auth-session';
 
 export class ApiError extends Error {
+  public readonly code?: string | number;
+  public readonly details?: string;
+
   constructor(
     public readonly status: number,
-    message: string
+    message: string,
+    options?: { code?: string | number; details?: string }
   ) {
     super(message);
     this.name = 'ApiError';
+    this.code = options?.code;
+    this.details = options?.details;
   }
 }
 
@@ -86,13 +92,43 @@ export async function apiRequest<T>(
   if (res.status === 204) return undefined as T;
 
   const data = (await res.json().catch(() => null)) as
-    | (T & { error?: string })
+    | (T & { error?: string; code?: string | number; details?: string })
     | null;
 
   if (!res.ok) {
-    throw new ApiError(res.status, data?.error ?? `Request failed (${res.status})`);
+    throw new ApiError(res.status, data?.error ?? `Request failed (${res.status})`, {
+      code: data?.code,
+      details: data?.details,
+    });
   }
   return data as T;
+}
+
+/**
+ * Opens an authenticated Server-Sent Events stream against `/api/*`.
+ * Uses fetch rather than EventSource so the Bearer token never enters query strings.
+ */
+export async function openApiStream(path: string, signal?: AbortSignal): Promise<Response> {
+  if (path.includes('..') || /(?:^|\/)\.[^/]/.test(path)) {
+    throw new ApiError(403, 'Forbidden: Fetching hidden or restricted URL is not allowed.');
+  }
+  const token = readToken();
+  const res = await fetch(`${API_BASE}/api${path}`, {
+    method: 'GET',
+    headers: {
+      Accept: 'text/event-stream',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    signal,
+  });
+  if (res.status === 401) {
+    localStorage.removeItem(AUTH_SESSION_STORAGE_KEY);
+    window.location.reload();
+  }
+  if (!res.ok || !res.body) {
+    throw new ApiError(res.status, `Stream failed (${res.status})`);
+  }
+  return res;
 }
 
 export const apiClient = {

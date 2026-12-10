@@ -54,7 +54,7 @@ export const ModalBadge: React.FC<ModalBadgeProps> = ({
   className = '',
 }) => (
   <span
-    className={`inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 font-mono text-[10px] font-semibold ${BADGE_TONE_CLASSES[tone]} ${className}`}
+    className={`inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 font-mono text-xs font-semibold ${BADGE_TONE_CLASSES[tone]} ${className}`}
   >
     {children}
   </span>
@@ -84,11 +84,11 @@ export const ModalStatTile: React.FC<ModalStatTileProps> = ({
   <div
     className={`rounded-md border border-[var(--modal-border)] bg-[var(--modal-section-bg)] p-2.5 ${className}`}
   >
-    <div className="font-mono text-[10px] uppercase tracking-wider text-fg-muted">
+    <div className="font-mono text-xs uppercase tracking-wider text-fg-muted">
       {label}
     </div>
     <div
-      className={`mt-0.5 font-mono text-xs font-semibold tabular-nums truncate ${STAT_VALUE_CLASSES[tone]}`}
+      className={`mt-0.5 font-mono text-sm font-semibold tabular-nums truncate ${STAT_VALUE_CLASSES[tone]}`}
     >
       {value}
     </div>
@@ -120,10 +120,10 @@ export const ModalAlert: React.FC<ModalAlertProps> = ({
   className = '',
 }) => (
   <div
-    className={`rounded-md border p-3 text-xs leading-relaxed ${ALERT_TONE_CLASSES[tone]} ${className}`}
+    className={`rounded-md border p-3 text-sm leading-relaxed ${ALERT_TONE_CLASSES[tone]} ${className}`}
   >
     {(icon || title) && (
-      <div className="flex items-center gap-1.5 font-mono text-[11px] font-semibold mb-1">
+      <div className="flex items-center gap-1.5 font-mono text-xs font-semibold mb-1">
         {icon}
         {title && <span>{title}</span>}
       </div>
@@ -157,7 +157,7 @@ export const ModalButton: React.FC<ModalButtonProps> = ({
   <button
     type={type}
     className={`inline-flex items-center justify-center gap-1.5 rounded-md transition-colors duration-100 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-      size === 'sm' ? 'px-2.5 py-1 text-[11px]' : 'px-3.5 py-1.5 text-xs'
+      size === 'sm' ? 'px-2.5 py-1 text-xs' : 'px-3.5 py-1.5 text-sm'
     } ${BUTTON_VARIANT_CLASSES[variant]} ${className}`}
     {...rest}
   >

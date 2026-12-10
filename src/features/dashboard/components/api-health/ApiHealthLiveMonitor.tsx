@@ -1,764 +1,483 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import {
-  Lightning,
-  Pulse,
-  SquaresFour,
-  X,
-  CalendarBlank,
-} from '@phosphor-icons/react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowRight, Pulse } from '@phosphor-icons/react';
+import { ClipboardToast } from '../../../../shared/components/feedback/ClipboardToast';
 import { dashboardService } from '../../services/dashboard.service';
-import { ApiIncidentDetailModal } from './ApiIncidentDetailModal';
-import { ApiPeriodFilterModal, MONTH_NAMES } from './ApiPeriodFilterModal';
-import { ApiEndpointFilterGrid } from './ApiEndpointFilterGrid';
-import { ApiEndpointHistoryModal } from './ApiEndpointHistoryModal';
-import { ApiHealthChartCanvas, type EndpointMeta } from './ApiHealthChartCanvas';
 import type {
-  DashboardApiHealthStats,
-  ApiLiveTelemetryPoint,
   ApiEndpointHealth,
+  CustomDateRange,
+  DashboardApiHealthStats,
   DashboardAuditLogItem,
+  DashboardGlobalEdgeStats,
+  DashboardTimeRange,
 } from '../../types/dashboard.types';
+import { InfrastructureTopology3D } from '../infrastructure';
+import { CheckHistoryGridCard } from './CheckHistoryGridCard';
+import { EndpointDetailModal } from './EndpointDetailModal';
+import { EndpointStatusTable } from './EndpointStatusTable';
+import { HealthStatusBadge } from './HealthStatusBadge';
+import { RecentIncidentsCard } from './RecentIncidentsCard';
+import { StatusOverviewCard } from './StatusOverviewCard';
+import { ThresholdsPopover } from './ThresholdsPopover';
+import { YourConnectionPanel } from './YourConnectionPanel';
+import {
+  DEFAULT_THRESHOLDS,
+  HEALTH_STATE_ORDER,
+  classifyLatencyState,
+  loadThresholds,
+  saveThresholds,
+  type EdgePingSample,
+  type EndpointRowItem,
+  type HealthStateKey,
+  type LatencyThresholds,
+} from './api-health-status.utils';
+import { probeHistoryStore } from './probe-history.store';
+import { useProbeTelemetry } from './useProbeTelemetry';
 
 interface ApiHealthLiveMonitorProps {
   apiHealth?: DashboardApiHealthStats;
+  globalEdge?: DashboardGlobalEdgeStats;
+  d1Connected?: boolean;
   auditErrors?: number;
   auditWarnings?: number;
   recentLogs?: DashboardAuditLogItem[];
+  timeRange?: DashboardTimeRange;
+  customRange?: CustomDateRange;
+  compact?: boolean;
+  onOpenInfrastructure?: () => void;
   onRefreshStats?: () => Promise<void> | void;
 }
 
-const ENDPOINTS_META: EndpointMeta[] = [
-  {
-    key: 'notes',
-    name: 'Notes API',
-    category: 'notes',
-    path: '/api/notes',
-    color: '#5AF0B3', // Primary Mint Emerald
-    gradientId: 'grad-notes',
-  },
-  {
-    key: 'mail',
-    name: 'Mail Routing',
-    category: 'mail',
-    path: '/api/mail',
-    color: '#7BD0FF', // Secondary Ice Cyan
-    gradientId: 'grad-mail',
-  },
-  {
-    key: 'credentials',
-    name: 'Credentials & 2FA',
-    category: 'credentials',
-    path: '/api/credentials',
-    color: '#00A6E0', // Secondary Container
-    gradientId: 'grad-credentials',
-  },
-  {
-    key: 'auth',
-    name: 'Auth & Session',
-    category: 'auth',
-    path: '/api/auth',
-    color: '#BBCAC0', // On-Surface Variant
-    gradientId: 'grad-auth',
-  },
-  {
-    key: 'backup',
-    name: 'Backup & Sync',
-    category: 'backup',
-    path: '/api/backup',
-    color: '#FFA668', // Tertiary Container
-    gradientId: 'grad-backup',
-  },
-  {
-    key: 'domains',
-    name: 'Domains & DNS',
-    category: 'system',
-    path: '/api/domains',
-    color: '#FFB4AB', // Error / Coral
-    gradientId: 'grad-domains',
-  },
+const EDGE_PING_STORAGE_KEY = 'onevault-edge-pings';
+const MAX_PING_SAMPLES = 20;
+
+const ENDPOINTS_META: {
+  key: 'notes' | 'mail' | 'credentials' | 'auth' | 'backup' | 'domains';
+  name: string;
+  category: 'notes' | 'mail' | 'credentials' | 'auth' | 'backup' | 'system';
+  path: string;
+}[] = [
+  { key: 'notes', name: 'Notes API', category: 'notes', path: '/api/notes' },
+  { key: 'mail', name: 'Mail Routing', category: 'mail', path: '/api/mail' },
+  { key: 'credentials', name: 'Credentials & 2FA', category: 'credentials', path: '/api/credentials' },
+  { key: 'auth', name: 'Auth & Session', category: 'auth', path: '/api/auth' },
+  { key: 'backup', name: 'Backup & Sync', category: 'backup', path: '/api/backup' },
+  { key: 'domains', name: 'Domains & DNS', category: 'system', path: '/api/domains' },
 ];
 
-function mapCategoryToEndpointKey(
-  category: DashboardAuditLogItem['category']
-): 'notes' | 'mail' | 'credentials' | 'auth' | 'backup' | 'domains' {
-  switch (category) {
-    case 'notes':
-      return 'notes';
-    case 'mail':
-      return 'mail';
-    case 'credentials':
-      return 'credentials';
-    case 'auth':
-      return 'auth';
-    case 'backup':
-      return 'backup';
-    default:
-      return 'domains';
+function readSavedPings(): EdgePingSample[] {
+  try {
+    const raw = localStorage.getItem(EDGE_PING_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as EdgePingSample[];
+    return Array.isArray(parsed) ? parsed.slice(-MAX_PING_SAMPLES) : [];
+  } catch {
+    return [];
   }
 }
 
-// Dynamic Live Baseline Stream Generator: Creates flat baseline slots with discrete spikes from real events
-function generateCleanBaselineTelemetry(
-  nowMs: number = Date.now(),
-  recentLogs: DashboardAuditLogItem[] = []
-): ApiLiveTelemetryPoint[] {
-  const points: ApiLiveTelemetryPoint[] = [];
-  const totalSlots = 14;
-  const slotStepMs = 2.5 * 60 * 1000; // 2.5 minutes per slot over past 35 minutes
-  const startMs = nowMs - (totalSlots - 1) * slotStepMs;
-  const spanMs = Math.max(1, (totalSlots - 1) * slotStepMs);
-
-  const slotToEvents = new Map<number, DashboardAuditLogItem[]>();
-  for (const log of recentLogs) {
-    if (log.id.startsWith('audit_')) continue;
-    const tMs = new Date(log.createdAt).getTime();
-    if (isNaN(tMs) || tMs < startMs || tMs > nowMs) continue;
-    const slot = Math.max(
-      0,
-      Math.min(totalSlots - 1, Math.round(((tMs - startMs) / spanMs) * (totalSlots - 1)))
-    );
-    const list = slotToEvents.get(slot) ?? [];
-    list.push(log);
-    slotToEvents.set(slot, list);
+function savePings(samples: EdgePingSample[]): void {
+  try {
+    localStorage.setItem(EDGE_PING_STORAGE_KEY, JSON.stringify(samples.slice(-MAX_PING_SAMPLES)));
+  } catch {
+    // ignore storage quota errors
   }
-
-  for (let i = 0; i < totalSlots; i++) {
-    const slotTime = new Date(startMs + i * slotStepMs);
-    const timeLabel = slotTime.toLocaleTimeString([], {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-    });
-
-    let notes = 18;
-    let mail = 22;
-    let credentials = 15;
-    let auth = 19;
-    let backup = 28;
-    let domains = 21;
-
-    const events = slotToEvents.get(i) ?? [];
-    for (const evt of events) {
-      const bump = evt.level === 'error' ? 42 : evt.level === 'warning' ? 22 : 10;
-      const key = mapCategoryToEndpointKey(evt.category);
-      if (key === 'notes') notes += bump;
-      else if (key === 'mail') mail += bump;
-      else if (key === 'credentials') credentials += bump;
-      else if (key === 'auth') auth += bump;
-      else if (key === 'backup') backup += bump;
-      else domains += bump;
-    }
-
-    const avgLat = Math.round((notes + mail + credentials + auth + backup + domains) / 6);
-    points.push({
-      time: timeLabel,
-      latency: avgLat,
-      status: 'ok',
-      notes: Math.min(125, notes),
-      mail: Math.min(125, mail),
-      credentials: Math.min(125, credentials),
-      auth: Math.min(125, auth),
-      backup: Math.min(125, backup),
-      domains: Math.min(125, domains),
-    });
-  }
-  return points;
 }
-
-// Archived Historical Data for auditing past cycles (loaded only when auditing archive months)
-const HISTORICAL_ARCHIVE_TELEMETRY: ApiLiveTelemetryPoint[] = [
-  {
-    time: '00:00',
-    latency: 22,
-    status: 'ok',
-    notes: 24,
-    mail: 20,
-    credentials: 18,
-    auth: 25,
-    backup: 29,
-    domains: 22,
-  },
-  {
-    time: '04:00',
-    latency: 21,
-    status: 'ok',
-    notes: 22,
-    mail: 19,
-    credentials: 17,
-    auth: 24,
-    backup: 27,
-    domains: 21,
-  },
-  {
-    time: '08:00',
-    latency: 58,
-    status: 'warning',
-    notes: 26,
-    mail: 58, // Latency warning
-    credentials: 19,
-    auth: 28,
-    backup: 31,
-    domains: 23,
-    incidentDetails: {
-      type: 'warning',
-      endpoint: '/api/mail',
-      latencyMs: 58,
-      timestamp: 'Archived Cycle · 08:14 UTC',
-      title: 'Mail Inbound Worker Queue Spike',
-      description: 'Incoming email batch processing triggered a temporary Cloudflare queue throttle. Resolved automatically within 180 seconds.',
-      resolved: true,
-    },
-  },
-  {
-    time: '12:00',
-    latency: 110,
-    status: 'error',
-    notes: 25,
-    mail: 23,
-    credentials: 18,
-    auth: 110, // Outage spike
-    backup: 33,
-    domains: 24,
-    incidentDetails: {
-      type: 'outage',
-      endpoint: '/api/auth',
-      latencyMs: 110,
-      timestamp: 'Archived Cycle · 12:42 UTC',
-      title: 'Cloudflare D1 Cold-Start Timeout',
-      description: 'Cloudflare Edge KV session replication lag caused auth endpoint response delays. Worker isolated and traffic rerouted via fallback edge node.',
-      resolved: true,
-    },
-  },
-  {
-    time: '16:00',
-    latency: 22,
-    status: 'ok',
-    notes: 23,
-    mail: 21,
-    credentials: 17,
-    auth: 26,
-    backup: 28,
-    domains: 20,
-  },
-  {
-    time: '20:00',
-    latency: 23,
-    status: 'ok',
-    notes: 22,
-    mail: 20,
-    credentials: 16,
-    auth: 24,
-    backup: 30,
-    domains: 22,
-  },
-  {
-    time: '23:59',
-    latency: 21,
-    status: 'ok',
-    notes: 21,
-    mail: 19,
-    credentials: 16,
-    auth: 23,
-    backup: 27,
-    domains: 20,
-  },
-];
 
 export const ApiHealthLiveMonitor: React.FC<ApiHealthLiveMonitorProps> = ({
   apiHealth,
-  auditErrors,
-  auditWarnings,
-  recentLogs,
-  onRefreshStats,
+  globalEdge,
+  d1Connected = true,
+  timeRange = 'live',
+  customRange,
+  compact = false,
+  onOpenInfrastructure,
 }) => {
-  const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
+  const [thresholds, setThresholds] = useState<LatencyThresholds>(() => loadThresholds());
+  const [modalKey, setModalKey] = useState<string | null>(null);
   const [isPinging, setIsPinging] = useState(false);
-  const [lastPingStatus, setLastPingStatus] = useState<'ok' | 'err'>('ok');
-  const [lastPingLatency, setLastPingLatency] = useState<number>(
-    () => apiHealth?.averageLatencyMs ?? 22
-  );
+  const [autoPing, setAutoPing] = useState(false);
+  const [pingToast, setPingToast] = useState<string | null>(null);
+  const [pingSamples, setPingSamples] = useState<EdgePingSample[]>(() => readSavedPings());
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
-  useEffect(() => {
-    if (apiHealth?.averageLatencyMs !== undefined && !isPinging) {
-      setLastPingLatency(apiHealth.averageLatencyMs);
-    }
-  }, [apiHealth?.averageLatencyMs, isPinging]);
+  const rowRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+  const lastFocusedKeyRef = useRef<string | null>(null);
+  const didInitialPingRef = useRef(false);
 
-  // Period / Archive Filter State (Defaults to Present Live - resets upon refresh/navigation)
-  const [filterPeriod, setFilterPeriod] = useState<{
-    isHistorical: boolean;
-    month: string;
-    year: string;
-  }>({
-    isHistorical: false,
-    month: '10',
-    year: '2026',
-  });
-
-  const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
-  const [activeIncident, setActiveIncident] = useState<
-    ApiLiveTelemetryPoint['incidentDetails'] | null
-  >(null);
-  const [historyEndpoint, setHistoryEndpoint] = useState<ApiEndpointHealth | null>(null);
-
-  // Fallback endpoint list if stats are still loading
-  const endpoints: ApiEndpointHealth[] = useMemo(() => {
-    const rawList = apiHealth?.endpoints ?? [];
-    if (rawList.length > 0) return rawList;
-
-    return [
-      {
-        name: 'Notes API',
-        path: '/api/notes',
-        status: 'operational',
-        latencyMs: 18,
-        uptimePct: 100,
-        errorCount: 0,
-        lastChecked: 'Just now',
-        category: 'notes',
-        key: 'notes',
-        color: '#a855f7',
-      },
-      {
-        name: 'Mail Routing API',
-        path: '/api/mail',
-        status: 'operational',
-        latencyMs: 22,
-        uptimePct: 100,
-        errorCount: 0,
-        lastChecked: 'Just now',
-        category: 'mail',
-        key: 'mail',
-        color: '#3b82f6',
-      },
-      {
-        name: 'Credentials & 2FA API',
-        path: '/api/credentials',
-        status: 'operational',
-        latencyMs: 15,
-        uptimePct: 100,
-        errorCount: 0,
-        lastChecked: 'Just now',
-        category: 'credentials',
-        key: 'credentials',
-        color: '#6366f1',
-      },
-      {
-        name: 'Auth & Session API',
-        path: '/api/auth',
-        status: 'operational',
-        latencyMs: 19,
-        uptimePct: 100,
-        errorCount: 0,
-        lastChecked: 'Just now',
-        category: 'auth',
-        key: 'auth',
-        color: '#10b981',
-      },
-      {
-        name: 'Backup & Sync API',
-        path: '/api/backup',
-        status: 'operational',
-        latencyMs: 28,
-        uptimePct: 100,
-        errorCount: 0,
-        lastChecked: 'Just now',
-        category: 'backup',
-        key: 'backup',
-        color: '#06b6d4',
-      },
-      {
-        name: 'Domains & DNS API',
-        path: '/api/domains',
-        status: 'operational',
-        latencyMs: 21,
-        uptimePct: 100,
-        errorCount: 0,
-        lastChecked: 'Just now',
-        category: 'system',
-        key: 'domains',
-        color: '#f43f5e',
-      },
-    ];
-  }, [apiHealth]);
-
-  const [liveTimestamp, setLiveTimestamp] = useState<number>(() => Date.now());
-
-  // Periodically advance rolling telemetry window every 30 seconds
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setLiveTimestamp(Date.now());
-    }, 30000);
-    return () => clearInterval(timer);
+  const registerRowRef = useCallback((key: string, el: HTMLDivElement | null) => {
+    if (el) rowRefs.current.set(key, el);
+    else rowRefs.current.delete(key);
   }, []);
 
-  // Telemetry stream: starts fresh every month (0 errors) unless historical archive is chosen
-  const localHistory: ApiLiveTelemetryPoint[] = useMemo(() => {
-    if (filterPeriod.isHistorical) {
-      return HISTORICAL_ARCHIVE_TELEMETRY;
+  const {
+    entry,
+    summaries,
+    showLoading,
+    error,
+    warmRanges,
+    ensureRange,
+    retryCurrent,
+    getMemoized,
+    probeEndpointNow,
+  } = useProbeTelemetry(timeRange, customRange, thresholds);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      if (!document.hidden) setNowMs(Date.now());
+    }, 10_000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const rowItems: EndpointRowItem[] = useMemo(() => {
+    const provided = apiHealth?.endpoints ?? [];
+    return ENDPOINTS_META.map((meta) => {
+      const match = provided.find((e) => e.key === meta.key || e.path === meta.path);
+      const summary = summaries[meta.key] ?? null;
+      const latestProbe = summary?.latest ?? null;
+
+      const rawLatency = latestProbe
+        ? latestProbe.latencyMs
+        : match && Number.isFinite(match.latencyMs) && match.latencyMs > 0
+          ? match.latencyMs
+          : null;
+      const probeOk = latestProbe ? latestProbe.ok : match?.status !== 'down';
+      const hasData = rawLatency !== null && rawLatency > 0;
+      const state = classifyLatencyState(rawLatency, probeOk, thresholds);
+      const uptimePct =
+        summary?.uptimePct ??
+        (match && hasData ? match.uptimePct : null);
+      const lastCheckedTs =
+        latestProbe?.ts ??
+        (match?.lastChecked ? new Date(match.lastChecked).getTime() : null);
+
+      const endpoint: ApiEndpointHealth = {
+        key: meta.key,
+        name: match?.name || meta.name,
+        category: meta.category,
+        path: meta.path,
+        status: match?.status || 'operational',
+        latencyMs: rawLatency ?? 0,
+        uptimePct: uptimePct ?? 0,
+        errorCount: summary?.failedCount ?? match?.errorCount ?? 0,
+        lastChecked: match?.lastChecked || '',
+      };
+
+      return {
+        key: meta.key,
+        endpoint,
+        hasData,
+        state,
+        latencyMs: rawLatency,
+        uptimePct,
+        lastCheckedTs: Number.isFinite(lastCheckedTs) ? lastCheckedTs : null,
+        checks: summary?.checks ?? [],
+        summary,
+      };
+    });
+  }, [apiHealth?.endpoints, summaries, thresholds]);
+
+  const headerSummary = useMemo(() => {
+    const counts: Record<HealthStateKey, number> = {
+      fast: 0,
+      normal: 0,
+      slow: 0,
+      'very-slow': 0,
+      down: 0,
+      'no-data': 0,
+    };
+    let withData = 0;
+    let totalChecks = 0;
+    let totalFails = 0;
+    let uptimeSum = 0;
+
+    for (const item of rowItems) {
+      counts[item.state] += 1;
+      if (item.hasData) {
+        withData += 1;
+        uptimeSum += item.uptimePct ?? 100;
+      }
+      totalChecks += item.summary?.totalCount ?? (item.hasData ? 1 : 0);
+      totalFails += item.summary?.failedCount ?? item.endpoint.errorCount ?? 0;
     }
-    return apiHealth?.history && apiHealth.history.length > 0
-      ? apiHealth.history
-      : generateCleanBaselineTelemetry(liveTimestamp, recentLogs);
-  }, [apiHealth, filterPeriod, liveTimestamp, recentLogs]);
 
-  // Multi-curve interactive filter toggle
-  const handleToggleEndpoint = (key: string) => {
-    setSelectedKeys((prev) =>
-      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
-    );
-  };
+    const healthyCount = counts.fast + counts.normal;
+    const avgUp = withData > 0 ? uptimeSum / withData : 0;
+    const errRatePct =
+      totalChecks > 0 ? (totalFails / totalChecks) * 100 : Math.max(0, 100 - avgUp);
 
-  const handleClearFilter = () => {
-    setSelectedKeys([]);
-  };
+    const nonZeroStates = HEALTH_STATE_ORDER.filter((k) => counts[k] > 0);
+    return { counts, nonZeroStates, healthyCount, withData, avgUp, errRatePct };
+  }, [rowItems]);
 
-  // Live Edge Ping + Fresh Telemetry Sync (with smooth circling motion)
-  const handlePing = async () => {
-    if (isPinging) return;
+  const handlePingEdge = useCallback(async (silent = false) => {
     setIsPinging(true);
     try {
-      const [res] = await Promise.all([
-        dashboardService.pingEdge(),
-        onRefreshStats ? Promise.resolve(onRefreshStats()) : Promise.resolve(),
-        new Promise((resolve) => setTimeout(resolve, 600)),
-      ]);
-      setLastPingLatency(Math.max(8, res.latencyMs));
-      setLastPingStatus(res.status === 'ok' ? 'ok' : 'err');
-    } catch {
-      setLastPingStatus('err');
+      const res = await dashboardService.pingEdge();
+      const ts = Date.now();
+      const timeLabel = new Date(ts).toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      });
+      setPingSamples((prev) => {
+        const next = [
+          ...prev,
+          { ts, time: timeLabel, latencyMs: res.latencyMs, status: res.status },
+        ].slice(-MAX_PING_SAMPLES);
+        savePings(next);
+        return next;
+      });
+      if (!silent) {
+        setPingToast(
+          res.status === 'ok'
+            ? `Edge ping: ${res.latencyMs} ms (200 OK)`
+            : `Edge ping failed (${res.latencyMs} ms)`
+        );
+        window.setTimeout(() => setPingToast(null), 3500);
+      }
     } finally {
       setIsPinging(false);
     }
+  }, []);
+
+  // Run one automatic ping when the card first appears so a real sample exists immediately
+  useEffect(() => {
+    if (didInitialPingRef.current) return;
+    didInitialPingRef.current = true;
+    void handlePingEdge(true);
+  }, [handlePingEdge]);
+
+  useEffect(() => {
+    if (!autoPing) return;
+    const id = window.setInterval(() => {
+      if (document.visibilityState === 'visible' && !isPinging) {
+        void handlePingEdge(true);
+      }
+    }, 30_000);
+    return () => window.clearInterval(id);
+  }, [autoPing, isPinging, handlePingEdge]);
+
+  const openModalFor = (key: string) => {
+    lastFocusedKeyRef.current = key;
+    setModalKey(key);
   };
 
-  const isFiltered = selectedKeys.length > 0;
-  const activeCurves = useMemo(
-    () =>
-      isFiltered
-        ? ENDPOINTS_META.filter((ep) => selectedKeys.includes(ep.key))
-        : ENDPOINTS_META,
-    [isFiltered, selectedKeys]
-  );
-
-  const hasErrors = filterPeriod.isHistorical
-    ? true
-    : endpoints.some((ep) => ep.status === 'down' || ep.status === 'degraded');
-
-  const outageIncidents = useMemo(
-    () => localHistory.filter((p) => p.incidentDetails?.type === 'outage' || p.status === 'error'),
-    [localHistory]
-  );
-  const warningIncidents = useMemo(
-    () => localHistory.filter((p) => p.incidentDetails?.type === 'warning' || p.status === 'warning'),
-    [localHistory]
-  );
-
-  const outageIncident = useMemo(
-    () => outageIncidents.find((p) => p.incidentDetails)?.incidentDetails ?? null,
-    [outageIncidents]
-  );
-  const warningIncident = useMemo(
-    () => warningIncidents.find((p) => p.incidentDetails)?.incidentDetails ?? null,
-    [warningIncidents]
-  );
-
-  const totalEndpointErrors = useMemo(
-    () => endpoints.reduce((acc, ep) => acc + (ep.errorCount || 0), 0),
-    [endpoints]
-  );
-  const displayOutages = filterPeriod.isHistorical
-    ? auditErrors !== undefined && auditErrors > 0
-      ? auditErrors
-      : Math.max(outageIncidents.length, totalEndpointErrors)
-    : Math.max(outageIncidents.length, totalEndpointErrors);
-
-  const displayWarnings = filterPeriod.isHistorical
-    ? auditWarnings !== undefined && auditWarnings > 0
-      ? auditWarnings
-      : warningIncidents.length
-    : warningIncidents.length;
-
-  const handleResetToLive = () => {
-    setFilterPeriod({
-      isHistorical: false,
-      month: '10',
-      year: '2026',
-    });
+  const closeModal = () => {
+    const returnKey = lastFocusedKeyRef.current;
+    setModalKey(null);
+    if (returnKey) {
+      window.requestAnimationFrame(() => {
+        rowRefs.current.get(returnKey)?.focus();
+      });
+    }
   };
+
+  const modalIndex = modalKey ? rowItems.findIndex((i) => i.key === modalKey) : -1;
+  const modalItem = modalIndex >= 0 ? rowItems[modalIndex] : null;
+  const prevItem = modalIndex > 0 ? rowItems[modalIndex - 1] : null;
+  const nextItem =
+    modalIndex >= 0 && modalIndex < rowItems.length - 1 ? rowItems[modalIndex + 1] : null;
 
   return (
-    <section className="rounded-lg border border-default bg-surface-low p-4 relative space-y-3.5">
-      {/* 1. Diagnostic Root-Cause BaseModal Sub-Component */}
-      <ApiIncidentDetailModal
-        incident={activeIncident}
-        onClose={() => setActiveIncident(null)}
-      />
+    <div className="space-y-2.5">
+      {!compact && (
+        <InfrastructureTopology3D
+          endpoints={rowItems.map((r) => r.endpoint)}
+          overallStatus={apiHealth?.overallStatus ?? 'operational'}
+          globalEdge={globalEdge}
+          d1Connected={d1Connected}
+          timeRange={timeRange}
+          customRange={customRange}
+        />
+      )}
 
-      {/* 2. Endpoint History & Incident Records BaseModal */}
-      <ApiEndpointHistoryModal
-        endpoint={historyEndpoint}
-        recentLogs={recentLogs}
-        onClose={() => setHistoryEndpoint(null)}
-      />
+      <section className="rounded-md border border-default bg-surface-low p-4 space-y-4">
+        {/* Card Header */}
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <h2 className="font-sans text-sm font-semibold text-fg-primary">
+                {compact ? 'API Latency' : 'API Health & Edge Monitor'}
+              </h2>
 
-      {/* 2. Monthly Period & Archive Filter BaseModal Sub-Component */}
-      <ApiPeriodFilterModal
-        isOpen={isFilterModalOpen}
-        onClose={() => setIsFilterModalOpen(false)}
-        title="API Health Period & Archive Filter"
-        subtitle="Inspect live edge telemetry or audit previous monthly error/warning records"
-        streamType="telemetry"
-        isHistorical={filterPeriod.isHistorical}
-        initialMonth={filterPeriod.month}
-        initialYear={filterPeriod.year}
-        onApply={(mode, month, year) => {
-          setFilterPeriod({
-            isHistorical: mode === 'archive',
-            month,
-            year,
-          });
-        }}
-        onResetToLive={handleResetToLive}
-      />
-
-      {/* 3. Header Title, Period Filter & Edge Ping Button */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-        <div className="flex flex-col gap-0.5">
-          <div className="flex items-center gap-2 flex-wrap">
-            <Pulse size={17} weight="bold" className="text-primary shrink-0" />
-            <h2 className="font-display text-[15px] font-semibold text-fg-primary tracking-tight">
-              Live API Health &amp; Edge Monitor
-            </h2>
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-on-primary text-primary text-[11px] font-semibold border border-default">
-              <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
-              Live Feed
-            </span>
-          </div>
-          <p className="text-xs text-fg-secondary">
-            Real-time response latency across 6 Cloudflare Worker endpoints.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          {/* Monthly Period & Archive Filter Button */}
-          <button
-            type="button"
-            onClick={() => setIsFilterModalOpen(true)}
-            title="Filter telemetry by Month & Year"
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border text-[11px] font-semibold transition-colors duration-100 cursor-pointer ${
-              filterPeriod.isHistorical
-                ? 'bg-on-tertiary border-tertiary text-tertiary'
-                : 'bg-surface-container border-default hover:bg-surface-high text-fg-primary'
-            }`}
-          >
-            <CalendarBlank
-              size={13}
-              weight={filterPeriod.isHistorical ? 'fill' : 'bold'}
-            />
-            <span className="whitespace-nowrap">
-              {filterPeriod.isHistorical
-                ? `${MONTH_NAMES[filterPeriod.month] || filterPeriod.month} ${filterPeriod.year}`
-                : 'Date Filter'}
-            </span>
-          </button>
-
-          {/* Quick Ping Edge Button */}
-          <button
-            type="button"
-            onClick={() => void handlePing()}
-            disabled={isPinging}
-            title="Ping Edge Worker & refresh live telemetry"
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[11px] font-semibold transition-colors duration-100 cursor-pointer ${
-              isPinging
-                ? 'bg-primary-container text-on-primary opacity-90'
-                : 'bg-primary text-on-primary hover:bg-primary-container'
-            }`}
-          >
-            {isPinging ? (
-              <span className="relative flex h-3 w-3 shrink-0 items-center justify-center">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-on-primary opacity-75" />
-                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-on-primary" />
-              </span>
-            ) : (
-              <Lightning size={13} weight="fill" />
-            )}
-            <span className="whitespace-nowrap">
-              {isPinging ? 'Pinging...' : 'Ping Edge'}
-            </span>
-          </button>
-        </div>
-      </div>
-
-      {/* 4. Compact Status & Mode Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-md bg-surface-container border border-default text-[11px] font-mono">
-        <div className="flex items-center gap-2 shrink-0">
-          <span
-            className={`h-2 w-2 rounded-full shrink-0 ${
-              !hasErrors && lastPingStatus === 'ok'
-                ? 'bg-primary animate-pulse'
-                : 'bg-tertiary animate-ping'
-            }`}
-          />
-          {isFiltered ? (
-            <div className="flex items-center gap-2 shrink-0 whitespace-nowrap">
-              <span className="font-semibold text-fg-primary">
-                Filtered: {selectedKeys.length} of 6 Active
-              </span>
-              <div className="flex items-center gap-1 shrink-0">
-                {activeCurves.map((c) => (
-                  <span
-                    key={c.key}
-                    className="h-2 w-2 rounded-full shrink-0"
-                    style={{ backgroundColor: c.color }}
-                    title={c.name}
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 font-mono text-xs tabular-nums">
+                {headerSummary.nonZeroStates.map((k) => (
+                  <HealthStatusBadge
+                    key={k}
+                    state={k}
+                    variant="inline"
+                    prefixCount={headerSummary.counts[k]}
                   />
                 ))}
+                <span className="text-fg-muted">·</span>
+                <span className="font-sans text-fg-secondary">
+                  {headerSummary.healthyCount} of {rowItems.length} healthy
+                </span>
+                {headerSummary.withData > 0 && (
+                  <>
+                    <span className="text-fg-muted">·</span>
+                    <span className="text-fg-secondary">
+                      {headerSummary.avgUp.toFixed(2)}% up
+                    </span>
+                    <span className="text-fg-muted">·</span>
+                    <span className="text-fg-secondary">
+                      {headerSummary.errRatePct.toFixed(2)}% err
+                    </span>
+                  </>
+                )}
               </div>
             </div>
-          ) : filterPeriod.isHistorical ? (
-            <div className="flex items-center gap-2 text-fg-secondary flex-nowrap sm:flex-wrap shrink-0 whitespace-nowrap">
-              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm bg-on-tertiary border border-tertiary text-tertiary text-[10px] font-semibold shrink-0">
-                <CalendarBlank size={11} weight="fill" />
-                <span>Archive: {MONTH_NAMES[filterPeriod.month] || filterPeriod.month} {filterPeriod.year}</span>
-                <button
-                  type="button"
-                  onClick={handleResetToLive}
-                  title="Reset back to Present Live stream"
-                  className="p-0.5 rounded hover:bg-tertiary/20 text-tertiary cursor-pointer ml-0.5"
-                >
-                  <X size={10} weight="bold" />
-                </button>
-              </span>
-              {displayOutages > 0 && (
-                <button
-                  type="button"
-                  onClick={() => outageIncident && setActiveIncident(outageIncident)}
-                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm bg-error-container/60 border border-error/40 text-error text-[10px] cursor-pointer shrink-0"
-                >
-                  <span className="h-1.5 w-1.5 rounded-full bg-error animate-pulse" />
-                  {displayOutages} {displayOutages === 1 ? 'Outage' : 'Outages'}
-                </button>
-              )}
-              {displayWarnings > 0 && (
-                <button
-                  type="button"
-                  onClick={() => warningIncident && setActiveIncident(warningIncident)}
-                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm bg-on-tertiary/60 border border-tertiary/40 text-tertiary text-[10px] cursor-pointer shrink-0"
-                >
-                  <span className="h-1.5 w-1.5 rounded-full bg-tertiary" />
-                  {displayWarnings} {displayWarnings === 1 ? 'Warning' : 'Warnings'}
-                </button>
-              )}
-            </div>
-          ) : (
-            <div className="flex items-center gap-3 text-fg-secondary flex-nowrap sm:flex-wrap shrink-0 whitespace-nowrap">
-              <span className="text-primary font-semibold">6/6 APIs Active</span>
-              {displayOutages > 0 || displayWarnings > 0 ? (
-                <>
-                  {displayOutages > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => outageIncident && setActiveIncident(outageIncident)}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-error-container/60 border border-error/40 text-error text-[10px] font-semibold shrink-0 cursor-pointer"
-                    >
-                      <span className="h-1.5 w-1.5 rounded-full bg-error animate-pulse" />
-                      {displayOutages} {displayOutages === 1 ? 'Outage' : 'Outages'} Detected
-                    </button>
-                  )}
-                  {displayWarnings > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => warningIncident && setActiveIncident(warningIncident)}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-on-tertiary/60 border border-tertiary/40 text-tertiary text-[10px] font-semibold shrink-0 cursor-pointer"
-                    >
-                      <span className="h-1.5 w-1.5 rounded-full bg-tertiary" />
-                      {displayWarnings} {displayWarnings === 1 ? 'Warning' : 'Warnings'}
-                    </button>
-                  )}
-                </>
-              ) : (
-                <span className="text-fg-secondary hidden sm:inline">
-                  Clean Baseline · 0 Outages · 0 Warnings
-                </span>
-              )}
-            </div>
-          )}
-        </div>
 
-        {/* Clear Filter / Mode Badge */}
-        <div className="flex items-center gap-2 shrink-0 whitespace-nowrap">
-          {isFiltered ? (
+            <p className="font-sans text-[11px] text-fg-muted">
+              Checked every minute from the Worker. Lower is better.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <ThresholdsPopover
+              thresholds={thresholds}
+              onChange={(next) => {
+                setThresholds(next);
+                saveThresholds(next);
+              }}
+              onReset={() => {
+                setThresholds(DEFAULT_THRESHOLDS);
+                saveThresholds(DEFAULT_THRESHOLDS);
+              }}
+            />
+
             <button
               type="button"
-              onClick={handleClearFilter}
-              title="Reset filter to display all 6 curves in one table"
-              className="inline-flex items-center gap-1 rounded-sm bg-on-secondary border border-secondary/50 px-2 py-0.5 text-[11px] font-semibold text-secondary hover:bg-surface-high transition-colors cursor-pointer shrink-0"
+              onClick={() => void handlePingEdge(false)}
+              disabled={isPinging}
+              className="inline-flex items-center gap-1.5 rounded border border-default bg-surface-lowest hover:bg-surface-container px-2.5 py-1 text-xs font-medium text-fg-primary cursor-pointer transition-colors duration-100 disabled:opacity-50"
             >
-              <X size={11} weight="bold" />
-              <span>Clear Filter ({selectedKeys.length})</span>
+              <Pulse size={13} weight="bold" className="text-fg-secondary" />
+              <span>{isPinging ? 'Pinging...' : 'Ping Edge'}</span>
             </button>
-          ) : (
-            <span className="inline-flex items-center gap-1.5 text-secondary font-medium shrink-0">
-              <SquaresFour size={12} weight="bold" />
-              <span>Viewing All 6 Curves</span>
+
+            {compact && onOpenInfrastructure && (
+              <button
+                type="button"
+                onClick={onOpenInfrastructure}
+                className="inline-flex items-center gap-1 font-sans text-xs font-medium text-fg-secondary hover:text-fg-primary cursor-pointer"
+              >
+                <span>Infrastructure</span>
+                <ArrowRight size={12} />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Stale-while-revalidate error banner if cached data exists or initial fetch failed */}
+        {error && (
+          <div className="flex items-center justify-between gap-2 rounded border border-red-500/30 bg-red-500/10 px-3 py-1.5 font-mono text-[11px] text-red-400">
+            <span>
+              {Object.keys(summaries).length > 0 ? 'Showing cached data — ' : ''}
+              {error}
             </span>
-          )}
-          <span className="text-fg-muted hidden md:inline shrink-0">
-            | Cloudflare Edge
-          </span>
-        </div>
-      </div>
-
-      {/* 5. Isolated Area Chart Canvas Sub-Component */}
-      <ApiHealthChartCanvas
-        history={localHistory}
-        activeCurves={activeCurves}
-        selectedKeys={selectedKeys}
-        onSelectIncident={(inc) => inc && setActiveIncident(inc)}
-      />
-
-      {/* 6. Isolated Bottom 6-API Interactive Filter Grid */}
-      <ApiEndpointFilterGrid
-        endpoints={endpoints}
-        selectedKeys={selectedKeys}
-        isPinging={isPinging}
-        onToggle={handleToggleEndpoint}
-        onOpenHistory={(ep) => setHistoryEndpoint(ep)}
-      />
-
-      {/* Bottom Footer Telemetry Stats */}
-      <footer className="flex flex-wrap items-center justify-between border-t border-default pt-2.5 text-[11px] font-mono text-fg-secondary gap-3">
-        <div className="flex flex-wrap items-center gap-4">
-          <span className="tabular-nums">
-            Avg Response:{' '}
-            <strong className="text-primary">{`${lastPingLatency}ms`}</strong>
-          </span>
-          <span>
-            Routing: <strong className="text-secondary">Cloudflare Anycast</strong>
-          </span>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-4">
-          <span>
-            Ping Status:{' '}
-            <strong
-              className={
-                isPinging
-                  ? 'text-tertiary animate-pulse'
-                  : lastPingStatus === 'ok'
-                  ? 'text-primary'
-                  : 'text-error'
-              }
+            <button
+              type="button"
+              onClick={() => void retryCurrent()}
+              className="underline font-semibold text-fg-primary cursor-pointer shrink-0"
             >
-              {isPinging ? 'Pinging Edge...' : lastPingStatus === 'ok' ? '200 OK' : 'Edge Timeout'}
-            </strong>
-          </span>
-          <span className="tabular-nums">
-            D1 Cold-Start: <strong className="text-primary">0ms (Warm)</strong>
-          </span>
+              Retry
+            </button>
+          </div>
+        )}
+
+        {showLoading && Object.keys(summaries).length === 0 && (
+          <div className="rounded border border-default bg-surface-lowest px-3 py-2 font-mono text-[11px] text-fg-muted">
+            Loading probe history...
+          </div>
+        )}
+
+        {/* Clean 2x2 CSS Grid (constant gap-4 = 16px horizontally and vertically);
+            below 1024px stacks in 1 column: Table -> Your connection -> Status overview -> Check history -> Recent incidents */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+          {/* Row 1 Left: Status Table (with threshold legend footer inside card) */}
+          <div className="lg:col-span-8 flex flex-col">
+            <EndpointStatusTable
+              items={rowItems}
+              thresholds={thresholds}
+              selectedKey={modalKey}
+              nowMs={nowMs}
+              registerRowRef={registerRowRef}
+              onWarmRow={warmRanges}
+              onSelectEndpoint={openModalFor}
+            />
+          </div>
+
+          {/* Row 1 Right: Your connection + Status overview (balanced to match table card height) */}
+          <div className="lg:col-span-4 flex flex-col gap-3">
+            <div className="flex flex-col">
+              <YourConnectionPanel
+                samples={pingSamples}
+                thresholds={thresholds}
+                isPinging={isPinging}
+                autoPing={autoPing}
+                onPingEdge={() => void handlePingEdge(false)}
+                onToggleAutoPing={() => setAutoPing((prev) => !prev)}
+              />
+            </div>
+
+            <div className="flex-1 flex flex-col">
+              <StatusOverviewCard items={rowItems} />
+            </div>
+          </div>
+
+          {/* Row 2 Left: Check history */}
+          <div className="lg:col-span-8 flex flex-col">
+            <CheckHistoryGridCard
+              items={rowItems}
+              timeRange={timeRange}
+              fromTs={entry?.from ?? 0}
+              toTs={entry?.to ?? 0}
+              thresholds={thresholds}
+              onSelectEndpoint={openModalFor}
+            />
+          </div>
+
+          {/* Row 2 Right: Recent incidents */}
+          <div className="lg:col-span-4 flex flex-col">
+            <RecentIncidentsCard
+              items={rowItems}
+              thresholds={thresholds}
+              nowMs={nowMs}
+              onSelectEndpoint={openModalFor}
+            />
+          </div>
         </div>
-      </footer>
-    </section>
+      </section>
+
+      <EndpointDetailModal
+        isOpen={Boolean(modalItem)}
+        item={modalItem}
+        pageTimeRange={timeRange}
+        thresholds={thresholds}
+        nowMs={nowMs}
+        prevName={prevItem?.endpoint.name ?? null}
+        nextName={nextItem?.endpoint.name ?? null}
+        onPrev={() => {
+          if (prevItem) setModalKey(prevItem.key);
+        }}
+        onNext={() => {
+          if (nextItem) setModalKey(nextItem.key);
+        }}
+        onClose={closeModal}
+        getRangeEntry={(r) => probeHistoryStore.getEntry(r)}
+        getMemoized={getMemoized}
+        ensureRange={ensureRange}
+        onProbeNow={probeEndpointNow}
+      />
+
+      {pingToast && (
+        <ClipboardToast
+          message={pingToast}
+          remainingSeconds={null}
+          onDismiss={() => setPingToast(null)}
+        />
+      )}
+    </div>
   );
 };

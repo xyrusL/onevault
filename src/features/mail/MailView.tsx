@@ -1,53 +1,70 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  EnvelopeSimple,
-  FileText,
-  FolderPlus,
-  Plus,
-  Pulse,
-  Trash,
-  Tray,
-  WarningCircle,
-} from '@phosphor-icons/react';
+import { CircleNotch, EnvelopeSimple, FolderPlus, Plus, Trash, WarningCircle } from '@phosphor-icons/react';
+import { ClipboardToast } from '../../shared/components/feedback/ClipboardToast';
 import { BaseModal } from '../../shared/components/modals';
-import { CreateMailModalContent } from './components/CreateMailModalContent';
+import type { PortalSectionId } from '../../shared/layouts/portal-layout';
+import { passwordsService } from '../passwords/services/passwords.service';
+import type { PasswordCredential } from '../passwords/types/passwords.types';
+import {
+  CreateMailModalContent,
+  type CreateMailSubmitOptions,
+} from './components/CreateMailModalContent';
 import { CreateSubdomainModalContent } from './components/CreateSubdomainModalContent';
-import { DeleteMailModalContent } from './components/DeleteMailModalContent';
 import { DeleteSubdomainModalContent } from './components/DeleteSubdomainModalContent';
 import { MailAccountList } from './components/MailAccountList';
 import { MailActivityList } from './components/MailActivityList';
-import { MailDetailsModalContent } from './components/MailDetailsModalContent';
-import { MailFolderDetailHeader } from './components/MailFolderDetailHeader';
+import { MailAliasPanelModal } from './components/MailAliasPanelModal';
+import { MailFolderDetailView } from './components/MailFolderDetailView';
 import { MailFolderGridView } from './components/MailFolderGridView';
 import { MailHeader } from './components/MailHeader';
 import { MailInboxModalContent } from './components/MailInboxModalContent';
-import { MailNotePadModalContent } from './components/MailNotePadModalContent';
-import { MailAccountActivityModalContent } from './components/service-activity';
+import type { ServiceCountOption } from './components/ServiceMultiSelect';
 import { ServiceBadgeStyleProvider } from './context/ServiceBadgeStyleContext';
 import { mailInboxService } from './services/mail-inbox.service';
 import { mailService } from './services/mail.service';
-import { MailActivityItem } from './types/mail-inbox.types';
+import type { MailActivityItem } from './types/mail-inbox.types';
+import {
+  type CreateMailPayload,
+  type CreateSubdomainPayload,
+  type ForwardTarget,
+  type MailAccountItem,
+  type MailActivityTypeFilter,
+  type MailAliasControl,
+  type MailDomain,
+  type MailFolderInfo,
+  type MailStatusFilter,
+  type MailTimeRangeFilter,
+  type MailViewMode,
+  type UpdateMailPayload,
+} from './types/mail.types';
+import {
+  findLinkedCredentials,
+  generateStrongPassword,
+  getAliasLifecycleStatus,
+  loadAliasControls,
+  saveAliasControl,
+} from './utils/mail-intelligence.utils';
 import {
   accountMatchesSearch,
   buildServiceDetectionMap,
 } from './utils/mail-service-detector.utils';
 import {
-  CreateMailPayload,
-  CreateSubdomainPayload,
-  DEFAULT_MAIL_FILTERS,
-  ForwardTarget,
-  isVaultDestination,
-  MailAccountItem,
-  MailDomain,
-  MailFilterState,
-  MailFolderInfo,
-  MailSortOrder,
-  MailViewMode,
-  NO_FORWARD,
-  UpdateMailPayload,
-} from './types/mail.types';
+  loadCustomServices,
+  loadServiceRules,
+  resolveActivityService,
+  resolveAliasServices,
+  saveCustomService,
+  saveServiceRule,
+  UNLABELED_SERVICE_KEY,
+  type CustomServiceDef,
+  type UserServiceRule,
+} from './utils/mail-service-rules.utils';
 
-export const MailView: React.FC = () => {
+interface MailViewProps {
+  onNavigate?: (section: PortalSectionId) => void;
+}
+
+export const MailView: React.FC<MailViewProps> = ({ onNavigate }) => {
   const cached = mailService.getCached();
   const [accounts, setAccounts] = useState<MailAccountItem[]>(
     () => cached?.accounts ?? []
@@ -61,106 +78,84 @@ export const MailView: React.FC = () => {
   const [activityItems, setActivityItems] = useState<MailActivityItem[]>(
     () => mailInboxService.getCachedActivity() ?? []
   );
+  const [credentials, setCredentials] = useState<PasswordCredential[]>(
+    () => passwordsService.getCached() ?? []
+  );
+  const [controlsByAccountId, setControlsByAccountId] = useState<
+    Record<string, MailAliasControl>
+  >(() => loadAliasControls());
+  const [serviceRules, setServiceRules] = useState<UserServiceRule[]>(() =>
+    loadServiceRules()
+  );
+  const [customServices, setCustomServices] = useState<CustomServiceDef[]>(() =>
+    loadCustomServices()
+  );
+
   const [isLoading, setIsLoading] = useState<boolean>(() => !cached);
-  const [isActivityRefreshing, setIsActivityRefreshing] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [copyToast, setCopyToast] = useState<string | null>(null);
+
+  // Level 1 & Level 2 Navigation
+  const [viewMode, setViewMode] = useState<MailViewMode>('folders');
+  const [activeFolderDomain, setActiveFolderDomain] = useState<string | null>(null);
+
+  // Filters
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedServices, setSelectedServices] = useState<string[]>([]);
+  const [typeFilter, setTypeFilter] = useState<MailActivityTypeFilter>('all');
+  const [timeRange, setTimeRange] = useState<MailTimeRangeFilter>('all');
+  const [statusFilter, setStatusFilter] = useState<MailStatusFilter>('all');
 
-  // View state: All Addresses list vs. Folders Grid vs. Activity Feed
-  const [viewMode, setViewMode] = useState<MailViewMode>('all');
-  const [activeFolder, setActiveFolder] = useState<MailFolderInfo | null>(null);
-
-  // Modals state
+  // Modals
+  const [panelAccountId, setPanelAccountId] = useState<string | null>(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  const [createMailInitialDomain, setCreateMailInitialDomain] = useState<string | undefined>();
-  const [isCreateSubdomainModalOpen, setIsCreateSubdomainModalOpen] = useState(false);
-  const [createSubdomainRoot, setCreateSubdomainRoot] = useState<string>('');
-
-  const [selectedAccount, setSelectedAccount] = useState<MailAccountItem | null>(null);
-  const [notePadAccount, setNotePadAccount] = useState<MailAccountItem | null>(null);
-  const [activityModalAccount, setActivityModalAccount] =
-    useState<MailAccountItem | null>(null);
+  const [createInitialDomain, setCreateInitialDomain] = useState<string | undefined>();
+  const [isCreateSubdomainOpen, setIsCreateSubdomainOpen] = useState(false);
+  const [createSubdomainRoot, setCreateSubdomainRoot] = useState('');
+  const [deleteSubdomainTarget, setDeleteSubdomainTarget] = useState<string | null>(null);
   const [inboxAccount, setInboxAccount] = useState<MailAccountItem | null>(null);
-  const [initialInboxMessageId, setInitialInboxMessageId] = useState<string | null>(null);
-  const [pendingDeleteAccount, setPendingDeleteAccount] =
-    useState<MailAccountItem | null>(null);
-  const [pendingDeleteFolder, setPendingDeleteFolder] =
-    useState<MailFolderInfo | null>(null);
+  const [initialInboxMsgId, setInitialInboxMsgId] = useState<string | null>(null);
 
-  const [sortOrder, setSortOrder] = useState<MailSortOrder>(() => {
+  const handleCopyAddress = useCallback((email: string) => {
+    void navigator.clipboard?.writeText(email);
+    setCopyToast(`Copied ${email}`);
+    window.setTimeout(() => setCopyToast(null), 2400);
+  }, []);
+
+  const loadAll = useCallback(async () => {
+    if (!mailService.getCached()) setIsLoading(true);
+    setLoadError(null);
     try {
-      const saved = localStorage.getItem('onevault.mail.sort-order');
-      if (saved === 'oldest' || saved === 'email-asc' || saved === 'email-desc') {
-        return saved;
-      }
-    } catch {}
-    return 'newest';
-  });
-
-  const handleSortOrderChange = (order: MailSortOrder) => {
-    setSortOrder(order);
-    try {
-      localStorage.setItem('onevault.mail.sort-order', order);
-    } catch {}
-  };
-
-  const [filters, setFilters] = useState<MailFilterState>(() => {
-    try {
-      localStorage.removeItem('onevault.mail.filters');
-    } catch {}
-    return DEFAULT_MAIL_FILTERS;
-  });
-
-  const handleFilterChange = (newFilters: MailFilterState) => {
-    setFilters(newFilters);
-    // Auto-switch to 'all' (All Addresses) tab if user is currently on 'folders' or 'activity' or inside a folder
-    if (viewMode !== 'all' || activeFolder !== null) {
-      setViewMode('all');
-      setActiveFolder(null);
+      const [accs, doms, targets, acts, creds] = await Promise.all([
+        mailService.list(),
+        mailService.listDomains(),
+        mailService.listForwardTargets(),
+        mailInboxService.listActivity().catch(() => []),
+        passwordsService.getCached()?.length
+          ? Promise.resolve(passwordsService.getCached() ?? [])
+          : passwordsService.list().catch(() => []),
+      ]);
+      setAccounts(accs);
+      setDomains(doms);
+      setForwardTargets(targets);
+      setActivityItems(acts);
+      setCredentials(creds);
+    } catch (err) {
+      setLoadError(
+        err instanceof Error ? err.message : 'Unable to load mail telemetry.'
+      );
+    } finally {
+      setIsLoading(false);
     }
-    try {
-      // Track usage count for selected services so most-used services rank first
-      if (newFilters.services && newFilters.services.length > 0) {
-        const raw = localStorage.getItem('onevault.mail.filter_usage');
-        const usage = raw ? JSON.parse(raw) : { services: {} };
-        if (!usage.services) usage.services = {};
-        for (const s of newFilters.services) {
-          usage.services[s] = (usage.services[s] || 0) + 1;
-        }
-        localStorage.setItem('onevault.mail.filter_usage', JSON.stringify(usage));
-      }
-    } catch {}
-  };
+  }, []);
 
-  const handleSearchChange = (query: string) => {
-    setSearchQuery(query);
-    // If user enters a search query while on folders or inside a folder, auto-switch to All Addresses
-    if (query.trim().length > 0 && (viewMode !== 'all' || activeFolder !== null)) {
-      setViewMode('all');
-      setActiveFolder(null);
-    }
-  };
+  useEffect(() => {
+    void loadAll();
+  }, [loadAll]);
 
-  // Compute smart service detection map across all accounts & activity items
-  const detectionMap = useMemo(() => {
-    return buildServiceDetectionMap(accounts, activityItems);
-  }, [accounts, activityItems]);
-
-  // Available domains across all accounts
-  const availableDomains = useMemo(() => {
-    const set = new Set<string>();
-    for (const acc of accounts) {
-      if (acc.domain) set.add(acc.domain.toLowerCase());
-    }
-    return Array.from(set).sort();
-  }, [accounts]);
-
-  // Unified list of all root domains and subdomains from Cloudflare + discovered in accounts
   const allDomains = useMemo<MailDomain[]>(() => {
     const map = new Map<string, MailDomain>();
-    for (const d of domains) {
-      map.set(d.name.toLowerCase(), d);
-    }
+    for (const d of domains) map.set(d.name.toLowerCase(), d);
     for (const a of accounts) {
       if (a.domain && !map.has(a.domain.toLowerCase())) {
         map.set(a.domain.toLowerCase(), {
@@ -173,675 +168,657 @@ export const MailView: React.FC = () => {
     return Array.from(map.values());
   }, [domains, accounts]);
 
-  // Available service tags across all accounts, prioritized by frequency & user usage (most-used first)
-  const availableServices = useMemo(() => {
-    const accountCountMap = new Map<string, number>();
-    for (const s of detectionMap.byAccountId.values()) {
-      for (const tag of s.tags) {
-        if (tag.name) {
-          accountCountMap.set(tag.name, (accountCountMap.get(tag.name) || 0) + 1);
+  const detectionMap = useMemo(
+    () => buildServiceDetectionMap(accounts, activityItems),
+    [accounts, activityItems]
+  );
+
+  // Resolve services per alias + compute counts for ServiceMultiSelect & Unlabeled stat
+  const { aliasResolutionById, serviceCountOptions, unlabeledCount } = useMemo(() => {
+    const map = new Map<string, ReturnType<typeof resolveAliasServices>>();
+    const counts = new Map<string, number>();
+    let unlabeled = 0;
+
+    for (const acc of accounts) {
+      const det = detectionMap.byAccountId.get(acc.id);
+      const linked = findLinkedCredentials(acc, credentials);
+      const res = resolveAliasServices(
+        acc,
+        det?.activityItems ?? [],
+        linked,
+        serviceRules,
+        customServices
+      );
+      map.set(acc.id, res);
+
+      if (res.isUnlabeled) {
+        unlabeled++;
+      } else {
+        for (const s of res.allServices) {
+          if (s.state !== 'unknown') {
+            counts.set(s.name, (counts.get(s.name) ?? 0) + 1);
+          }
         }
       }
     }
 
-    let userUsageMap: Record<string, number> = {};
-    try {
-      const raw = localStorage.getItem('onevault.mail.filter_usage');
-      if (raw) {
-        userUsageMap = JSON.parse(raw).services || {};
-      }
-    } catch {}
+    const opts: ServiceCountOption[] = Array.from(counts.entries())
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 
-    const tags = Array.from(accountCountMap.keys());
-    return tags.sort((a, b) => {
-      const scoreA = ((userUsageMap[a] || 0) * 5) + (accountCountMap.get(a) || 0);
-      const scoreB = ((userUsageMap[b] || 0) * 5) + (accountCountMap.get(b) || 0);
-      if (scoreB !== scoreA) {
-        return scoreB - scoreA; // Highest frequency / most used first
-      }
-      return a.localeCompare(b); // Alphabetical fallback
-    });
-  }, [detectionMap]);
+    return {
+      aliasResolutionById: map,
+      serviceCountOptions: opts,
+      unlabeledCount: unlabeled,
+    };
+  }, [accounts, detectionMap, credentials, serviceRules, customServices]);
 
-  // Global search & multi-criteria filtering for accounts
+  const statCounts = useMemo(() => {
+    const now = Date.now();
+    const sevenDaysMs = 7 * 86400 * 1000;
+    const inbound7d = activityItems.filter((i) => {
+      const t = new Date(i.receivedAt).getTime();
+      return !Number.isNaN(t) && now - t <= sevenDaysMs;
+    }).length;
+
+    let dormantCount = 0;
+    for (const acc of accounts) {
+      const det = detectionMap.byAccountId.get(acc.id);
+      const st = getAliasLifecycleStatus(
+        det?.activityItems.length ?? 0,
+        det?.activityItems[0]?.receivedAt,
+        controlsByAccountId[acc.id]
+      );
+      if (st === 'dormant') dormantCount++;
+    }
+
+    return {
+      totalAliases: accounts.length,
+      inbound7d,
+      dormant: dormantCount,
+      unlabeled: unlabeledCount,
+      deliveredLabel: activityItems.length === 0 ? 'No mail yet' : '100%',
+    };
+  }, [accounts, activityItems, detectionMap, controlsByAccountId, unlabeledCount]);
+
   const filteredAccounts = useMemo(() => {
-    let result = accounts;
-
-    // 1. Text Search Query (email, forward, note, service tags)
-    const q = searchQuery.trim();
-    if (q) {
-      result = result.filter((item) =>
-        accountMatchesSearch(item, detectionMap.byAccountId.get(item.id), q)
-      );
-    }
-
-    // 2. Status / Routing Filter
-    if (filters.status === 'forwarding') {
-      result = result.filter((item) => !isVaultDestination(item.forwardTo));
-    } else if (filters.status === 'vault') {
-      result = result.filter((item) => isVaultDestination(item.forwardTo));
-    }
-
-    // 3. Activity / Messages Filter
-    if (filters.activity === 'with-activity') {
-      result = result.filter(
-        (item) => (detectionMap.byAccountId.get(item.id)?.totalIncomingCount ?? 0) > 0
-      );
-    } else if (filters.activity === 'no-activity') {
-      result = result.filter(
-        (item) => (detectionMap.byAccountId.get(item.id)?.totalIncomingCount ?? 0) === 0
-      );
-    }
-
-    // 4. Domains Filter (Multi-Select)
-    if (filters.domains && filters.domains.length > 0) {
-      const allowed = new Set(filters.domains.map((d) => d.toLowerCase()));
-      result = result.filter((item) => allowed.has(item.domain.toLowerCase()));
-    }
-
-    // 5. Service Tags Filter (Multi-Select)
-    if (filters.services && filters.services.length > 0) {
-      const allowed = new Set(filters.services.map((s) => s.toLowerCase()));
-      result = result.filter((item) => {
-        const summary = detectionMap.byAccountId.get(item.id);
-        return summary?.tags.some((t) => allowed.has(t.name.toLowerCase()));
-      });
-    }
-
-    return result;
-  }, [accounts, searchQuery, detectionMap, filters]);
-
-  // Sort accounts deterministically based on active sort order (defaulting to Newest First)
-  const sortedAccounts = useMemo(() => {
-    return [...filteredAccounts].sort((a, b) => {
-      if (sortOrder === 'oldest') {
-        return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
-      }
-      if (sortOrder === 'email-asc') {
-        return a.email.localeCompare(b.email);
-      }
-      if (sortOrder === 'email-desc') {
-        return b.email.localeCompare(a.email);
-      }
-      // default: newest first
-      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-    });
-  }, [filteredAccounts, sortOrder]);
-
-  // Global search & status filtering for activity items
-  const filteredActivity = useMemo(() => {
-    let result = activityItems;
-
-    // Text search
     const q = searchQuery.trim().toLowerCase();
-    if (q) {
-      result = result.filter(
-        (item) =>
-          item.recipientEmail.toLowerCase().includes(q) ||
-          item.sender.toLowerCase().includes(q) ||
-          item.senderName.toLowerCase().includes(q) ||
-          item.subject.toLowerCase().includes(q) ||
-          item.forwardTo.toLowerCase().includes(q)
+    return accounts.filter((acc) => {
+      const det = detectionMap.byAccountId.get(acc.id);
+      const ctrl = controlsByAccountId[acc.id];
+      const st = getAliasLifecycleStatus(
+        det?.activityItems.length ?? 0,
+        det?.activityItems[0]?.receivedAt,
+        ctrl
       );
-    }
+      const res = aliasResolutionById.get(acc.id);
 
-    // Status filter
-    if (filters.status === 'forwarding') {
-      result = result.filter((item) => !isVaultDestination(item.forwardTo));
-    } else if (filters.status === 'vault') {
-      result = result.filter((item) => isVaultDestination(item.forwardTo));
-    }
+      if (selectedServices.length > 0) {
+        const wantUnlabeled = selectedServices.includes(UNLABELED_SERVICE_KEY);
+        const matchesUnlabeled = wantUnlabeled && res?.isUnlabeled;
+        const matchesNamed = res?.allServices.some((s) =>
+          selectedServices.includes(s.name)
+        );
+        if (!matchesUnlabeled && !matchesNamed) return false;
+      }
 
-    // Domains Filter (Multi-Select)
-    if (filters.domains && filters.domains.length > 0) {
-      const allowed = new Set(filters.domains.map((d) => d.toLowerCase()));
-      result = result.filter((item) => {
-        const domain = item.recipientEmail.split('@')[1]?.toLowerCase();
-        return domain ? allowed.has(domain) : false;
-      });
-    }
+      if (statusFilter !== 'all' && statusFilter !== 'attention') {
+        if (st !== statusFilter) return false;
+      }
 
-    return result;
-  }, [activityItems, searchQuery, filters]);
+      if (q && !accountMatchesSearch(acc, det, q)) return false;
 
-  // Unread activity count (turns the Activity tab green when > 0)
-  const unreadActivityCount = useMemo(
-    () => activityItems.filter((item) => !item.isRead).length,
-    [activityItems]
+      return true;
+    });
+  }, [
+    accounts,
+    detectionMap,
+    controlsByAccountId,
+    aliasResolutionById,
+    selectedServices,
+    statusFilter,
+    searchQuery,
+  ]);
+
+  const filteredActivity = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const now = Date.now();
+    const rangeMs =
+      timeRange === '24h'
+        ? 86400 * 1000
+        : timeRange === '7d'
+          ? 7 * 86400 * 1000
+          : timeRange === '30d'
+            ? 30 * 86400 * 1000
+            : 0;
+
+    return activityItems.filter((item) => {
+      if (selectedServices.length > 0) {
+        const svc = resolveActivityService(item, [], serviceRules, customServices);
+        const wantUnlabeled = selectedServices.includes(UNLABELED_SERVICE_KEY);
+        const matchesUnlabeled = wantUnlabeled && svc.state === 'unknown';
+        const matchesNamed = selectedServices.includes(svc.name);
+        if (!matchesUnlabeled && !matchesNamed) return false;
+      }
+
+      if (rangeMs > 0) {
+        const ts = new Date(item.receivedAt).getTime();
+        if (!Number.isNaN(ts) && now - ts > rangeMs) return false;
+      }
+
+      if (q) {
+        const hay = `${item.senderName} ${item.sender} ${item.subject} ${item.recipientEmail}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+
+      return true;
+    });
+  }, [
+    activityItems,
+    selectedServices,
+    serviceRules,
+    customServices,
+    timeRange,
+    searchQuery,
+  ]);
+
+  const hasActiveFilters = Boolean(
+    searchQuery.trim() ||
+      selectedServices.length > 0 ||
+      statusFilter !== 'all' ||
+      (viewMode === 'activity' && (typeFilter !== 'all' || timeRange !== 'all'))
   );
 
-  // Current folder's accounts (when inside a folder drill-down)
-  const currentFolderAccounts = useMemo(() => {
-    if (!activeFolder) return sortedAccounts;
-    return sortedAccounts.filter(
-      (item) => item.domain.toLowerCase() === activeFolder.fullDomain.toLowerCase()
-    );
-  }, [sortedAccounts, activeFolder]);
-
-  // Total folders count for header pill
-  const totalFoldersCount = useMemo(() => {
-    const rootList = domains.filter(
-      (d) =>
-        !domains.some(
-          (other) => other.name !== d.name && d.name.endsWith(`.${other.name}`)
-        )
-    );
-    return Math.max(domains.length, rootList.length);
-  }, [domains]);
-
-  const refreshActivity = useCallback(async (showSpinner = false) => {
-    if (showSpinner) setIsActivityRefreshing(true);
-    const minWait = showSpinner
-      ? new Promise((r) => setTimeout(r, 750))
-      : Promise.resolve();
-    try {
-      const [list] = await Promise.all([
-        mailInboxService.listActivity(),
-        minWait,
-      ]);
-      setActivityItems(list);
-    } catch {
-      // Keep existing cached activity on background poll error
-    } finally {
-      if (showSpinner) setIsActivityRefreshing(false);
-    }
-  }, []);
-
-  const loadAll = useCallback(async () => {
-    if (!mailService.getCached()?.accounts.length) {
-      setIsLoading(true);
-    }
-    setLoadError(null);
-    try {
-      const [mail, doms, targets, activity] = await Promise.allSettled([
-        mailService.list(),
-        mailService.listDomains(),
-        mailService.listForwardTargets(),
-        mailInboxService.listActivity(),
-      ]);
-
-      if (mail.status === 'fulfilled') setAccounts(mail.value);
-      if (doms.status === 'fulfilled') setDomains(doms.value);
-      if (targets.status === 'fulfilled') setForwardTargets(targets.value);
-      if (activity.status === 'fulfilled') setActivityItems(activity.value);
-
-      const firstError = [mail, doms, targets].find(
-        (r): r is PromiseRejectedResult => r.status === 'rejected'
-      );
-      if (firstError) {
-        setLoadError(
-          firstError.reason instanceof Error
-            ? firstError.reason.message
-            : 'Unable to load mail data.'
-        );
-      }
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void loadAll();
-  }, [loadAll]);
-
-  // Background poll every 30s only while browser tab is active/visible (protects Cloudflare free tier quota)
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
-        void refreshActivity(false);
-      }
-    }, 30000);
-    return () => window.clearInterval(timer);
-  }, [refreshActivity]);
-
-  // Mail account create & update
-  const handleCreateMail = async (payload: CreateMailPayload) => {
-    const created = await mailService.create(payload);
-    setAccounts((prev) => [created, ...prev]);
-    setIsCreateModalOpen(false);
-    setCreateMailInitialDomain(undefined);
+  const handleClearFilters = () => {
+    setSearchQuery('');
+    setSelectedServices([]);
+    setTypeFilter('all');
+    setTimeRange('all');
+    setStatusFilter('all');
   };
 
-  const handleUpdateMail = async (
-    accountId: string,
-    payload: UpdateMailPayload
+  const handleSearchChange = (q: string) => {
+    setSearchQuery(q);
+    if (q.trim().length > 0 && viewMode === 'folders') {
+      setViewMode('aliases');
+    }
+  };
+
+  const panelAccount = useMemo(
+    () => accounts.find((a) => a.id === panelAccountId) ?? null,
+    [accounts, panelAccountId]
+  );
+
+  const handleCreateAlias = async (
+    payload: CreateMailPayload,
+    options?: CreateMailSubmitOptions
   ) => {
-    // Modular write: mailService automatically updates memory/storage cache and handles the debounced sync queue!
-    const updated = await mailService.update(accountId, payload);
+    const count = options?.batchCount ?? 1;
+    const createdList: MailAccountItem[] = [];
 
-    setAccounts((prev) =>
-      prev.map((item) => (item.id === accountId ? updated : item))
-    );
-    setSelectedAccount((prev) => (prev && prev.id === accountId ? updated : prev));
-    setNotePadAccount((prev) => (prev && prev.id === accountId ? updated : prev));
-    setActivityItems((prev) =>
-      prev.map((act) =>
-        act.mailAccountId === accountId
-          ? { ...act, forwardTo: updated.forwardTo }
-          : act
-      )
-    );
+    for (let i = 0; i < count; i++) {
+      const localPart =
+        count > 1 ? `${payload.localPart}-${i + 1}` : payload.localPart;
+      const created = await mailService.create({ ...payload, localPart });
+      createdList.push(created);
+
+      if (options?.expiresPreset && options.expiresPreset !== 'never') {
+        const ms =
+          options.expiresPreset === '24h'
+            ? 86400 * 1000
+            : options.expiresPreset === '7d'
+              ? 7 * 86400 * 1000
+              : 30 * 86400 * 1000;
+        const next = saveAliasControl(created.id, {
+          expiresAt: new Date(Date.now() + ms).toISOString(),
+        });
+        setControlsByAccountId(next);
+      }
+    }
+
+    setAccounts((prev) => [...createdList, ...prev]);
+
+    if (options?.createPasswordForService && createdList[0]) {
+      const pwdCred = await passwordsService
+        .create({
+          siteName: options.createPasswordForService,
+          username: createdList[0].email,
+          password: generateStrongPassword(20),
+          notes: `Created with alias ${createdList[0].email}`,
+        })
+        .catch(() => null);
+      if (pwdCred) {
+        setCredentials((prev) => [pwdCred, ...prev]);
+      }
+    }
+
+    if (options?.copyAfter && createdList[0]) {
+      handleCopyAddress(createdList[0].email);
+    }
+
+    if (!options?.addAnother) {
+      setIsCreateModalOpen(false);
+      setCreateInitialDomain(undefined);
+    }
   };
 
-  const handleOpenNote = (account: MailAccountItem) => {
-    setNotePadAccount(account);
-  };
-
-  const handleOpenActivity = (account: MailAccountItem) => {
-    setActivityModalAccount(account);
-  };
-
-  const handleRequestDelete = (account: MailAccountItem) => {
-    setSelectedAccount(null);
-    setPendingDeleteAccount(account);
-  };
-
-  const handleConfirmDelete = async (accountId: string) => {
-    await mailService.remove(accountId);
-    setAccounts((prev) => prev.filter((item) => item.id !== accountId));
-    setActivityItems((prev) =>
-      prev.filter((act) => act.mailAccountId !== accountId)
-    );
-    setPendingDeleteAccount(null);
-    setSelectedAccount(null);
-  };
-
-  // Subdomain registration
-  const handleCreateSubdomain = async (payload: CreateSubdomainPayload) => {
-    const created = await mailService.createSubdomain(payload);
+  const handleCreateSubdomain = async (
+    payload: CreateSubdomainPayload,
+    addFirstEmailAfter = false
+  ) => {
+    const createdSub = await mailService.createSubdomain(payload);
     const updatedDomains = await mailService.listDomains();
     setDomains(updatedDomains);
-    setIsCreateSubdomainModalOpen(false);
+    setIsCreateSubdomainOpen(false);
 
-    // Switch to folder view and open the newly created subdomain folder
-    setViewMode('folders');
-    setActiveFolder({
-      fullDomain: created.fullDomain,
-      rootDomain: created.rootDomain,
-      subdomainPart: created.subdomain,
-      isRoot: false,
-      totalEmails: 0,
+    if (addFirstEmailAfter) {
+      setCreateInitialDomain(createdSub.fullDomain);
+      setIsCreateModalOpen(true);
+    }
+  };
+
+  const handleUpdateAccount = async (id: string, payload: UpdateMailPayload) => {
+    const updated = await mailService.update(id, payload);
+    setAccounts((prev) => prev.map((a) => (a.id === id ? updated : a)));
+  };
+
+  const handleMoveToFolder = async (
+    account: MailAccountItem,
+    targetDomain: string
+  ) => {
+    const created = await mailService.create({
+      localPart: account.localPart,
+      domain: targetDomain,
+      forwardTo: account.forwardTo,
+      note: account.note || undefined,
     });
+    await mailService.remove(account.id);
+    setAccounts((prev) => [
+      created,
+      ...prev.filter((a) => a.id !== account.id),
+    ]);
+    setPanelAccountId(created.id);
   };
 
-  const handleOpenCreateMail = (initialDomain?: string) => {
-    setCreateMailInitialDomain(
-      initialDomain || (activeFolder ? activeFolder.fullDomain : undefined)
-    );
-    setIsCreateModalOpen(true);
+  const handleUpdateControl = (
+    accountId: string,
+    patch: Partial<MailAliasControl>
+  ) => {
+    const next = saveAliasControl(accountId, patch);
+    setControlsByAccountId(next);
   };
 
-  const handleOpenCreateSubdomain = (rootDomain?: string) => {
-    const effectiveRoot =
-      rootDomain || (activeFolder ? activeFolder.rootDomain : undefined);
-    setCreateSubdomainRoot(effectiveRoot ?? '');
-    setIsCreateSubdomainModalOpen(true);
+  const handleSaveServiceRule = (rule: UserServiceRule) => {
+    setServiceRules(saveServiceRule(rule));
   };
 
-  const handleRequestDeleteSubdomain = (folder: MailFolderInfo) => {
-    setPendingDeleteFolder(folder);
+  const handleCreateCustomService = (def: CustomServiceDef) => {
+    setCustomServices(saveCustomService(def));
   };
 
-  const handleConfirmDeleteSubdomain = async (fullDomain: string) => {
-    await mailService.deleteSubdomain(fullDomain);
-    setAccounts((prev) =>
-      prev.filter((item) => item.domain.toLowerCase() !== fullDomain.toLowerCase())
-    );
-    setDomains((prev) =>
-      prev.filter((d) => d.name.toLowerCase() !== fullDomain.toLowerCase())
-    );
-    if (activeFolder?.fullDomain.toLowerCase() === fullDomain.toLowerCase()) {
-      setActiveFolder(null);
-      setViewMode('folders');
+  const handleDeleteAccount = async (account: MailAccountItem) => {
+    await mailService.remove(account.id);
+    setAccounts((prev) => prev.filter((a) => a.id !== account.id));
+    if (panelAccountId === account.id) setPanelAccountId(null);
+  };
+
+  const handleBulkPause = (ids: string[], paused: boolean) => {
+    let next = controlsByAccountId;
+    for (const id of ids) {
+      next = saveAliasControl(id, { paused });
     }
-    setPendingDeleteFolder(null);
+    setControlsByAccountId(next);
   };
 
-  // Activity item click handler:
-  // - Always marks the item as read
-  // - If `forwardTo === 'None'`, opens the Inbox modal for that account
-  // - If `forwardTo !== 'None'` (e.g. forwarded to Gmail), only marks it as read without opening modal
-  const handleSelectActivity = (item: MailActivityItem) => {
-    if (!item.isRead) {
-      setActivityItems((prev) =>
-        prev.map((act) => (act.id === item.id ? { ...act, isRead: true } : act))
-      );
-      void mailInboxService.markActivityRead(item.id).catch(() => {
-        // ignore network hiccup; next refresh reconciles
-      });
+  const handleBulkDelete = async (ids: string[]) => {
+    for (const id of ids) {
+      await mailService.remove(id).catch(() => {});
     }
-
-    const isNoneTarget = isVaultDestination(item.forwardTo);
-    if (isNoneTarget) {
-      const targetAccount =
-        accounts.find(
-          (a) =>
-            a.id === item.mailAccountId ||
-            a.email.toLowerCase() === item.recipientEmail.toLowerCase()
-        ) ?? {
-          id: item.mailAccountId,
-          localPart: item.recipientEmail.split('@')[0] || '',
-          domain: item.recipientEmail.split('@')[1] || '',
-          email: item.recipientEmail,
-          forwardTo: NO_FORWARD,
-          note: '',
-          createdAt: new Date().toISOString(),
-          createdDate: item.receivedDate,
-          createdTime: item.receivedTime,
-        };
-
-      setInitialInboxMessageId(item.id);
-      setInboxAccount(targetAccount);
+    const idSet = new Set(ids);
+    setAccounts((prev) => prev.filter((a) => !idSet.has(a.id)));
+    if (panelAccountId && idSet.has(panelAccountId)) {
+      setPanelAccountId(null);
     }
   };
 
-  const handleMarkAllActivityRead = () => {
-    setActivityItems((prev) => prev.map((act) => ({ ...act, isRead: true })));
-    void mailInboxService.markAllActivityRead().catch(() => {
-      // ignore network error
-    });
-  };
-
-  const handleMessageReadFromInbox = useCallback((messageId: string) => {
+  const handleMarkRead = (ids: string[]) => {
+    const idSet = new Set(ids);
     setActivityItems((prev) =>
-      prev.map((act) => (act.id === messageId ? { ...act, isRead: true } : act))
+      prev.map((item) => (idSet.has(item.id) ? { ...item, isRead: true } : item))
     );
-  }, []);
+    for (const id of ids) {
+      void mailInboxService.markActivityRead(id).catch(() => {});
+    }
+  };
 
-  const handleMessageDeletedFromInbox = useCallback((messageId: string) => {
-    setActivityItems((prev) => prev.filter((act) => act.id !== messageId));
-  }, []);
+  const handleMarkAllRead = () => {
+    setActivityItems((prev) => prev.map((i) => ({ ...i, isRead: true })));
+    void mailInboxService.markAllActivityRead().catch(() => {});
+  };
+
+  const handleDeleteFolder = async (domain: string) => {
+    await mailService.deleteSubdomain(domain);
+    const [accs, doms] = await Promise.all([
+      mailService.list(),
+      mailService.listDomains(),
+    ]);
+    setAccounts(accs);
+    setDomains(doms);
+    setDeleteSubdomainTarget(null);
+    setActiveFolderDomain(null);
+  };
+
+  const deleteFolderInfo = useMemo<MailFolderInfo | null>(() => {
+    if (!deleteSubdomainTarget) return null;
+    const lower = deleteSubdomainTarget.toLowerCase();
+    const parts = lower.split('.');
+    const rootDomain = parts.length > 2 ? parts.slice(-2).join('.') : lower;
+    const isRoot = lower === rootDomain;
+    return {
+      fullDomain: lower,
+      rootDomain,
+      subdomainPart: isRoot ? null : lower.slice(0, lower.length - rootDomain.length - 1),
+      isRoot,
+      totalEmails: accounts.filter((a) => a.domain.toLowerCase() === lower).length,
+    };
+  }, [deleteSubdomainTarget, accounts]);
+
+  const deleteFolderAffectedAccounts = useMemo(
+    () =>
+      deleteFolderInfo
+        ? accounts.filter((a) => a.domain.toLowerCase() === deleteFolderInfo.fullDomain)
+        : [],
+    [deleteFolderInfo, accounts]
+  );
 
   return (
     <ServiceBadgeStyleProvider>
-      <section className="flex-1 flex flex-col gap-2.5">
-      {/* Top Header: Title, View Switcher (All vs Folders vs Activity), Search Bar, and Actions */}
-      <MailHeader
-        viewMode={viewMode}
-        onViewModeChange={(mode) => {
-          setViewMode(mode);
-          setActiveFolder(null);
-          if (mode === 'activity') {
-            void refreshActivity(false);
-          }
-        }}
-        searchQuery={searchQuery}
-        onSearchChange={handleSearchChange}
-        onCreateClick={() => handleOpenCreateMail()}
-        onCreateSubdomainClick={() => handleOpenCreateSubdomain()}
-        totalEmailsCount={accounts.length}
-        totalFoldersCount={totalFoldersCount}
-        totalActivityCount={activityItems.length}
-        unreadActivityCount={unreadActivityCount}
-        sortOrder={sortOrder}
-        onSortOrderChange={handleSortOrderChange}
-        filters={filters}
-        onFilterChange={handleFilterChange}
-        availableDomains={availableDomains}
-        availableServices={availableServices}
-      />
-
-      {loadError && (
-        <div
-          role="alert"
-          className="flex items-center justify-between gap-3 rounded-lg bg-surface border border-default px-3 py-2 text-xs font-medium text-danger"
-        >
-          <span className="inline-flex items-center gap-2 min-w-0">
-            <WarningCircle size={15} weight="fill" className="shrink-0" />
-            <span className="truncate">{loadError}</span>
-          </span>
-          <button
-            type="button"
-            onClick={() => void loadAll()}
-            className="shrink-0 rounded-md border border-default bg-elevated px-2.5 py-1 text-fg-secondary hover:text-fg-primary cursor-pointer"
-          >
-            Retry
-          </button>
-        </div>
-      )}
-
-      {/* Main View Area: Active Folder Drill-down, Folder Grid, Activity Feed, or All Addresses Table */}
-      {activeFolder ? (
-        <div className="flex-1 flex flex-col gap-3">
-          {/* Active Folder Header with Back Button and Quick Create in this subdomain */}
-          <MailFolderDetailHeader
-            folder={{
-              ...activeFolder,
-              totalEmails: accounts.filter(
-                (a) => a.domain.toLowerCase() === activeFolder.fullDomain.toLowerCase()
-              ).length,
+      <section className="flex-1 min-h-0 flex flex-col gap-2.5">
+        {activeFolderDomain ? (
+          <MailFolderDetailView
+            folderDomain={activeFolderDomain}
+            allDomains={allDomains}
+            accounts={accounts}
+            activityItems={activityItems}
+            detectionByAccountId={detectionMap.byAccountId}
+            controlsByAccountId={controlsByAccountId}
+            credentials={credentials}
+            serviceRules={serviceRules}
+            customServices={customServices}
+            selectedAccountId={panelAccountId}
+            onBack={() => setActiveFolderDomain(null)}
+            onSwitchFolder={(dom) => setActiveFolderDomain(dom)}
+            onNewEmailInFolder={(dom) => {
+              setCreateInitialDomain(dom);
+              setIsCreateModalOpen(true);
             }}
-            onBack={() => setActiveFolder(null)}
-            onCreateMail={() => handleOpenCreateMail(activeFolder.fullDomain)}
-            onRequestDeleteSubdomain={handleRequestDeleteSubdomain}
-          />
-
-          {/* Table filtered to this active folder */}
-          <MailAccountList
-            accounts={currentFolderAccounts}
-            detectedSummaries={detectionMap.byAccountId}
-            isLoading={isLoading}
-            searchQuery={searchQuery}
-            emptyMessage={`No email addresses created yet in @${activeFolder.fullDomain}. Click "New Email in ${activeFolder.subdomainPart || activeFolder.rootDomain}" to create one.`}
-            onSelectAccount={(item) => setSelectedAccount(item)}
-            onOpenInbox={(item) => {
-              setInitialInboxMessageId(null);
-              setInboxAccount(item);
+            onSelectAccount={(acc) => setPanelAccountId(acc.id)}
+            onTogglePause={(id, paused) => handleUpdateControl(id, { paused })}
+            onCopyAddress={handleCopyAddress}
+            onSaveServiceRule={handleSaveServiceRule}
+            onCreateCustomService={handleCreateCustomService}
+            onBulkPause={handleBulkPause}
+            onBulkDelete={(ids) => void handleBulkDelete(ids)}
+            onMarkRead={handleMarkRead}
+            onMarkAllRead={handleMarkAllRead}
+            onOpenMessage={(acc, msgId) => {
+              setInboxAccount(acc);
+              setInitialInboxMsgId(msgId);
             }}
-            onOpenActivity={handleOpenActivity}
-            onOpenNote={handleOpenNote}
+            onRequestDeleteFolder={(dom) => setDeleteSubdomainTarget(dom)}
+            onNavigate={onNavigate}
           />
-        </div>
-      ) : viewMode === 'folders' ? (
-        <MailFolderGridView
-          accounts={sortedAccounts}
-          domains={allDomains}
-          onOpenFolder={(folder) => setActiveFolder(folder)}
-          onCreateMailInFolder={(folder) => handleOpenCreateMail(folder.fullDomain)}
-          onOpenCreateSubdomain={handleOpenCreateSubdomain}
-          onRequestDeleteSubdomain={handleRequestDeleteSubdomain}
-        />
-      ) : viewMode === 'activity' ? (
-        <MailActivityList
-          items={filteredActivity}
-          isLoading={isLoading}
-          isRefreshing={isActivityRefreshing}
-          searchQuery={searchQuery}
-          onSelectActivity={handleSelectActivity}
-          onMarkAllRead={handleMarkAllActivityRead}
-          onRefresh={() => void refreshActivity(true)}
-        />
-      ) : (
-        /* Preserved 1:1 Current Design: Table of All Addresses */
-        <MailAccountList
-          accounts={sortedAccounts}
-          detectedSummaries={detectionMap.byAccountId}
-          isLoading={isLoading}
-          searchQuery={searchQuery}
-          onSelectAccount={(item) => setSelectedAccount(item)}
-          onOpenInbox={(item) => {
-            setInitialInboxMessageId(null);
-            setInboxAccount(item);
-          }}
-          onOpenActivity={handleOpenActivity}
-          onOpenNote={handleOpenNote}
-        />
-      )}
+        ) : (
+          <>
+            <MailHeader
+              viewMode={viewMode}
+              onViewModeChange={(mode) => {
+                setViewMode(mode);
+                if (mode !== 'aliases') setStatusFilter('all');
+              }}
+              stats={statCounts}
+              searchQuery={searchQuery}
+              onSearchChange={handleSearchChange}
+              selectedServices={selectedServices}
+              onSelectedServicesChange={(svcs) => {
+                setSelectedServices(svcs);
+                if (svcs.length > 0 && viewMode === 'folders') {
+                  setViewMode('aliases');
+                }
+              }}
+              serviceOptions={serviceCountOptions}
+              typeFilter={typeFilter}
+              onTypeFilterChange={setTypeFilter}
+              timeRange={timeRange}
+              onTimeRangeChange={setTimeRange}
+              statusFilter={statusFilter}
+              onStatusFilterChange={setStatusFilter}
+              hasActiveFilters={hasActiveFilters}
+              onClearFilters={handleClearFilters}
+              onNewAlias={() => {
+                setCreateInitialDomain(undefined);
+                setIsCreateModalOpen(true);
+              }}
+              onNewSubdomain={() => {
+                setCreateSubdomainRoot('');
+                setIsCreateSubdomainOpen(true);
+              }}
+              onReviewDormant={() => {
+                setViewMode('aliases');
+                setStatusFilter('dormant');
+              }}
+            />
 
-      {/* Shared Reusable Modal: Create New Email */}
-      <BaseModal
-        isOpen={isCreateModalOpen}
-        onClose={() => {
-          setIsCreateModalOpen(false);
-          setCreateMailInitialDomain(undefined);
-        }}
-        title="Create Email"
-        subtitle={
-          createMailInitialDomain
-            ? `Creating mailbox in @${createMailInitialDomain}`
-            : 'Choose a name, a domain from your account, and where to forward.'
-        }
-        icon={<Plus size={15} weight="bold" />}
-      >
-        <CreateMailModalContent
-          domains={allDomains}
-          forwardTargets={forwardTargets}
-          initialDomain={createMailInitialDomain}
-          onCancel={() => {
-            setIsCreateModalOpen(false);
-            setCreateMailInitialDomain(undefined);
-          }}
-          onCreate={handleCreateMail}
-        />
-      </BaseModal>
-
-      {/* Shared Reusable Modal: Create New Subdomain */}
-      <BaseModal
-        isOpen={isCreateSubdomainModalOpen}
-        onClose={() => setIsCreateSubdomainModalOpen(false)}
-        title="Create Email Subdomain"
-        subtitle={
-          createSubdomainRoot
-            ? `Creating subdomain under @${createSubdomainRoot}`
-            : 'Set up a dedicated subdomain for organized email routing.'
-        }
-        icon={<FolderPlus size={15} weight="duotone" className="text-accent" />}
-      >
-        <CreateSubdomainModalContent
-          domains={allDomains}
-          initialRootDomain={createSubdomainRoot}
-          onCancel={() => setIsCreateSubdomainModalOpen(false)}
-          onCreate={handleCreateSubdomain}
-        />
-      </BaseModal>
-
-      {/* Shared Reusable Modal: Mail Account Details & Forward/Note Editor */}
-      <BaseModal
-        isOpen={Boolean(selectedAccount)}
-        onClose={() => setSelectedAccount(null)}
-        title="Email Details"
-        subtitle={selectedAccount?.email}
-        icon={<EnvelopeSimple size={15} weight="duotone" />}
-      >
-        {selectedAccount && (
-          <MailDetailsModalContent
-            account={selectedAccount}
-            summary={detectionMap.byAccountId.get(selectedAccount.id)}
-            forwardTargets={forwardTargets}
-            onClose={() => setSelectedAccount(null)}
-            onUpdate={handleUpdateMail}
-            onRequestDelete={handleRequestDelete}
-            onOpenActivity={handleOpenActivity}
-          />
-        )}
-      </BaseModal>
-
-      {/* Shared Reusable Modal: Dedicated Email Activity & Generated Tags */}
-      <BaseModal
-        isOpen={Boolean(activityModalAccount)}
-        onClose={() => setActivityModalAccount(null)}
-        title="Email Activity"
-        subtitle={activityModalAccount?.email}
-        icon={<Pulse size={15} weight="bold" className="text-sky-400" />}
-        maxWidthClass="max-w-2xl"
-        bodyClassName="p-4 sm:p-5 flex flex-col min-h-0 overflow-hidden"
-      >
-        {activityModalAccount && (
-          <MailAccountActivityModalContent
-            account={activityModalAccount}
-            summary={detectionMap.byAccountId.get(activityModalAccount.id)}
-            onClose={() => setActivityModalAccount(null)}
-            onOpenNote={handleOpenNote}
-            onSelectActivity={handleSelectActivity}
-            onRefresh={() => void refreshActivity(true)}
-            isRefreshing={isActivityRefreshing}
-          />
-        )}
-      </BaseModal>
-
-      {/* Shared Reusable Modal: Dedicated NotePad */}
-      <BaseModal
-        isOpen={Boolean(notePadAccount)}
-        onClose={() => setNotePadAccount(null)}
-        title="NotePad"
-        subtitle={notePadAccount?.email}
-        icon={<FileText size={15} weight="bold" className="text-accent" />}
-        maxWidthClass="max-w-2xl"
-      >
-        {notePadAccount && (
-          <MailNotePadModalContent
-            account={notePadAccount}
-            onClose={() => setNotePadAccount(null)}
-            onUpdate={handleUpdateMail}
-          />
-        )}
-      </BaseModal>
-
-      {/* Shared Reusable Modal: Gmail-Style D1 Inbox (only for Forward To = None) */}
-      <BaseModal
-        isOpen={Boolean(inboxAccount)}
-        onClose={() => {
-          setInboxAccount(null);
-          setInitialInboxMessageId(null);
-        }}
-        title="Mailbox Inbox"
-        subtitle={`${inboxAccount?.email ?? ''} | Stored in D1`}
-        icon={<Tray size={15} weight="duotone" />}
-        maxWidthClass="max-w-4xl"
-      >
-        {inboxAccount && (
-          <MailInboxModalContent
-            account={inboxAccount}
-            initialMessageId={initialInboxMessageId}
-            onMessageRead={handleMessageReadFromInbox}
-            onMessageDeleted={handleMessageDeletedFromInbox}
-          />
-        )}
-      </BaseModal>
-
-      {/* Shared Reusable Modal: Delete Confirmation Warning */}
-      <BaseModal
-        isOpen={Boolean(pendingDeleteAccount)}
-        onClose={() => setPendingDeleteAccount(null)}
-        title="Delete Email Address"
-        subtitle="Confirm permanent deletion of this routing rule."
-        icon={<Trash size={15} weight="duotone" className="text-danger" />}
-      >
-        {pendingDeleteAccount && (
-          <DeleteMailModalContent
-            account={pendingDeleteAccount}
-            onCancel={() => {
-              const target = pendingDeleteAccount;
-              setPendingDeleteAccount(null);
-              setSelectedAccount(target);
-            }}
-            onConfirmDelete={handleConfirmDelete}
-          />
-        )}
-      </BaseModal>
-
-      {/* Shared Reusable Modal: Subdomain Delete Confirmation Warning */}
-      <BaseModal
-        isOpen={Boolean(pendingDeleteFolder)}
-        onClose={() => setPendingDeleteFolder(null)}
-        title="Delete Subdomain"
-        subtitle={`@${pendingDeleteFolder?.fullDomain ?? ''}`}
-        icon={<Trash size={15} weight="duotone" className="text-danger" />}
-      >
-        {pendingDeleteFolder && (
-          <DeleteSubdomainModalContent
-            folder={pendingDeleteFolder}
-            affectedAccounts={accounts.filter(
-              (a) =>
-                a.domain.toLowerCase() ===
-                pendingDeleteFolder.fullDomain.toLowerCase()
+            {loadError && (
+              <div
+                role="alert"
+                className="shrink-0 flex items-center gap-2 rounded-lg border border-error/40 bg-error-container/30 px-3 py-2 text-xs text-error"
+              >
+                <WarningCircle size={15} weight="bold" className="shrink-0" />
+                <span className="flex-1">{loadError}</span>
+                <button
+                  type="button"
+                  onClick={() => void loadAll()}
+                  className="underline font-semibold cursor-pointer"
+                >
+                  Retry
+                </button>
+              </div>
             )}
-            onCancel={() => setPendingDeleteFolder(null)}
-            onConfirmDelete={handleConfirmDeleteSubdomain}
+
+            {isLoading ? (
+              <div className="flex-1 min-h-0 flex flex-col items-center justify-center py-16 rounded-lg border border-default bg-surface-low text-fg-muted space-y-2">
+                <CircleNotch size={22} weight="bold" className="animate-spin text-primary" />
+                <span className="text-xs">Loading mail folders...</span>
+              </div>
+            ) : viewMode === 'folders' ? (
+              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
+                <MailFolderGridView
+                  domains={allDomains}
+                  accounts={accounts}
+                  activityItems={activityItems}
+                  controlsByAccountId={controlsByAccountId}
+                  onOpenFolder={(dom) => setActiveFolderDomain(dom)}
+                  onNewEmailInFolder={(dom) => {
+                    setCreateInitialDomain(dom);
+                    setIsCreateModalOpen(true);
+                  }}
+                  onAddSubdomain={(root) => {
+                    setCreateSubdomainRoot(root);
+                    setIsCreateSubdomainOpen(true);
+                  }}
+                />
+              </div>
+            ) : viewMode === 'aliases' ? (
+              <MailAccountList
+                accounts={filteredAccounts}
+                detectionByAccountId={detectionMap.byAccountId}
+                controlsByAccountId={controlsByAccountId}
+                credentials={credentials}
+                serviceRules={serviceRules}
+                customServices={customServices}
+                selectedAccountId={panelAccountId}
+                statusFilter={statusFilter}
+                onStatusFilterChange={setStatusFilter}
+                showFolderColumn
+                hasActiveFilters={hasActiveFilters}
+                onSelectAccount={(acc) => setPanelAccountId(acc.id)}
+                onTogglePause={(id, paused) => handleUpdateControl(id, { paused })}
+                onCopyAddress={handleCopyAddress}
+                onSaveServiceRule={handleSaveServiceRule}
+                onCreateCustomService={handleCreateCustomService}
+                onBulkPause={handleBulkPause}
+                onBulkDelete={(ids) => void handleBulkDelete(ids)}
+                onNewAlias={() => setIsCreateModalOpen(true)}
+                onResetFilters={handleClearFilters}
+              />
+            ) : (
+              <MailActivityList
+                items={filteredActivity}
+                accounts={accounts}
+                credentials={credentials}
+                controlsByAccountId={controlsByAccountId}
+                serviceRules={serviceRules}
+                customServices={customServices}
+                typeFilter={typeFilter}
+                onSaveServiceRule={handleSaveServiceRule}
+                onCreateCustomService={handleCreateCustomService}
+                onMarkRead={handleMarkRead}
+                onMarkAllRead={handleMarkAllRead}
+                onSelectAccount={(acc) => setPanelAccountId(acc.id)}
+                onOpenMessage={(acc, msgId) => {
+                  setInboxAccount(acc);
+                  setInitialInboxMsgId(msgId);
+                }}
+                onNavigate={onNavigate}
+              />
+            )}
+          </>
+        )}
+
+        {/* Alias Details Modal */}
+        <MailAliasPanelModal
+          account={panelAccount}
+          allDomains={allDomains}
+          activityItems={activityItems}
+          forwardTargets={forwardTargets}
+          control={panelAccount ? controlsByAccountId[panelAccount.id] : undefined}
+          credentials={credentials}
+          serviceRules={serviceRules}
+          customServices={customServices}
+          onClose={() => setPanelAccountId(null)}
+          onUpdateAccount={handleUpdateAccount}
+          onMoveToFolder={handleMoveToFolder}
+          onUpdateControl={handleUpdateControl}
+          onSaveServiceRule={handleSaveServiceRule}
+          onCreateCustomService={handleCreateCustomService}
+          onDeleteAccount={handleDeleteAccount}
+          onOpenMessage={(acc, msgId) => {
+            setInboxAccount(acc);
+            setInitialInboxMsgId(msgId);
+          }}
+          onMarkRead={handleMarkRead}
+          onCopyAddress={handleCopyAddress}
+          onNavigate={onNavigate}
+        />
+
+        {/* Create Email Modal */}
+        <BaseModal
+          isOpen={isCreateModalOpen}
+          onClose={() => {
+            setIsCreateModalOpen(false);
+            setCreateInitialDomain(undefined);
+          }}
+          title="Create Email Alias"
+          subtitle="Generate a secure forwarding address"
+          icon={
+            <span className="relative inline-flex items-center justify-center">
+              <EnvelopeSimple size={15} weight="bold" />
+              <Plus size={8} weight="bold" className="absolute -bottom-0.5 -right-1" />
+            </span>
+          }
+          iconTone="primary"
+          iconVariant="solid"
+          maxWidthClass="max-w-lg"
+          bodyClassName="p-3"
+        >
+          <CreateMailModalContent
+            domains={allDomains}
+            accounts={accounts}
+            forwardTargets={forwardTargets}
+            initialDomain={createInitialDomain}
+            onCancel={() => {
+              setIsCreateModalOpen(false);
+              setCreateInitialDomain(undefined);
+            }}
+            onCreate={handleCreateAlias}
+          />
+        </BaseModal>
+
+        {/* New Subdomain Modal */}
+        <BaseModal
+          isOpen={isCreateSubdomainOpen}
+          onClose={() => setIsCreateSubdomainOpen(false)}
+          title="New Subdomain"
+          icon={<FolderPlus size={15} weight="bold" />}
+          iconTone="secondary"
+          iconVariant="solid"
+          maxWidthClass="max-w-md"
+        >
+          <CreateSubdomainModalContent
+            domains={allDomains}
+            initialRootDomain={createSubdomainRoot}
+            onCancel={() => setIsCreateSubdomainOpen(false)}
+            onCreate={handleCreateSubdomain}
+          />
+        </BaseModal>
+
+        {/* Delete Subdomain Confirmation Modal */}
+        <BaseModal
+          isOpen={Boolean(deleteFolderInfo)}
+          onClose={() => setDeleteSubdomainTarget(null)}
+          title="Delete Subdomain"
+          icon={<Trash size={16} weight="duotone" />}
+          iconTone="error"
+          maxWidthClass="max-w-md"
+        >
+          {deleteFolderInfo && (
+            <DeleteSubdomainModalContent
+              folder={deleteFolderInfo}
+              affectedAccounts={deleteFolderAffectedAccounts}
+              onCancel={() => setDeleteSubdomainTarget(null)}
+              onConfirmDelete={handleDeleteFolder}
+            />
+          )}
+        </BaseModal>
+
+        {/* Direct D1 Inbox Message Viewer Modal */}
+        <BaseModal
+          isOpen={Boolean(inboxAccount)}
+          onClose={() => {
+            setInboxAccount(null);
+            setInitialInboxMsgId(null);
+          }}
+          title={inboxAccount?.email || 'Vault Inbox'}
+          subtitle="Encrypted D1 Mail Storage"
+          maxWidthClass="max-w-4xl"
+        >
+          {inboxAccount && (
+            <MailInboxModalContent
+              account={inboxAccount}
+              initialMessageId={initialInboxMsgId}
+            />
+          )}
+        </BaseModal>
+
+        {copyToast && (
+          <ClipboardToast
+            message={copyToast}
+            remainingSeconds={null}
+            onDismiss={() => setCopyToast(null)}
           />
         )}
-      </BaseModal>
-    </section>
-  </ServiceBadgeStyleProvider>
-);
+      </section>
+    </ServiceBadgeStyleProvider>
+  );
 };

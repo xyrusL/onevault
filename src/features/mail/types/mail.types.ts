@@ -55,7 +55,25 @@ export interface CreatedSubdomainItem {
   createdAt: string;
 }
 
-export type MailViewMode = 'all' | 'folders' | 'activity';
+export type MailViewMode = 'folders' | 'aliases' | 'activity';
+
+export type MailActivityTypeFilter =
+  | 'all'
+  | 'login-code'
+  | 'security-alert'
+  | 'order'
+  | 'marketing';
+
+export type MailTimeRangeFilter = 'all' | '24h' | '7d' | '30d';
+
+export interface MailAliasControl {
+  paused: boolean;
+  blockedSenders: string[];
+  expiresAt: string | null;
+}
+
+export type MailSortColumn = 'alias' | 'folder' | 'lastMail' | 'volume' | 'status';
+export type MailSortDirection = 'asc' | 'desc';
 
 export interface MailFolderInfo {
   fullDomain: string;
@@ -69,7 +87,7 @@ export type ServiceBadgeStyle = 'icon' | 'both' | 'name';
 
 export type MailSortOrder = 'newest' | 'oldest' | 'email-asc' | 'email-desc';
 
-export type MailStatusFilter = 'all' | 'forwarding' | 'vault';
+export type MailStatusFilter = 'all' | 'active' | 'forwarding' | 'vault' | 'paused' | 'dormant' | 'attention';
 export type MailActivityFilter = 'all' | 'with-activity' | 'no-activity';
 
 export interface MailFilterState {

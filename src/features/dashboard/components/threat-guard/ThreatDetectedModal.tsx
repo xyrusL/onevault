@@ -69,7 +69,7 @@ export const ThreatDetectedModal: React.FC<ThreatDetectedModalProps> = ({
     >
       <div className="space-y-3 text-xs">
         <ModalWell className="flex items-center justify-between font-mono">
-          <span className="text-[11px] text-fg-secondary">Action</span>
+          <span className="text-xs text-fg-secondary">Action</span>
           <ModalBadge tone={actionTone}>{actionLabel}</ModalBadge>
         </ModalWell>
 

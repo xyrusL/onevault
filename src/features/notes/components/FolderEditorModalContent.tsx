@@ -77,7 +77,7 @@ export const FolderEditorModalContent: React.FC<FolderEditorModalContentProps> =
 
       {/* Folder Name */}
       <div className="space-y-1.5">
-        <label className="text-[11px] font-semibold text-fg-secondary uppercase tracking-wider block">
+        <label className="text-xs font-semibold text-fg-secondary uppercase tracking-wider block">
           Folder Name
         </label>
         <input
@@ -92,7 +92,7 @@ export const FolderEditorModalContent: React.FC<FolderEditorModalContentProps> =
 
       {/* Color Selection (color-only swatches) */}
       <div className="space-y-1.5">
-        <label className="text-[11px] font-semibold text-fg-secondary uppercase tracking-wider block">
+        <label className="text-xs font-semibold text-fg-secondary uppercase tracking-wider block">
           Folder Theme Color
         </label>
         <div className="grid grid-cols-8 gap-2">
@@ -129,7 +129,7 @@ export const FolderEditorModalContent: React.FC<FolderEditorModalContentProps> =
 
       {/* Icon Selection */}
       <div className="space-y-1.5">
-        <label className="text-[11px] font-semibold text-fg-secondary uppercase tracking-wider block">
+        <label className="text-xs font-semibold text-fg-secondary uppercase tracking-wider block">
           Folder Icon
         </label>
         <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">

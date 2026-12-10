@@ -7,12 +7,14 @@ interface TwoFactorIssuerIconProps {
   issuer: string;
   size?: 'sm' | 'md' | 'lg';
   className?: string;
+  fallbackLetter?: string;
 }
 
 export const TwoFactorIssuerIcon: React.FC<TwoFactorIssuerIconProps> = ({
   issuer,
   size = 'md',
   className = '',
+  fallbackLetter,
 }) => {
   const { mode } = useTheme();
   const isDark = mode === 'dark';
@@ -38,6 +40,18 @@ export const TwoFactorIssuerIcon: React.FC<TwoFactorIssuerIconProps> = ({
     candidateIndex < iconCandidates.length ? iconCandidates[candidateIndex] : null;
 
   if (!currentIconUrl) {
+    if (fallbackLetter) {
+      const textCls =
+        size === 'sm' ? 'text-xs' : size === 'lg' ? 'text-sm' : 'text-xs';
+      return (
+        <span
+          aria-hidden="true"
+          className={`font-sans font-bold leading-none select-none ${textCls} ${className}`}
+        >
+          {fallbackLetter}
+        </span>
+      );
+    }
     return (
       <ShieldCheck
         size={sizeDimensions.px}

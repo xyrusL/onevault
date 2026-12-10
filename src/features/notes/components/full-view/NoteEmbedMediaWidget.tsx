@@ -29,22 +29,22 @@ export const NoteEmbedMediaWidget: React.FC<NoteEmbedMediaWidgetProps> = ({
       <div className="flex items-center justify-between px-3 py-2 bg-elevated/60 border-b border-subtle text-xs">
         <div className="flex items-center gap-2 min-w-0">
           {embed.type === 'youtube' ? (
-            <span className="flex items-center gap-1 text-red-500 font-semibold font-mono text-[11px]">
+            <span className="flex items-center gap-1 text-red-500 font-semibold font-mono text-xs">
               <PlayCircle size={15} weight="fill" />
               <span>YouTube Video</span>
             </span>
           ) : embed.type === 'video' ? (
-            <span className="flex items-center gap-1 text-blue-500 font-semibold font-mono text-[11px]">
+            <span className="flex items-center gap-1 text-blue-500 font-semibold font-mono text-xs">
               <VideoCamera size={15} weight="fill" />
               <span>Embedded Video</span>
             </span>
           ) : embed.type === 'audio' ? (
-            <span className="flex items-center gap-1 text-emerald-500 font-semibold font-mono text-[11px]">
+            <span className="flex items-center gap-1 text-emerald-500 font-semibold font-mono text-xs">
               <SpeakerHigh size={15} weight="fill" />
               <span>Audio Clip</span>
             </span>
           ) : (
-            <span className="flex items-center gap-1 text-accent font-semibold font-mono text-[11px]">
+            <span className="flex items-center gap-1 text-accent font-semibold font-mono text-xs">
               <Globe size={15} weight="fill" />
               <span>Web Resource</span>
             </span>
@@ -52,7 +52,7 @@ export const NoteEmbedMediaWidget: React.FC<NoteEmbedMediaWidgetProps> = ({
 
           <span className="text-subtle font-mono">|</span>
 
-          <span className="text-fg-secondary truncate text-[11px] font-sans">
+          <span className="text-fg-secondary truncate text-xs font-sans">
             {embed.title || embed.url}
           </span>
         </div>
@@ -126,10 +126,10 @@ export const NoteEmbedMediaWidget: React.FC<NoteEmbedMediaWidgetProps> = ({
                 <h4 className="text-xs font-bold text-fg-primary group-hover:text-accent truncate">
                   {embed.title || embed.url}
                 </h4>
-                <p className="text-[11px] text-fg-muted font-mono truncate mt-0.5">
+                <p className="text-xs text-fg-muted font-mono truncate mt-0.5">
                   {embed.url}
                 </p>
-                <div className="flex items-center gap-1 text-[10px] text-emerald-400 mt-1 font-mono">
+                <div className="flex items-center gap-1 text-xs text-emerald-400 mt-1 font-mono">
                   <span>Interactive Live Link</span>
                   <span>·</span>
                   <span className="underline">Click to view source</span>

@@ -112,14 +112,14 @@ export const NoteMediaInsertModal: React.FC<NoteMediaInsertModalProps> = ({
     >
       <form onSubmit={handleInsert} className="space-y-3.5 text-xs font-sans">
         {error && (
-          <div className="p-2 rounded-lg bg-danger/10 border border-danger/25 text-danger text-[11px] font-medium">
+          <div className="p-2 rounded-lg bg-danger/10 border border-danger/25 text-danger text-xs font-medium">
             {error}
           </div>
         )}
 
         {/* URL Input */}
         <div className="space-y-1">
-          <label className="text-[11px] font-mono font-semibold uppercase text-fg-secondary">
+          <label className="text-xs font-mono font-semibold uppercase text-fg-secondary">
             Resource URL
           </label>
           <input
@@ -137,7 +137,7 @@ export const NoteMediaInsertModal: React.FC<NoteMediaInsertModalProps> = ({
 
         {/* Detected Type Badge */}
         {url && (
-          <div className="flex items-center justify-between p-2 rounded-lg bg-elevated/40 border border-subtle font-mono text-[11px]">
+          <div className="flex items-center justify-between p-2 rounded-lg bg-elevated/40 border border-subtle font-mono text-xs">
             <span className="text-fg-muted">Detected Type:</span>
             <span className="inline-flex items-center gap-1 font-semibold text-accent">
               {detectedType === 'youtube' ? (
@@ -167,7 +167,7 @@ export const NoteMediaInsertModal: React.FC<NoteMediaInsertModalProps> = ({
 
         {/* Optional Title Input */}
         <div className="space-y-1">
-          <label className="text-[11px] font-mono font-semibold uppercase text-fg-secondary">
+          <label className="text-xs font-mono font-semibold uppercase text-fg-secondary">
             Display Title (Optional)
           </label>
           <input
@@ -181,7 +181,7 @@ export const NoteMediaInsertModal: React.FC<NoteMediaInsertModalProps> = ({
 
         {/* Quick Sample Presets */}
         <div className="space-y-1.5 pt-1">
-          <label className="text-[10px] font-mono uppercase text-fg-muted">
+          <label className="text-xs font-mono uppercase text-fg-muted">
             Quick Sample Presets
           </label>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">

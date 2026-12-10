@@ -158,7 +158,7 @@ export const ExportPasswordsModal: React.FC<ExportPasswordsModalProps> = ({
         {errorMsg && <ModalAlert tone="error">{errorMsg}</ModalAlert>}
 
         <div className="flex flex-col gap-1">
-          <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-fg-muted">
+          <span className="font-mono text-xs font-semibold uppercase tracking-wider text-fg-muted">
             Export Format
           </span>
           <CustomSelect
@@ -179,7 +179,7 @@ export const ExportPasswordsModal: React.FC<ExportPasswordsModalProps> = ({
         )}
 
         <label className="flex flex-col gap-1">
-          <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-fg-muted">
+          <span className="font-mono text-xs font-semibold uppercase tracking-wider text-fg-muted">
             Confirm Master Password
           </span>
           <input

@@ -12,7 +12,35 @@ import { authService } from '../../auth/services/auth.service';
 import type { AuthSession } from '../../auth/types/auth.types';
 import type { PasskeyItem, PasskeyStatusResponse } from '../types/passkey.types';
 
+const PASSKEYS_CACHE_KEY = 'onevault.passkeys.cache.v1';
+
+let passkeysMemoryCache: PasskeyItem[] | null = (() => {
+  try {
+    const raw = localStorage.getItem(PASSKEYS_CACHE_KEY);
+    return raw ? (JSON.parse(raw) as PasskeyItem[]) : null;
+  } catch {
+    return null;
+  }
+})();
+
+function persistPasskeysCache(items: PasskeyItem[]): void {
+  passkeysMemoryCache = items;
+  try {
+    localStorage.setItem(PASSKEYS_CACHE_KEY, JSON.stringify(items));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
 export const passkeyService = {
+  getCachedPasskeys(): PasskeyItem[] | null {
+    return passkeysMemoryCache;
+  },
+
+  setCachedPasskeys(items: PasskeyItem[]): void {
+    persistPasskeysCache(items);
+  },
+
   /**
    * Check if the current browser and platform support WebAuthn
    */
@@ -39,9 +67,11 @@ export const passkeyService = {
    * Fetch all registered passkeys for current authenticated user
    */
   async listPasskeys(): Promise<PasskeyItem[]> {
-    return apiRequest<PasskeyItem[]>('/auth/passkey/list', {
+    const items = await apiRequest<PasskeyItem[]>('/auth/passkey/list', {
       method: 'GET',
     });
+    persistPasskeysCache(items);
+    return items;
   },
 
   /**
@@ -76,12 +106,31 @@ export const passkeyService = {
   },
 
   /**
+   * Rename a passkey
+   */
+  async renamePasskey(credentialId: string, name: string): Promise<PasskeyItem> {
+    const updated = await apiRequest<PasskeyItem>(`/auth/passkey/${encodeURIComponent(credentialId)}`, {
+      method: 'PATCH',
+      body: { name },
+    });
+    if (passkeysMemoryCache) {
+      persistPasskeysCache(
+        passkeysMemoryCache.map((p) => (p.id === credentialId ? updated : p))
+      );
+    }
+    return updated;
+  },
+
+  /**
    * Delete / Revoke a passkey
    */
   async deletePasskey(credentialId: string): Promise<void> {
     await apiRequest<{ success: boolean }>(`/auth/passkey/${credentialId}`, {
       method: 'DELETE',
     });
+    if (passkeysMemoryCache) {
+      persistPasskeysCache(passkeysMemoryCache.filter((p) => p.id !== credentialId));
+    }
   },
 
   /**

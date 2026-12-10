@@ -35,6 +35,7 @@ interface CredentialFormModalProps {
   initialPassword?: string;
   twoFactorTokens: TwoFactorTokenItem[];
   mailAccounts: MailAccountItem[];
+  guidedProgress?: { current: number; total: number } | null;
   onClose: () => void;
   onSave: (payload: CreatePasswordPayload, existingId?: string) => Promise<void>;
 }
@@ -48,6 +49,7 @@ export const CredentialFormModal: React.FC<CredentialFormModalProps> = ({
   initialPassword,
   twoFactorTokens,
   mailAccounts,
+  guidedProgress,
   onClose,
   onSave,
 }) => {
@@ -171,9 +173,11 @@ export const CredentialFormModal: React.FC<CredentialFormModalProps> = ({
       onClose={onClose}
       title={title}
       subtitle={
-        mode === 'rotate'
-          ? 'Replace weak or reused password with a high-entropy secret'
-          : 'Stored in encrypted OneVault D1 storage'
+        guidedProgress
+          ? `Guided Fix ${guidedProgress.current} of ${guidedProgress.total} · Update on site and save`
+          : mode === 'rotate'
+            ? 'Replace weak or reused password with a high-entropy secret'
+            : 'Stored in encrypted OneVault D1 storage'
       }
       iconTone={mode === 'create' ? 'primary' : 'secondary'}
       icon={
@@ -199,9 +203,13 @@ export const CredentialFormModal: React.FC<CredentialFormModalProps> = ({
           >
             {isSubmitting
               ? 'Saving...'
-              : mode === 'create'
-                ? 'Save to Vault'
-                : 'Save Changes'}
+              : guidedProgress
+                ? guidedProgress.current < guidedProgress.total
+                  ? 'Save & Next'
+                  : 'Save & Finish'
+                : mode === 'create'
+                  ? 'Save to Vault'
+                  : 'Save Changes'}
           </ModalButton>
         </>
       }
@@ -211,7 +219,7 @@ export const CredentialFormModal: React.FC<CredentialFormModalProps> = ({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <label className="flex flex-col gap-1">
-            <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-fg-muted">
+            <span className="font-mono text-xs font-semibold uppercase tracking-wider text-fg-muted">
               Service Name
             </span>
             <input
@@ -225,7 +233,7 @@ export const CredentialFormModal: React.FC<CredentialFormModalProps> = ({
           </label>
 
           <label className="flex flex-col gap-1">
-            <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-fg-muted">
+            <span className="font-mono text-xs font-semibold uppercase tracking-wider text-fg-muted">
               Website URL
             </span>
             <input
@@ -240,7 +248,7 @@ export const CredentialFormModal: React.FC<CredentialFormModalProps> = ({
 
         <div className="flex flex-col gap-1">
           <label className="flex flex-col gap-1">
-            <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-fg-muted">
+            <span className="font-mono text-xs font-semibold uppercase tracking-wider text-fg-muted">
               Username or OneVault Alias
             </span>
             <input
@@ -253,13 +261,13 @@ export const CredentialFormModal: React.FC<CredentialFormModalProps> = ({
           </label>
           {mailAccounts.length > 0 && (
             <div className="flex flex-wrap items-center gap-1 pt-0.5">
-              <span className="font-mono text-[10px] text-fg-muted">Aliases:</span>
+              <span className="font-mono text-xs text-fg-muted">Aliases:</span>
               {mailAccounts.slice(0, 3).map((acc) => (
                 <button
                   key={acc.id}
                   type="button"
                   onClick={() => setUsername(acc.email)}
-                  className="rounded-sm border border-default bg-surface-container hover:bg-surface-high px-1.5 py-0.5 font-mono text-[10px] text-fg-secondary hover:text-fg-primary cursor-pointer"
+                  className="rounded-sm border border-default bg-surface-container hover:bg-surface-high px-1.5 py-0.5 font-mono text-xs text-fg-secondary hover:text-fg-primary cursor-pointer"
                 >
                   {acc.email}
                 </button>
@@ -270,12 +278,12 @@ export const CredentialFormModal: React.FC<CredentialFormModalProps> = ({
 
         <div className="flex flex-col gap-1">
           <div className="flex items-center justify-between">
-            <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-fg-muted">
+            <span className="font-mono text-xs font-semibold uppercase tracking-wider text-fg-muted">
               Password
             </span>
             {strength && (
               <span
-                className={`font-mono text-[10px] font-semibold ${
+                className={`font-mono text-xs font-semibold ${
                   strength.level === 'weak' ? 'text-error' : 'text-primary'
                 }`}
               >
@@ -315,7 +323,7 @@ export const CredentialFormModal: React.FC<CredentialFormModalProps> = ({
         </div>
 
         <div className="flex flex-col gap-1">
-          <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-fg-muted">
+          <span className="font-mono text-xs font-semibold uppercase tracking-wider text-fg-muted">
             Link 2FA Authenticator
           </span>
           <CustomSelect
@@ -328,7 +336,7 @@ export const CredentialFormModal: React.FC<CredentialFormModalProps> = ({
         </div>
 
         <label className="flex flex-col gap-1">
-          <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-fg-muted">
+          <span className="font-mono text-xs font-semibold uppercase tracking-wider text-fg-muted">
             Notes (Optional)
           </span>
           <textarea

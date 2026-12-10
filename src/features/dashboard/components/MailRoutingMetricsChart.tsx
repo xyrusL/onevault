@@ -19,7 +19,7 @@ export const MailRoutingMetricsChart: React.FC<MailRoutingMetricsChartProps> = (
             Routing Topology
           </h2>
         </div>
-        <span className="inline-flex items-center px-2 py-0.5 rounded-sm bg-surface-container border border-default font-mono text-[11px] text-secondary whitespace-nowrap shrink-0">
+        <span className="inline-flex items-center px-2 py-0.5 rounded-sm bg-surface-container border border-default font-mono text-xs text-secondary whitespace-nowrap shrink-0">
           Worker Relay
         </span>
       </header>
@@ -29,7 +29,7 @@ export const MailRoutingMetricsChart: React.FC<MailRoutingMetricsChartProps> = (
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between text-xs">
             <span className="text-fg-secondary">Routing Split</span>
-            <span className="font-mono text-[11px] text-secondary tabular-nums">
+            <span className="font-mono text-xs text-secondary tabular-nums">
               {mail.forwardPercentage}% Forwarded · {mail.directPercentage}% Direct
             </span>
           </div>
@@ -49,31 +49,31 @@ export const MailRoutingMetricsChart: React.FC<MailRoutingMetricsChartProps> = (
 
         <div className="grid grid-cols-3 gap-2 items-stretch">
           <div className="bg-surface-container border border-default rounded-md p-2.5 flex flex-col justify-between gap-1">
-            <span className="text-[11px] font-semibold text-secondary">Forwarded</span>
+            <span className="text-xs font-semibold text-secondary">Forwarded</span>
             <span className="font-display text-lg font-semibold text-fg-primary tabular-nums leading-none">
               {mail.forwardedAccounts}
             </span>
-            <span className="font-mono text-[11px] text-secondary tabular-nums">
+            <span className="font-mono text-xs text-secondary tabular-nums">
               {mail.forwardPercentage}%
             </span>
           </div>
 
           <div className="bg-surface-container border border-default rounded-md p-2.5 flex flex-col justify-between gap-1">
-            <span className="text-[11px] font-semibold text-primary">Direct</span>
+            <span className="text-xs font-semibold text-primary">Direct</span>
             <span className="font-display text-lg font-semibold text-fg-primary tabular-nums leading-none">
               {mail.directInboxAccounts}
             </span>
-            <span className="font-mono text-[11px] text-fg-secondary tabular-nums">
+            <span className="font-mono text-xs text-fg-secondary tabular-nums">
               {mail.directPercentage}%
             </span>
           </div>
 
           <div className="bg-surface-container border border-default rounded-md p-2.5 flex flex-col justify-between gap-1">
-            <span className="text-[11px] font-semibold text-fg-secondary">D1 Stored</span>
+            <span className="text-xs font-semibold text-fg-secondary">D1 Stored</span>
             <span className="font-display text-lg font-semibold text-fg-primary tabular-nums leading-none">
               {mail.totalReceivedMessages}
             </span>
-            <span className="font-mono text-[11px] text-primary">
+            <span className="font-mono text-xs text-primary">
               {mail.unreadMessages > 0 ? `${mail.unreadMessages} New` : 'Synced'}
             </span>
           </div>
@@ -81,8 +81,8 @@ export const MailRoutingMetricsChart: React.FC<MailRoutingMetricsChartProps> = (
       </div>
 
       <footer className="flex items-center justify-between border-t border-default pt-2.5 gap-2">
-        <span className="font-mono text-[11px] text-fg-secondary">MIME -&gt; D1 · No plaintext</span>
-        <span className="text-[11px] font-semibold text-secondary">CF Rules</span>
+        <span className="font-mono text-xs text-fg-secondary">MIME -&gt; D1 · No plaintext</span>
+        <span className="text-xs font-semibold text-secondary">CF Rules</span>
       </footer>
     </article>
   );

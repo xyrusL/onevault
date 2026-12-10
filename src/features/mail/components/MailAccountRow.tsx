@@ -1,466 +1,276 @@
 import React, { useState } from 'react';
 import {
-  ArrowBendUpRight,
   Check,
   Copy,
-  FileText,
-  Info,
-  Minus,
-  PaperPlaneTilt,
-  Pulse,
-  Tray,
+  Eye,
+  Key,
+  NoteBlank,
+  Pause,
+  Play,
 } from '@phosphor-icons/react';
-import { AccountServiceDetectionSummary } from '../types/mail-service-detector.types';
+import type { PasswordCredential } from '../../passwords/types/passwords.types';
 import {
   isVaultDestination,
-  MailAccountItem,
+  type MailAccountItem,
+  type MailAliasControl,
 } from '../types/mail.types';
-import { MailServiceTagBadge } from './service-activity';
-import { resolveSubdomainTheme, SubdomainIcon } from './SubdomainIcon';
-import { useServiceBadgeStyle } from '../context/ServiceBadgeStyleContext';
+import type { AccountServiceDetectionSummary } from '../types/mail-service-detector.types';
+import {
+  formatExactMailTimestamp,
+  formatRelativeMailTime,
+  getAliasLifecycleStatus,
+  getDomainAccent,
+} from '../utils/mail-intelligence.utils';
+import {
+  resolveAliasServices,
+  type CustomServiceDef,
+  type UserServiceRule,
+} from '../utils/mail-service-rules.utils';
+import { ServiceTagChipWithPopover } from './ServiceTagChipWithPopover';
 
 interface MailAccountRowProps {
-  item: MailAccountItem;
-  summary?: AccountServiceDetectionSummary;
-  onSelect: (item: MailAccountItem) => void;
-  onOpenInbox: (item: MailAccountItem) => void;
-  onOpenActivity?: (item: MailAccountItem) => void;
-  onOpenNote?: (item: MailAccountItem) => void;
+  account: MailAccountItem;
+  detection?: AccountServiceDetectionSummary;
+  control?: MailAliasControl;
+  linkedCredentials: PasswordCredential[];
+  serviceRules: UserServiceRule[];
+  customServices: CustomServiceDef[];
+  showFolderColumn?: boolean;
+  selectionMode?: boolean;
+  isSelected: boolean;
+  isBulkSelected: boolean;
+  onToggleBulk: (id: string) => void;
+  onSelectAccount: (account: MailAccountItem) => void;
+  onTogglePause: (accountId: string, paused: boolean) => void;
+  onCopyAddress: (email: string) => void;
+  onSaveServiceRule: (rule: UserServiceRule) => void;
+  onCreateCustomService: (def: CustomServiceDef) => void;
 }
 
 export const MailAccountRow: React.FC<MailAccountRowProps> = ({
-  item,
-  summary,
-  onSelect,
-  onOpenInbox,
-  onOpenActivity,
-  onOpenNote,
+  account,
+  detection,
+  control,
+  linkedCredentials,
+  serviceRules,
+  customServices,
+  showFolderColumn = true,
+  selectionMode = false,
+  isSelected,
+  isBulkSelected,
+  onToggleBulk,
+  onSelectAccount,
+  onTogglePause,
+  onCopyAddress,
+  onSaveServiceRule,
+  onCreateCustomService,
 }) => {
-  const { badgeStyle } = useServiceBadgeStyle();
   const [copied, setCopied] = useState(false);
-  const isVault = isVaultDestination(item.forwardTo);
-  const isRootDomain = item.domain.split('.').length <= 2;
-  const theme = resolveSubdomainTheme(item.domain, isRootDomain);
 
-  const activityCount = summary
-    ? Math.max(summary.totalIncomingCount, summary.tags.length)
-    : 0;
-  const hasActivity = activityCount > 0;
+  const accent = getDomainAccent(account.domain);
+  const activityItems = detection?.activityItems ?? [];
+  const lastActivityIso = activityItems[0]?.receivedAt;
+  const status = getAliasLifecycleStatus(
+    activityItems.length,
+    lastActivityIso,
+    control
+  );
+
+  const resolvedServices = resolveAliasServices(
+    account,
+    activityItems,
+    linkedCredentials,
+    serviceRules,
+    customServices
+  );
+
+  const isVault = isVaultDestination(account.forwardTo);
+
+  const parts = account.domain.split('.');
+  const folderShort = parts.length > 2 ? parts[0] : account.domain;
 
   const handleCopy = (e: React.MouseEvent) => {
     e.stopPropagation();
-    navigator.clipboard.writeText(item.email).catch(() => {});
+    onCopyAddress(account.email);
     setCopied(true);
-    setTimeout(() => setCopied(false), 1400);
+    window.setTimeout(() => setCopied(false), 1500);
   };
+
+  const gridColsClass = selectionMode
+    ? showFolderColumn
+      ? 'grid-cols-[24px_minmax(0,1fr)_auto_auto] md:grid-cols-[24px_minmax(260px,1.5fr)_130px_96px_92px_92px]'
+      : 'grid-cols-[24px_minmax(0,1fr)_auto_auto] md:grid-cols-[24px_minmax(260px,1.5fr)_96px_92px_92px]'
+    : showFolderColumn
+      ? 'grid-cols-[minmax(0,1fr)_auto_auto] md:grid-cols-[minmax(260px,1.5fr)_130px_96px_92px_92px]'
+      : 'grid-cols-[minmax(0,1fr)_auto_auto] md:grid-cols-[minmax(260px,1.5fr)_96px_92px_92px]';
 
   return (
     <div
-      onClick={() => onSelect(item)}
       role="button"
       tabIndex={0}
+      onClick={() => onSelectAccount(account)}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          onSelect(item);
+          onSelectAccount(account);
         }
       }}
-      data-table-row
-      className="group relative hover:bg-surface-container/70 transition-colors duration-100 cursor-pointer"
+      className={`group grid ${gridColsClass} items-center gap-2.5 px-3 h-11 border-l-2 ${accent.border} transition-colors cursor-pointer ${
+        isSelected ? 'bg-surface-container' : 'hover:bg-surface-container/60'
+      }`}
     >
-      {/* ─────────────────────────────────────────────────────────────
-       * MOBILE DEDICATED APP ROW (< sm screens)
-       * Touch-friendly card format with quick actions
-       * ───────────────────────────────────────────────────────────── */}
-      <div className="sm:hidden flex flex-col gap-1.5 p-2.5">
-        {/* Row 1: Email Address + Tags + Copy Button */}
-        <div className="flex items-center justify-between gap-2 min-w-0">
-          <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <SubdomainIcon
-                name={item.domain}
-                isRoot={isRootDomain}
-                size={13}
-                className="h-6 w-6 shrink-0"
-              />
-              <span className="font-mono text-xs truncate">
-                <strong className="font-semibold text-fg-primary">
-                  {item.localPart}
-                </strong>
-                <span className={`font-medium ${theme.domainTextClass}`}>
-                  @{item.domain}
-                </span>
-              </span>
-            </div>
-
-            {/* Service Tags on Mobile */}
-            {summary && summary.tags.length > 0 && (
-              <div className="flex items-center gap-1 shrink-0">
-                {badgeStyle === 'icon' ? (
-                  <>
-                    {summary.tags.slice(0, 2).map((tag) => (
-                      <MailServiceTagBadge
-                        key={tag.name}
-                        tag={tag}
-                        size="sm"
-                        onClick={() => (onOpenActivity ? onOpenActivity(item) : onSelect(item))}
-                      />
-                    ))}
-                    {summary.tags.length > 2 && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onOpenActivity ? onOpenActivity(item) : onSelect(item);
-                        }}
-                        className="inline-flex h-5 px-1.5 items-center justify-center rounded-md text-[9px] font-mono font-bold leading-none bg-elevated border border-subtle text-fg-muted hover:text-fg-primary cursor-pointer transition-colors"
-                      >
-                        +{summary.tags.length - 2}
-                      </button>
-                    )}
-                  </>
-                ) : (
-                  <>
-                    <MailServiceTagBadge
-                      tag={summary.tags[0]}
-                      size="sm"
-                      onClick={() => (onOpenActivity ? onOpenActivity(item) : onSelect(item))}
-                    />
-                    {summary.tags.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onOpenActivity ? onOpenActivity(item) : onSelect(item);
-                        }}
-                        className="inline-flex h-5 px-1.5 items-center justify-center rounded-md text-[9px] font-mono font-semibold bg-elevated border border-default text-fg-secondary hover:text-fg-primary cursor-pointer transition-colors"
-                      >
-                        +{summary.tags.length - 1}
-                      </button>
-                    )}
-                  </>
-                )}
-              </div>
-            )}
-          </div>
-
+      {selectionMode && (
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="flex items-center justify-center"
+        >
           <button
             type="button"
-            onClick={handleCopy}
-            title="Copy email address"
-            className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-elevated border border-subtle text-fg-muted hover:text-fg-primary transition-colors cursor-pointer"
-          >
-            {copied ? (
-              <Check size={11} weight="bold" className="text-primary" />
-            ) : (
-              <Copy size={11} weight="regular" />
-            )}
-          </button>
-        </div>
-
-        {/* Row 2: Forward Destination + Actions on the right */}
-        <div className="flex items-center justify-between gap-2 pt-0.5">
-          <div className="flex items-center gap-1.5 text-xs min-w-0">
-            {isVault ? (
-              <span className="inline-flex items-center gap-1 rounded-sm border border-primary/35 bg-on-primary/50 px-2 py-0.5 text-[10px] font-medium text-primary">
-                <Tray size={11} weight="duotone" className="text-primary" />
-                <span>Vault</span>
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-sm border border-default bg-surface-container px-2 py-0.5 text-[11px] font-mono text-fg-secondary truncate">
-                <ArrowBendUpRight size={10} weight="bold" className="shrink-0 text-fg-muted" />
-                <span className="truncate text-fg-primary">{item.forwardTo}</span>
-                <PaperPlaneTilt size={9} weight="duotone" className="shrink-0 text-secondary" />
-              </span>
-            )}
-            {/* Note indicator has been moved to the action buttons cluster */}
-          </div>
-
-          <div className="flex items-center gap-1.5 shrink-0">
-            {/* 1. Activity Action Button (fixed uniform width, icon-only representation) */}
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onOpenActivity ? onOpenActivity(item) : onSelect(item);
-              }}
-              title={
-                hasActivity
-                  ? `View Activity & Generated Tags (${activityCount})`
-                  : 'No activity yet'
-              }
-              className="w-[46px] h-6 inline-flex items-center justify-center gap-1 rounded border border-default bg-elevated hover:bg-surface-solid hover:border-strong text-[11px] font-medium transition-colors cursor-pointer shrink-0"
-            >
-              <Pulse
-                size={11}
-                weight="bold"
-                className={hasActivity ? 'text-emerald-400 shrink-0' : 'text-fg-muted/60 shrink-0'}
-              />
-              {hasActivity ? (
-                <span className="w-4 text-center font-mono text-[10px] tabular-nums font-semibold text-fg-primary shrink-0">
-                  {activityCount > 99 ? '99+' : activityCount}
-                </span>
-              ) : (
-                <span className="w-4 inline-flex items-center justify-center text-fg-muted/50 shrink-0">
-                  <Minus size={8} weight="bold" />
-                </span>
-              )}
-            </button>
-
-            {/* 2. Notes Button (purple when present, gray when empty) */}
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onOpenNote ? onOpenNote(item) : onSelect(item);
-              }}
-              title={item.note ? `Note: ${item.note}` : 'No note yet (click to add)'}
-              aria-label={item.note ? 'View note' : 'Add note'}
-              className={`w-6 h-6 inline-flex items-center justify-center rounded border transition-colors cursor-pointer shrink-0 ${
-                item.note
-                  ? 'border-purple-500/35 bg-purple-500/15 text-purple-300 hover:bg-purple-500/25 shadow-xs'
-                  : 'border-default/60 bg-elevated/40 text-fg-muted/40 hover:text-fg-secondary hover:bg-elevated hover:border-default'
-              }`}
-            >
-              <FileText size={11} weight={item.note ? 'fill' : 'regular'} />
-            </button>
-
-            {/* Inbox Action (only for Vault) */}
-            {isVault && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onOpenInbox(item);
-                }}
-                title="Open Vault Inbox"
-                className="inline-flex items-center gap-1 rounded border border-cyan-500/35 bg-cyan-500/15 px-2 h-6 text-[11px] font-medium text-cyan-300 hover:bg-cyan-500/25 transition-colors cursor-pointer shrink-0"
-              >
-                <Tray size={11} weight="duotone" />
-                <span>Inbox</span>
-              </button>
-            )}
-
-            {/* 3. Details Button (icon only - Info) */}
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onSelect(item);
-              }}
-              title="Account info & details"
-              aria-label="Account info & details"
-              className="w-6 h-6 inline-flex items-center justify-center rounded border border-default bg-elevated text-fg-secondary hover:text-fg-primary hover:border-strong hover:bg-surface-solid transition-colors cursor-pointer shrink-0"
-            >
-              <Info size={11} weight="bold" />
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* ─────────────────────────────────────────────────────────────
-       * DESKTOP TABLE ROW (sm: and above) — Vibrant Multi-Color Accents
-       * ───────────────────────────────────────────────────────────── */}
-      <div className="hidden sm:grid sm:grid-cols-12 items-center gap-3 px-4 py-2.5">
-        {/* Column 1: Subdomain Icon + Clean Normal Email Address + Generated Tags */}
-        <div className="sm:col-span-6 flex items-center gap-2.5 min-w-0">
-          <SubdomainIcon
-            name={item.domain}
-            isRoot={isRootDomain}
-            size={15}
-            className="h-8 w-8 shrink-0"
-          />
-
-          <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-            <span className="font-mono text-sm truncate leading-none">
-              <strong className="font-semibold text-fg-primary">
-                {item.localPart}
-              </strong>
-              <span className={`font-medium ${theme.domainTextClass}`}>
-                @{item.domain}
-              </span>
-            </span>
-
-            <button
-              type="button"
-              onClick={handleCopy}
-              title="Copy email address"
-              className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-fg-muted hover:bg-surface-solid hover:text-fg-primary transition-colors cursor-pointer"
-            >
-              {copied ? (
-                <Check size={12} weight="bold" className="text-primary" />
-              ) : (
-                <Copy size={12} weight="regular" />
-              )}
-            </button>
-
-            {/* Generated Service Tag Badges */}
-            {summary && summary.tags.length > 0 && (
-              <div className="flex items-center gap-1 shrink-0 ml-1">
-                {badgeStyle === 'icon' ? (
-                  <>
-                    {summary.tags.slice(0, 2).map((tag) => (
-                      <MailServiceTagBadge
-                        key={tag.name}
-                        tag={tag}
-                        size="sm"
-                        onClick={() => (onOpenActivity ? onOpenActivity(item) : onSelect(item))}
-                      />
-                    ))}
-                    {summary.tags.length > 2 && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onOpenActivity ? onOpenActivity(item) : onSelect(item);
-                        }}
-                        title={`+${summary.tags.length - 2} more detected services: ${summary.tags
-                          .slice(2)
-                          .map((t) => t.displayName)
-                          .join(', ')}`}
-                        className="inline-flex h-5 px-1.5 items-center justify-center rounded-md text-[9px] font-mono font-bold leading-none bg-elevated border border-subtle text-fg-muted hover:text-fg-primary hover:border-default cursor-pointer transition-colors"
-                      >
-                        +{summary.tags.length - 2}
-                      </button>
-                    )}
-                  </>
-                ) : (
-                  <>
-                    <MailServiceTagBadge
-                      tag={summary.tags[0]}
-                      size="sm"
-                      onClick={() => (onOpenActivity ? onOpenActivity(item) : onSelect(item))}
-                    />
-                    {summary.tags.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onOpenActivity ? onOpenActivity(item) : onSelect(item);
-                        }}
-                        title={`+${summary.tags.length - 1} more detected services: ${summary.tags
-                          .slice(1)
-                          .map((t) => t.displayName)
-                          .join(', ')}`}
-                        className="inline-flex h-5 px-1.5 items-center justify-center rounded-md text-[10px] font-mono font-semibold bg-elevated border border-default text-fg-secondary hover:text-fg-primary cursor-pointer transition-colors"
-                      >
-                        +{summary.tags.length - 1}
-                      </button>
-                    )}
-                  </>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Column 2: Forwarding Destination Pill */}
-        <div className="sm:col-span-3 flex items-center gap-1.5 text-xs leading-none min-w-0">
-          {isVault ? (
-            <span className="inline-flex items-center gap-1.5 rounded-sm border border-primary/35 bg-on-primary/50 px-2.5 py-1 text-xs font-medium text-primary">
-              <Tray size={12} weight="duotone" className="text-primary shrink-0" />
-              <span>Vault</span>
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-sm border border-default bg-surface-container px-2.5 py-1 text-xs font-mono text-fg-secondary min-w-0 max-w-full">
-              <ArrowBendUpRight
-                size={12}
-                weight="bold"
-                className="shrink-0 text-fg-muted"
-              />
-              <span className="truncate text-fg-primary">{item.forwardTo}</span>
-              <PaperPlaneTilt
-                size={11}
-                weight="duotone"
-                className="shrink-0 text-secondary ml-0.5"
-              />
-            </span>
-          )}
-        </div>
-
-        {/* Column 3: Activity + Notes + Inbox (only for Vault) + Details Actions */}
-        <div className="sm:col-span-3 flex items-center justify-end gap-1.5">
-          {/* 1. Activity Action Button (fixed uniform width, icon-only representation) */}
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onOpenActivity ? onOpenActivity(item) : onSelect(item);
-            }}
-            title={
-              hasActivity
-                ? `View Inbound Activity & Generated Service Tags (${activityCount})`
-                : 'No inbound activity yet'
-            }
-            className="w-[52px] h-7 inline-flex items-center justify-center gap-1.5 rounded-md border border-default bg-elevated hover:bg-surface-solid hover:border-strong text-xs font-medium transition-all duration-200 cursor-pointer shrink-0"
-          >
-            <Pulse
-              size={12}
-              weight="bold"
-              className={hasActivity ? 'text-emerald-400 shrink-0' : 'text-fg-muted/60 shrink-0'}
-            />
-            {hasActivity ? (
-              <span className="w-5 text-center font-mono text-xs tabular-nums font-semibold text-fg-primary shrink-0">
-                {activityCount > 99 ? '99+' : activityCount}
-              </span>
-            ) : (
-              <span className="w-5 inline-flex items-center justify-center text-fg-muted/50 shrink-0">
-                <Minus size={9} weight="bold" />
-              </span>
-            )}
-          </button>
-
-          {/* 2. Notes Button (purple when present, gray when empty) */}
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onOpenNote ? onOpenNote(item) : onSelect(item);
-            }}
-            title={item.note ? `Note: ${item.note}` : 'No note yet (click to add note)'}
-            aria-label={item.note ? 'View or edit note' : 'Add note'}
-            className={`w-7 h-7 inline-flex items-center justify-center rounded-md border transition-all duration-200 cursor-pointer shrink-0 ${
-              item.note
-                ? 'border-purple-500/35 bg-purple-500/15 text-purple-300 hover:bg-purple-500/25 shadow-xs'
-                : 'border-default/60 bg-elevated/40 text-fg-muted/40 hover:text-fg-secondary hover:bg-elevated hover:border-default'
+            role="checkbox"
+            aria-checked={isBulkSelected}
+            aria-label={`Select ${account.email}`}
+            onClick={() => onToggleBulk(account.id)}
+            className={`w-4 h-4 rounded-[4px] border flex items-center justify-center transition-colors cursor-pointer ${
+              isBulkSelected
+                ? 'border-primary bg-primary text-on-primary'
+                : 'border-default bg-surface-lowest hover:border-strong'
             }`}
           >
-            <FileText size={13} weight={item.note ? 'fill' : 'regular'} />
-          </button>
-
-          {/* Inbox Action (only for Vault) */}
-          {isVault && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onOpenInbox(item);
-              }}
-              title="Open Vault Inbox"
-              className="inline-flex items-center justify-center gap-1 rounded-md border border-default bg-elevated hover:bg-surface-solid hover:border-strong px-2.5 h-7 text-xs font-medium text-fg-secondary hover:text-fg-primary transition-all duration-200 cursor-pointer shrink-0"
-            >
-              <Tray size={12} weight="duotone" className="text-accent" />
-              <span className="leading-none text-fg-primary">Inbox</span>
-            </button>
-          )}
-
-          {/* 3. Details Button (icon only - Info) */}
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onSelect(item);
-            }}
-            title="Account info & details"
-            aria-label="Account info & details"
-            className="w-7 h-7 inline-flex items-center justify-center rounded-md border border-default bg-elevated text-fg-secondary group-hover:border-strong group-hover:bg-surface-solid group-hover:text-fg-primary hover:text-fg-primary hover:border-strong transition-all duration-200 cursor-pointer shrink-0"
-          >
-            <Info
-              size={13}
-              weight="bold"
-            />
+            {isBulkSelected && <Check size={10} weight="bold" />}
           </button>
         </div>
+      )}
+
+      {/* Single-Line Address + 4-State Service Chip + Note Tooltip + Custom Forward */}
+      <div className="flex items-center gap-2 min-w-0">
+        <span className="font-mono text-xs truncate">
+          <strong className="font-semibold text-fg-primary">{account.localPart}</strong>
+          <span className={`font-medium ${accent.text}`}>@{account.domain}</span>
+        </span>
+
+        {resolvedServices.primary && (
+          <div className="hidden sm:inline-flex shrink-0">
+            <ServiceTagChipWithPopover
+              tag={resolvedServices.primary}
+              extraCount={resolvedServices.extras.length}
+              matchTarget={{ type: 'account', value: account.email }}
+              customServices={customServices}
+              onSaveRule={onSaveServiceRule}
+              onCreateCustomService={onCreateCustomService}
+            />
+          </div>
+        )}
+
+        {account.note && (
+          <span
+            title={account.note}
+            className="hidden sm:inline-flex items-center text-fg-muted hover:text-fg-primary shrink-0"
+          >
+            <NoteBlank size={12} weight="duotone" />
+          </span>
+        )}
+
+        {isVault && (
+          <span
+            title="Stored in Vault Inbox"
+            className="hidden sm:inline-flex items-center rounded bg-surface-lowest border border-default px-1.5 py-0.5 font-mono text-[10px] text-fg-secondary shrink-0"
+          >
+            Vault Inbox
+          </span>
+        )}
+
+        {linkedCredentials.length > 0 && (
+          <span
+            title={`Used by ${linkedCredentials.map((c) => c.siteName).join(', ')}`}
+            className="hidden lg:inline-flex items-center gap-1 rounded bg-on-primary/40 border border-primary/30 px-1.5 py-0.5 font-mono text-[10px] text-primary shrink-0"
+          >
+            <Key size={9} weight="bold" />
+            <span>{linkedCredentials[0].siteName}</span>
+          </span>
+        )}
+      </div>
+
+      {/* Folder */}
+      {showFolderColumn && (
+        <div className="hidden md:flex items-center min-w-0">
+          <span
+            title={accent.isSubdomain ? `Subdomain · ${account.domain}` : `Root domain · ${account.domain}`}
+            className={`inline-flex items-center gap-1.5 rounded-sm border px-1.5 py-0.5 font-mono text-[10px] font-medium truncate max-w-full ${accent.pill}`}
+          >
+            <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${accent.dot}`} />
+            <span className="truncate">{folderShort}</span>
+          </span>
+        </div>
+      )}
+
+      {/* Last Mail */}
+      <div
+        className="hidden md:block font-mono text-[11px] text-fg-muted tabular-nums truncate"
+        title={lastActivityIso ? formatExactMailTimestamp(lastActivityIso) : 'No mail received yet'}
+      >
+        {formatRelativeMailTime(lastActivityIso)}
+      </div>
+
+      {/* Status Dot */}
+      <div className="flex items-center justify-end md:justify-start gap-1.5 font-mono text-[11px]">
+        <span
+          className={`w-2 h-2 rounded-full shrink-0 ${
+            status === 'paused'
+              ? 'bg-fg-muted'
+              : status === 'dormant'
+                ? 'bg-tertiary'
+                : 'bg-primary'
+          }`}
+        />
+        <span
+          className={`capitalize ${
+            status === 'paused'
+              ? 'text-fg-muted'
+              : status === 'dormant'
+                ? 'text-tertiary'
+                : 'text-fg-secondary'
+          }`}
+        >
+          {status}
+        </span>
+      </div>
+
+      {/* Actions: Subtle by default, full contrast on hover/focus */}
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="flex items-center justify-end gap-0.5 opacity-100 md:opacity-45 md:group-hover:opacity-100 md:focus-within:opacity-100 transition-opacity"
+      >
+        <button
+          type="button"
+          onClick={handleCopy}
+          title="Copy address"
+          aria-label={`Copy ${account.email}`}
+          className="p-1 rounded text-fg-muted hover:text-fg-primary hover:bg-surface-high cursor-pointer"
+        >
+          {copied ? (
+            <Check size={13} weight="bold" className="text-primary" />
+          ) : (
+            <Copy size={13} />
+          )}
+        </button>
+        <button
+          type="button"
+          onClick={() => onTogglePause(account.id, !control?.paused)}
+          title={control?.paused ? 'Resume forwarding' : 'Pause forwarding'}
+          aria-label={control?.paused ? 'Resume forwarding' : 'Pause forwarding'}
+          className="p-1 rounded text-fg-muted hover:text-fg-primary hover:bg-surface-high cursor-pointer"
+        >
+          {control?.paused ? <Play size={13} /> : <Pause size={13} />}
+        </button>
+        <button
+          type="button"
+          onClick={() => onSelectAccount(account)}
+          title="Open alias details"
+          aria-label={`Open ${account.email}`}
+          className="p-1 rounded text-fg-muted hover:text-fg-primary hover:bg-surface-high cursor-pointer"
+        >
+          <Eye size={13} />
+        </button>
       </div>
     </div>
   );

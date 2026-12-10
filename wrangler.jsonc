@@ -30,6 +30,9 @@
     }
   ],
 
+  // Subsystem probes (D1, API data paths, Cloudflare API) every minute -> probe_log
+  "triggers": { "crons": ["* * * * *"] },
+
   "workers_dev": false,
   "preview_urls": false,
 

@@ -37,12 +37,12 @@ export const PORTAL_NAV_ITEMS: PortalNavItem[] = [
   },
   {
     id: 'notes',
-    label: 'Note',
+    label: 'Notes',
     icon: NotePencil,
   },
   {
     id: 'settings',
-    label: 'Setting',
+    label: 'Settings',
     icon: GearSix,
   },
 ];

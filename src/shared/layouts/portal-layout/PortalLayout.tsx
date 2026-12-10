@@ -6,10 +6,12 @@ import {
   ModalButton,
   ModalSection,
 } from '../../components/modals';
+import { GlobalSearchModal } from './components/GlobalSearchModal';
 import { PortalMobileNav } from './components/PortalMobileNav';
 import { PortalSidebar } from './components/PortalSidebar';
 import { PortalTopbar } from './components/PortalTopbar';
 import { PortalSectionId } from './types/portal-navigation.types';
+import { preferencesService } from '../../../features/settings/services/preferences.service';
 
 interface PortalLayoutProps {
   activeSection: PortalSectionId;
@@ -27,9 +29,51 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({
   children,
 }) => {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
-  const [isFullView, setIsFullView] = useState(false);
   const [isConfirmSignOutOpen, setIsConfirmSignOutOpen] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [autoLockMinutes, setAutoLockMinutes] = useState<number>(
+    () => preferencesService.getPreferences().autoLockMinutes
+  );
+
   const mainRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const onPrefChange = () => {
+      setAutoLockMinutes(preferencesService.getPreferences().autoLockMinutes);
+    };
+    window.addEventListener('onevault-preferences-updated', onPrefChange);
+    return () => window.removeEventListener('onevault-preferences-updated', onPrefChange);
+  }, []);
+
+  // Inactivity auto-lock enforcement
+  useEffect(() => {
+    if (!autoLockMinutes || autoLockMinutes <= 0) return;
+
+    const timeoutMs = autoLockMinutes * 60 * 1000;
+    let timerId: number | null = null;
+
+    const resetTimer = () => {
+      if (timerId !== null) window.clearTimeout(timerId);
+      timerId = window.setTimeout(() => {
+        onSignOut();
+      }, timeoutMs);
+    };
+
+    resetTimer();
+    const events: Array<keyof WindowEventMap> = [
+      'mousemove',
+      'mousedown',
+      'keydown',
+      'touchstart',
+      'scroll',
+    ];
+    events.forEach((ev) => window.addEventListener(ev, resetTimer, { passive: true }));
+
+    return () => {
+      if (timerId !== null) window.clearTimeout(timerId);
+      events.forEach((ev) => window.removeEventListener(ev, resetTimer));
+    };
+  }, [autoLockMinutes, onSignOut]);
 
   useEffect(() => {
     if (mainRef.current) {
@@ -37,17 +81,20 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({
     }
   }, [activeSection]);
 
-  const handleToggleCollapse = () => {
-    if (isFullView) {
-      setIsFullView(false);
-      setIsSidebarCollapsed(false);
-      return;
-    }
-    setIsSidebarCollapsed((prev) => !prev);
-  };
+  // Global ⌘K / Ctrl+K shortcut for quick search
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
-  const handleToggleFullView = () => {
-    setIsFullView((prev) => !prev);
+  const handleToggleCollapse = () => {
+    setIsSidebarCollapsed((prev) => !prev);
   };
 
   const handleOpenSignOutModal = () => {
@@ -59,42 +106,61 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({
     onSignOut();
   };
 
+  const isViewportLocked = activeSection === 'passwords' || activeSection === 'mail';
+
   return (
     <div className="relative flex h-screen w-full overflow-hidden bg-canvas text-fg-primary">
       {/* Desktop Collapsible Sidebar (Hidden on Mobile) */}
-      {!isFullView && (
-        <div className="hidden md:flex shrink-0">
-          <PortalSidebar
-            activeSection={activeSection}
-            onSelectSection={onSelectSection}
-            isCollapsed={isSidebarCollapsed}
-            onToggleCollapse={handleToggleCollapse}
-            onSignOut={handleOpenSignOutModal}
-          />
-        </div>
-      )}
+      <div className="hidden md:flex shrink-0">
+        <PortalSidebar
+          activeSection={activeSection}
+          onSelectSection={onSelectSection}
+          isCollapsed={isSidebarCollapsed}
+          onToggleCollapse={handleToggleCollapse}
+          onSignOut={handleOpenSignOutModal}
+        />
+      </div>
 
       {/* Main Content Area — optimized for desktop and mobile */}
-      <div className="relative z-10 flex flex-1 flex-col min-w-0 transition-all duration-200">
+      <div className="relative z-10 flex flex-1 flex-col min-w-0 min-h-0 transition-all duration-200">
         <PortalTopbar
           activeSection={activeSection}
           userEmail={userEmail}
+          autoLockMinutes={autoLockMinutes}
           isSidebarCollapsed={isSidebarCollapsed}
-          isFullView={isFullView}
           onToggleCollapse={handleToggleCollapse}
-          onToggleFullView={handleToggleFullView}
+          onOpenSearch={() => setIsSearchOpen(true)}
+          onOpenSettings={() => onSelectSection('settings')}
           onSignOut={handleOpenSignOutModal}
         />
 
-        {/* Content area: uniform minimal 1-gap padding; pb-16 on mobile clears the bottom dock */}
-        <main ref={mainRef} className="flex-1 flex flex-col overflow-y-auto p-2.5 sm:p-3 pb-16 md:pb-3">
-          <div className="max-w-[1440px] w-full mx-auto flex-1 flex flex-col">{children}</div>
+        {/* Content area: Passwords & Mail lock to viewport so only their internal panels scroll */}
+        <main
+          ref={mainRef}
+          className={`flex-1 min-h-0 flex flex-col ${
+            isViewportLocked ? 'overflow-hidden' : 'overflow-y-auto'
+          }`}
+        >
+          <div
+            className={`portal-content-shell w-full flex flex-col ${
+              isViewportLocked ? 'flex-1 min-h-0' : 'min-h-full shrink-0'
+            }`}
+          >
+            {children}
+          </div>
         </main>
       </div>
 
       {/* Mobile Bottom Navigation Bar (Visible only on mobile devices) */}
       <PortalMobileNav
         activeSection={activeSection}
+        onSelectSection={onSelectSection}
+      />
+
+      {/* Global Quick Search Modal (⌘K) */}
+      <GlobalSearchModal
+        isOpen={isSearchOpen}
+        onClose={() => setIsSearchOpen(false)}
         onSelectSection={onSelectSection}
       />
 
@@ -130,4 +196,3 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({
     </div>
   );
 };
-

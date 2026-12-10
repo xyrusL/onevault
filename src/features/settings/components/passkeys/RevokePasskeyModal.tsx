@@ -57,7 +57,7 @@ export const RevokePasskeyModal: React.FC<RevokePasskeyModalProps> = ({
             <Warning size={16} weight="fill" className="shrink-0" />
             <span>Are you sure you want to revoke this passkey?</span>
           </div>
-          <p className="text-fg-secondary leading-relaxed font-mono text-[11px]">
+          <p className="text-fg-secondary leading-relaxed font-mono text-xs">
             Once revoked, this device or security key will immediately lose access and cannot be used
             to sign in to OneVault without entering your administrator master password.
           </p>

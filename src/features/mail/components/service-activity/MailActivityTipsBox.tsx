@@ -94,7 +94,7 @@ export const MailActivityTipsBox: React.FC<MailActivityTipsBoxProps> = ({
         content: (
           <span>
             Press{' '}
-            <kbd className="px-1.5 py-0.5 rounded bg-surface border border-default text-[10px] font-mono text-fg-primary">
+            <kbd className="px-1.5 py-0.5 rounded bg-surface border border-default text-xs font-mono text-fg-primary">
               /
             </kbd>{' '}
             anywhere in OneVault to instantly find aliases by tag, sender, domain, or subject.
@@ -225,21 +225,21 @@ export const MailActivityTipsBox: React.FC<MailActivityTipsBoxProps> = ({
       <div className="flex items-center justify-between gap-2 mb-1">
         <div className="flex items-center gap-1.5 min-w-0">
           <Lightbulb size={13} weight="fill" className="text-amber-400 shrink-0" />
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-fg-secondary">
+          <span className="text-xs font-semibold uppercase tracking-wider text-fg-secondary">
             Notes & Tips
           </span>
           {currentTip.badge && (
-            <span className="hidden sm:inline-block rounded bg-surface px-1.5 py-0.2 text-[9px] font-mono text-fg-muted border border-subtle truncate">
+            <span className="hidden sm:inline-block rounded bg-surface px-1.5 py-0.2 text-xs font-mono text-fg-muted border border-subtle truncate">
               {currentTip.badge}
             </span>
           )}
           {isPaused && (
-            <span className="text-[9px] font-mono text-fg-subtle">(paused)</span>
+            <span className="text-xs font-mono text-fg-subtle">(paused)</span>
           )}
         </div>
 
         {/* Rotation Counter and Nav Buttons */}
-        <div className="flex items-center gap-1 text-[10px] font-mono text-fg-muted shrink-0">
+        <div className="flex items-center gap-1 text-xs font-mono text-fg-muted shrink-0">
           <span>
             {activeTipIndex + 1} / {tips.length}
           </span>
@@ -265,7 +265,7 @@ export const MailActivityTipsBox: React.FC<MailActivityTipsBoxProps> = ({
       </div>
 
       {/* Tip Content Area with smooth transition */}
-      <div className="text-[11px] text-fg-muted leading-relaxed min-h-[30px] flex items-center">
+      <div className="text-xs text-fg-muted leading-relaxed min-h-[30px] flex items-center">
         <div
           className={`transition-opacity duration-150 ${
             isFading ? 'opacity-0' : 'opacity-100'

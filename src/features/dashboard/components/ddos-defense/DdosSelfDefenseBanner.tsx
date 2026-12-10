@@ -49,21 +49,21 @@ export const DdosSelfDefenseBanner: React.FC<DdosSelfDefenseBannerProps> = ({
                   ? 'Autonomous Self-Defense Active: Attack Detected · Layers 1–5 Engaged'
                   : 'Autonomous Self-Defense: Site Safe · Operating in Normal Mode'}
               </span>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[10px] font-mono font-semibold">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-mono font-semibold">
                 <Stack size={11} weight="fill" />
                 <span>Layers 1–5 Active</span>
               </span>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 text-[10px] font-mono font-semibold">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 text-xs font-mono font-semibold">
                 <Database size={11} weight="fill" />
                 <span>{telemetry.d1QueriesSaved.toLocaleString()} D1 Queries Saved</span>
               </span>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-500/20 border border-indigo-500/40 text-indigo-300 text-[10px] font-mono font-semibold">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-500/20 border border-indigo-500/40 text-indigo-300 text-xs font-mono font-semibold">
                 <LockKey size={11} weight="fill" />
                 <span>1 Device Pinned</span>
               </span>
             </div>
 
-            <p className="text-[11px] text-fg-secondary mt-0.5 font-sans">
+            <p className="text-xs text-fg-secondary mt-0.5 font-sans">
               Live Incoming: {telemetry.peakRps.toLocaleString()} req/s ·{' '}
               {telemetry.totalBlockedAtEdge.toLocaleString()} attack requests from{' '}
               {telemetry.incomingCountries.filter((c) => c.severity !== 'safe').length} countries

@@ -184,12 +184,12 @@ export function evaluatePasswordStrength(
   if (isWeak) {
     const details = [
       `${password.length} chars`,
-      ...(missingClasses.length > 0 ? [missingClasses[0]] : []),
+      ...missingClasses.slice(0, 2),
     ].join(', ');
     return {
       level: 'weak',
       label: 'Weak',
-      reason: `Weak (${details})`,
+      reason: details,
       entropyBits,
       reuseCount,
     };
@@ -283,4 +283,106 @@ export function formatUpdatedDate(iso: string): string {
     day: '2-digit',
     year: 'numeric',
   });
+}
+
+function parseIsoDate(iso: string): Date | null {
+  if (!iso) return null;
+  const normalized =
+    !iso.includes('T') && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/.test(iso)
+      ? `${iso.replace(' ', 'T')}Z`
+      : iso;
+  const parsed = new Date(normalized);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+export function formatRelativeTime(iso: string, nowMs = Date.now()): string {
+  const parsed = parseIsoDate(iso);
+  if (!parsed) return '—';
+  const diffSec = Math.max(0, Math.floor((nowMs - parsed.getTime()) / 1000));
+  if (diffSec < 60) return 'Just now';
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHours = Math.floor(diffMin / 60);
+  if (diffHours < 24) return `${diffHours}h ago`;
+  const diffDays = Math.floor(diffHours / 24);
+  if (diffDays === 1) return '1 day ago';
+  if (diffDays < 7) return `${diffDays} days ago`;
+  const diffWeeks = Math.floor(diffDays / 7);
+  if (diffWeeks === 1) return '1 week ago';
+  if (diffDays < 30) return `${diffWeeks} weeks ago`;
+  const diffMonths = Math.floor(diffDays / 30);
+  if (diffMonths === 1) return '1 month ago';
+  if (diffMonths < 12) return `${diffMonths} months ago`;
+  const diffYears = Math.floor(diffDays / 365);
+  return diffYears === 1 ? '1 year ago' : `${diffYears} years ago`;
+}
+
+export function getCalendarDayKey(iso: string): string {
+  const parsed = parseIsoDate(iso);
+  if (!parsed) return '';
+  const y = parsed.getFullYear();
+  const m = String(parsed.getMonth() + 1).padStart(2, '0');
+  const d = String(parsed.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function normalizeDomainForCompare(value: string): string {
+  return (value || '')
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, '')
+    .replace(/^www\./, '')
+    .split('/')[0];
+}
+
+export function getAvatarLetter(siteName: string, websiteUrl = ''): string {
+  const raw = (siteName || '').trim() || extractHostname(websiteUrl) || 'V';
+  const stripped = raw
+    .toLowerCase()
+    .replace(/^https?:\/\//, '')
+    .replace(/^(www|account|accounts|login|auth|app|my|mail)\./, '');
+  const match = stripped.match(/[a-z0-9]/i);
+  if (match) return match[0].toUpperCase();
+  const fallbackMatch = raw.match(/[a-z0-9]/i);
+  return fallbackMatch ? fallbackMatch[0].toUpperCase() : 'V';
+}
+
+export interface PasswordHistoryEntry {
+  rotatedAt: string;
+  length: number;
+}
+
+const HISTORY_STORAGE_KEY = 'onevault.passwords.history.v1';
+
+export function recordPasswordRotation(
+  credentialId: string,
+  previousPassword: string
+): void {
+  if (!credentialId) return;
+  try {
+    const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
+    const map: Record<string, PasswordHistoryEntry[]> = raw
+      ? (JSON.parse(raw) as Record<string, PasswordHistoryEntry[]>)
+      : {};
+    const existing = map[credentialId] ?? [];
+    map[credentialId] = [
+      { rotatedAt: new Date().toISOString(), length: previousPassword.length },
+      ...existing,
+    ].slice(0, 5);
+    localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function getPasswordHistory(credentialId: string): PasswordHistoryEntry[] {
+  if (!credentialId) return [];
+  try {
+    const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
+    if (!raw) return [];
+    const map = JSON.parse(raw) as Record<string, PasswordHistoryEntry[]>;
+    return map[credentialId] ?? [];
+  } catch {
+    return [];
+  }
 }
