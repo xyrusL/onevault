@@ -650,7 +650,8 @@ export const CameraQrScannerModal: React.FC<CameraQrScannerModalProps> = ({
       title="Scan 2FA QR Code"
       subtitle="Allow camera access and point at your authenticator QR code."
       icon={<Camera size={15} weight="duotone" />}
-      maxWidthClass="max-w-lg"
+      maxWidthClass="max-w-md"
+      bodyClassName="p-3"
       footer={
         <div className="flex items-center justify-between w-full gap-2">
           <div>

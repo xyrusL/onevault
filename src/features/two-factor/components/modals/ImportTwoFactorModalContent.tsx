@@ -66,7 +66,7 @@ export const ImportTwoFactorModalContent: React.FC<
   };
 
   return (
-    <div className="space-y-3.5">
+    <div className="space-y-2.5">
       <p className="text-xs text-fg-secondary">
         Import from a <strong>Google Authenticator</strong> export QR image,{' '}
         <strong>Aegis</strong> JSON, <strong>2FAS</strong> JSON, or{' '}

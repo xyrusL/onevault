@@ -27,7 +27,7 @@ export const RemoveTwoFactorModalContent: React.FC<RemoveTwoFactorModalContentPr
   };
 
   return (
-    <div className="space-y-3.5">
+    <div className="space-y-2.5">
       <div className="flex items-start gap-2 rounded-lg border border-error/40 bg-error-container/25 p-3 text-xs text-fg-primary">
         <Warning size={16} weight="fill" className="text-danger shrink-0 mt-0.5" />
         <p className="leading-relaxed">

@@ -40,7 +40,7 @@ export const ExportTwoFactorModalContent: React.FC<
   };
 
   return (
-    <div className="space-y-3.5">
+    <div className="space-y-2.5">
       <div className="flex items-start gap-2 rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-2.5 text-xs text-fg-primary">
         <Warning size={16} weight="fill" className="text-amber-500 shrink-0 mt-0.5" />
         <span>

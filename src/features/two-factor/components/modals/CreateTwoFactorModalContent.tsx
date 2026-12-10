@@ -403,7 +403,7 @@ export const CreateTwoFactorModalContent: React.FC<
   const previewTheme = resolveIssuerTheme(issuerInput || decodedToken?.issuer || '');
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3.5">
+    <form onSubmit={handleSubmit} className="space-y-2.5">
       {/* Segmented Tabs (not a dropdown) */}
       <div
         role="tablist"
@@ -476,7 +476,7 @@ export const CreateTwoFactorModalContent: React.FC<
                 fileInputRef.current?.click();
               }
             }}
-            className={`flex flex-col items-center justify-center rounded-xl border border-dashed p-4 text-center transition-all duration-150 cursor-pointer ${
+            className={`flex flex-col items-center justify-center rounded-xl border border-dashed p-3 text-center transition-all duration-150 cursor-pointer ${
               isDragging
                 ? 'border-focus bg-elevated scale-[0.99]'
                 : decodedToken
@@ -505,7 +505,7 @@ export const CreateTwoFactorModalContent: React.FC<
 
       {/* Method B: Camera */}
       {method === 'camera' && (
-        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-default bg-elevated/30 p-4 text-center">
+        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-default bg-elevated/30 p-3 text-center">
           <p className="text-xs font-medium text-fg-primary">
             {decodedToken
               ? '2FA QR code scanned successfully'
@@ -586,7 +586,7 @@ export const CreateTwoFactorModalContent: React.FC<
             </span>
           </div>
 
-          <div className="flex items-center justify-between gap-3 rounded-lg bg-surface-lowest border border-default px-3 py-2.5">
+          <div className="flex items-center justify-between gap-2.5 rounded-lg bg-surface-lowest border border-default px-2.5 py-2">
             <div className="min-w-0">
               <div className="text-[11px] text-fg-muted leading-none mb-1">Live code</div>
               <div className="flex items-center gap-2.5">

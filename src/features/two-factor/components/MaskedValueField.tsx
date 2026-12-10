@@ -23,7 +23,7 @@ export const MaskedValueField: React.FC<MaskedValueFieldProps> = ({
 }) => {
   const revealed = secondsLeft > 0;
   return (
-    <div className="flex items-center gap-1 rounded-md bg-input border border-default pl-3 pr-1.5 py-1.5">
+    <div className="flex items-center gap-1 rounded-md bg-input border border-default pl-2.5 pr-1 py-1">
       <span
         className={`flex-1 min-w-0 font-mono tracking-wider break-all ${
           small ? 'text-[11px] text-fg-secondary' : 'text-xs text-fg-primary'
@@ -41,18 +41,18 @@ export const MaskedValueField: React.FC<MaskedValueFieldProps> = ({
         onClick={onToggleReveal}
         title={revealed ? 'Hide' : 'Reveal (hides after 15s)'}
         aria-label={revealed ? 'Hide' : 'Reveal'}
-        className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-fg-muted hover:text-fg-primary hover:bg-surface-high cursor-pointer"
+        className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-fg-muted hover:text-fg-primary hover:bg-surface-high cursor-pointer"
       >
-        {revealed ? <EyeSlash size={14} /> : <Eye size={14} />}
+        {revealed ? <EyeSlash size={13} /> : <Eye size={13} />}
       </button>
       <button
         type="button"
         onClick={onCopy}
         title="Copy"
         aria-label="Copy"
-        className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-fg-muted hover:text-fg-primary hover:bg-surface-high cursor-pointer"
+        className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-fg-muted hover:text-fg-primary hover:bg-surface-high cursor-pointer"
       >
-        {copied ? <Check size={14} weight="bold" className="text-primary" /> : <Copy size={14} />}
+        {copied ? <Check size={13} weight="bold" className="text-primary" /> : <Copy size={13} />}
       </button>
     </div>
   );

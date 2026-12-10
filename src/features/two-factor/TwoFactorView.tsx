@@ -397,6 +397,8 @@ export const TwoFactorView: React.FC = () => {
         subtitle="Drop a QR image, scan with camera, or enter a secret key."
         icon={<Plus size={15} weight="bold" />}
         iconTone="primary"
+        maxWidthClass="max-w-sm"
+        bodyClassName="p-3"
       >
         <CreateTwoFactorModalContent
           nowMs={nowMs}
@@ -429,6 +431,8 @@ export const TwoFactorView: React.FC = () => {
             <Key size={15} weight="duotone" />
           )
         }
+        maxWidthClass="max-w-sm"
+        bodyClassName="p-3"
       >
         {selectedToken && (
           <TwoFactorDetailsModalContent
@@ -459,6 +463,8 @@ export const TwoFactorView: React.FC = () => {
         }
         icon={<Trash size={15} weight="duotone" />}
         iconTone="error"
+        maxWidthClass="max-w-sm"
+        bodyClassName="p-3"
       >
         {removeTarget && (
           <RemoveTwoFactorModalContent
@@ -482,6 +488,8 @@ export const TwoFactorView: React.FC = () => {
             : undefined
         }
         icon={<LinkSimple size={15} weight="bold" />}
+        maxWidthClass="max-w-sm"
+        bodyClassName="p-3"
       >
         {linkModalToken && (
           <LinkLoginModalContent
@@ -503,7 +511,8 @@ export const TwoFactorView: React.FC = () => {
         subtitle="Services in your vault that support 2FA, sorted by login count"
         icon={<ShieldCheck size={15} weight="duotone" />}
         iconTone="primary"
-        maxWidthClass="max-w-lg"
+        maxWidthClass="max-w-md"
+        bodyClassName="p-3"
       >
         <CoverageModalContent
           supportedGroups={coverage.supported}
@@ -525,6 +534,8 @@ export const TwoFactorView: React.FC = () => {
         title="Import authenticators"
         subtitle="Google Authenticator, Aegis, 2FAS, or otpauth:// links"
         icon={<UploadSimple size={15} weight="duotone" />}
+        maxWidthClass="max-w-sm"
+        bodyClassName="p-3"
       >
         <ImportTwoFactorModalContent
           existingTokens={tokens}
@@ -540,6 +551,8 @@ export const TwoFactorView: React.FC = () => {
         title="Export authenticators"
         subtitle="Back up your 2FA secrets to a file"
         icon={<DownloadSimple size={15} weight="duotone" />}
+        maxWidthClass="max-w-sm"
+        bodyClassName="p-3"
       >
         <ExportTwoFactorModalContent
           tokens={tokens}

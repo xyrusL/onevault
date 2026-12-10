@@ -56,7 +56,7 @@ export const LinkLoginModalContent: React.FC<LinkLoginModalContentProps> = ({
   };
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       <div className="relative flex items-center">
         <MagnifyingGlass
           size={14}

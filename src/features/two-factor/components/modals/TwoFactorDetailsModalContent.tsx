@@ -92,11 +92,11 @@ export const TwoFactorDetailsModalContent: React.FC<
     const el = noteRef.current;
     if (!el) return;
     if (isNoteExpanded) {
-      el.style.height = '144px';
+      el.style.height = '120px';
       return;
     }
     el.style.height = 'auto';
-    el.style.height = `${Math.min(Math.max(34, el.scrollHeight), 104)}px`;
+    el.style.height = `${Math.min(Math.max(30, el.scrollHeight), 88)}px`;
   }, [noteDraft, isNoteExpanded]);
 
   // Tick down any active 15s reveal timers
@@ -153,7 +153,7 @@ export const TwoFactorDetailsModalContent: React.FC<
     setter((s) => (s > 0 ? 0 : REVEAL_TIMEOUT_SECONDS));
 
   return (
-    <div className="space-y-3.5">
+    <div className="space-y-2.5">
       {isEditingName && (
         <div className="flex flex-wrap items-center gap-1.5">
           <input
@@ -192,11 +192,11 @@ export const TwoFactorDetailsModalContent: React.FC<
       )}
 
       {/* Hero Live TOTP Code */}
-      <div className="rounded-xl bg-surface-container border border-default px-3.5 py-2.5 flex items-center justify-between gap-3">
+      <div className="rounded-lg bg-surface-container border border-default px-3 py-2 flex items-center justify-between gap-2.5">
         <div className="min-w-0">
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <span
-              className={`font-mono text-2xl font-bold tracking-[0.14em] tabular-nums leading-none ${
+              className={`font-mono text-xl font-bold tracking-[0.14em] tabular-nums leading-none ${
                 live.remainingSeconds <= 5
                   ? 'text-error'
                   : live.remainingSeconds <= 10
@@ -231,7 +231,7 @@ export const TwoFactorDetailsModalContent: React.FC<
           )}
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
           <TotpCountdownRing
             remainingSeconds={live.remainingSeconds}
             progressPercent={live.progressPercent}
@@ -263,7 +263,7 @@ export const TwoFactorDetailsModalContent: React.FC<
       </div>
 
       {/* Linked Login Row */}
-      <div className="space-y-1.5">
+      <div className="space-y-1">
         <div className="flex items-center justify-between gap-2 text-xs">
           <span className="text-fg-secondary font-medium">Linked login</span>
           <div className="flex items-center gap-2 min-w-0">
@@ -305,6 +305,7 @@ export const TwoFactorDetailsModalContent: React.FC<
 
         {isChangingLink && (
           <CustomSelect<string>
+            compact
             value={linkedCredential?.id ?? ''}
             options={linkOptions}
             onChange={(val) => {
@@ -317,7 +318,7 @@ export const TwoFactorDetailsModalContent: React.FC<
       </div>
 
       {/* Single-line Created + Last Used */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-default bg-surface-lowest/70 px-3 py-2 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-default bg-surface-lowest/70 px-2.5 py-1.5 text-[11px]">
         <div className="text-fg-secondary">
           <span className="text-fg-muted">Created </span>
           <span className="font-mono text-fg-primary">{createdLine}</span>
@@ -329,7 +330,7 @@ export const TwoFactorDetailsModalContent: React.FC<
       </div>
 
       {/* Secret key with Reveal + Copy inside the field */}
-      <div className="space-y-1.5">
+      <div className="space-y-1">
         <span className="inline-flex items-center gap-1.5 text-xs font-medium text-fg-secondary">
           <Key size={13} weight="duotone" />
           <span>Secret key</span>
@@ -362,13 +363,13 @@ export const TwoFactorDetailsModalContent: React.FC<
               onUpdateMeta(token.id, { note: val });
             }}
             placeholder="What is this account for?"
-            className="w-full rounded-md border border-default bg-surface-lowest pl-3 pr-8 py-1.5 text-xs text-fg-primary placeholder:text-fg-placeholder focus:border-focus focus:outline-none resize-none leading-relaxed overflow-y-auto"
+            className="w-full rounded-md border border-default bg-surface-lowest pl-2.5 pr-7 py-1 text-xs text-fg-primary placeholder:text-fg-placeholder focus:border-focus focus:outline-none resize-none leading-relaxed overflow-y-auto"
           />
           <button
             type="button"
             onClick={() => setIsNoteExpanded((prev) => !prev)}
             title={isNoteExpanded ? 'Compact note' : 'Expand note'}
-            className="absolute right-2 top-1.5 p-1 rounded text-fg-muted hover:text-fg-primary hover:bg-surface-high cursor-pointer"
+            className="absolute right-1.5 top-1 p-1 rounded text-fg-muted hover:text-fg-primary hover:bg-surface-high cursor-pointer"
           >
             {isNoteExpanded ? <ArrowsInSimple size={12} /> : <ArrowsOutSimple size={12} />}
           </button>
@@ -377,7 +378,7 @@ export const TwoFactorDetailsModalContent: React.FC<
 
       {/* Advanced */}
       <div className="rounded-lg border border-default bg-surface-lowest/60">
-        <div className="flex items-center justify-between gap-2 px-3 py-2">
+        <div className="flex items-center justify-between gap-2 px-2.5 py-1.5">
           <button
             type="button"
             onClick={() => setShowAdvanced((prev) => !prev)}
@@ -401,7 +402,7 @@ export const TwoFactorDetailsModalContent: React.FC<
         </div>
 
         {showAdvanced && (
-          <div className="space-y-2 px-3 pb-3 pt-2 border-t border-subtle">
+          <div className="space-y-1.5 px-2.5 pb-2.5 pt-1.5 border-t border-subtle">
             <div className="font-mono text-[11px] text-fg-muted">
               {token.algorithm} · {token.digits} digits · {token.period}s · RFC 6238
             </div>
@@ -419,10 +420,10 @@ export const TwoFactorDetailsModalContent: React.FC<
             </div>
 
             {qrMatrix && (
-              <div className="flex flex-col items-center gap-2 rounded-lg border border-default bg-white p-3">
+              <div className="flex flex-col items-center gap-1.5 rounded-lg border border-default bg-white p-2.5">
                 <svg
                   viewBox={`0 0 ${qrMatrix.length + 4} ${qrMatrix.length + 4}`}
-                  className="h-36 w-36"
+                  className="h-28 w-28"
                   shapeRendering="crispEdges"
                   aria-label="TOTP QR code"
                 >
@@ -458,11 +459,11 @@ export const TwoFactorDetailsModalContent: React.FC<
       </div>
 
       {/* Footer Actions */}
-      <div className="flex items-center justify-between pt-2.5 border-t border-subtle">
+      <div className="flex items-center justify-between pt-2 border-t border-subtle">
         <button
           type="button"
           onClick={() => onRequestRemove(token)}
-          className="inline-flex items-center justify-center gap-1.5 rounded-md border border-default bg-elevated px-2.5 py-1.5 text-xs font-medium text-danger hover:border-strong transition-colors cursor-pointer"
+          className="inline-flex items-center justify-center gap-1.5 rounded-md border border-default bg-elevated px-2.5 py-1 text-xs font-medium text-danger hover:border-strong transition-colors cursor-pointer"
         >
           <Trash size={13} weight="duotone" />
           <span className="leading-none">Remove</span>
@@ -471,7 +472,7 @@ export const TwoFactorDetailsModalContent: React.FC<
         <button
           type="button"
           onClick={onClose}
-          className="inline-flex items-center justify-center rounded-md bg-primary hover:bg-primary-container text-on-primary px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer"
+          className="inline-flex items-center justify-center rounded-md bg-primary hover:bg-primary-container text-on-primary px-3.5 py-1 text-xs font-semibold transition-colors cursor-pointer"
         >
           Done
         </button>
